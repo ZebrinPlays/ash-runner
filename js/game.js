@@ -263,7 +263,7 @@ function stepRules(dt){
   G.marks=[];const mark=(x,z,c,name)=>{const d=Math.hypot(x-p.x,z-p.z);let a=Math.atan2(x-p.x,z-p.z)-p.h;a=Math.atan2(Math.sin(a),Math.cos(a));const s=project(x,terrain(x,z)+5,z),W=Cockpit.L.W,out=Math.abs(a)>1.2||s.behind||s.x<W*.1||s.x>W*.9;G.marks.push({x:s.x,y:out?Cockpit.L.hor:s.y,edge:out?(a>0?-1:1):0,c,t:Math.round(d)+' m'})};
   if(G.homeward)mark(HAVEN.x,HAVEN.z,'#9be886');else{let b=null,bd=1e9;for(const c of G.caches)if(!c.got){const e=c.boss?G.foes.find(f=>f.type==='rig'):c;if(!e)continue;const d=Math.hypot(e.x-p.x,e.z-p.z);if(d<bd){bd=d;b=c.boss?{x:e.x,z:e.z,r:1}:c}}if(b)mark(b.x,b.z,b.r?'#ff7a4a':'#6fe3f2')}
   for(const t of G.toasts)t.life-=dt;G.toasts=G.toasts.filter(t=>t.life>0);
-  if(G.radio){G.radio.life-=dt;if(G.radio.life<=0)G.radio=null}else if(queue.length)G.radio=queue.shift();
+  if(G.radio){G.radio.life-=dt;if(G.radio.life<=0)G.radio=null}else if(queue.length){G.radio=queue.shift();G.radio.right=!!G.marks[0]&&G.marks[0].x<Cockpit.L.W*.45}
   let near_=0;for(const e of G.foes)if(!e.guard&&Math.hypot(e.x-p.x,e.z-p.z)<110)near_++;Sound.setHeat(clamp(near_*.35+(G.homeward?.4:0)+(storm>.1?.3:0),.1,1));
 }
 function step(dt){
@@ -331,7 +331,8 @@ for(const ev of['touchmove','gesturestart'])document.addEventListener(ev,e=>{if(
 
 // ---- camera and drawing ----
 function lens(cx,hor,f,W,H){const w=2*Math.max(cx,W-cx),h=2*Math.max(hor,H-hor);camera.fov=2*Math.atan(h/2/f)*57.2958;camera.aspect=w/h;camera.setViewOffset(w,h,w/2-cx,h/2-hor,W,H);PU.uPx.value=f*renderer.getPixelRatio()}
-let frame=0,sizeKey='',shown=0;
+const TURN=new T.Quaternion(0,1,0,0);// half turn about y
+let frame=0,sizeKey='',shown=0,slowAt=0,locked=false;renderer.shadowMap.autoUpdate=false;
 function draw(dt){
   const W=hud.clientWidth,H=hud.clientHeight;if(!W||!H)return;const L=Cockpit.measure(W,H);if(L.flip)touches={};
   const inCar=G.cabin,h=inCar?L.glH:H,pr=Math.min(devicePixelRatio||1,quality),sk=[W,h,pr].join();if(sk!==sizeKey){sizeKey=sk;renderer.setPixelRatio(pr);renderer.setSize(W,h,false);const s=renderer.domElement.style;s.width=W+'px';s.height=h+'px'}
@@ -341,8 +342,9 @@ function draw(dt){
     const fast=clamp((p.speed-40)/35,0,1),sh=p.shake*.13+fast*.004+p.b*.006,ex=p.x,ez=p.z,si=Math.sin(p.h),co=Math.cos(p.h),dead=p.dead?Math.min(1,p.dead*1.2):0;
     camera.position.set(ex+rr2(sh),p.y+1.5+p.susp+rr2(sh)-dead*.7,ez+rr2(sh));
     camera.rotation.set(p.pitch*.85-p.recoil*.002+rr2(sh*.15),p.h+Math.PI-(p.air>0?0:p.slide||0)*.28,-p.roll-p.steer*.012*Math.min(1,p.speed/30)+rr2(sh*.2)+dead*.5,'YXZ');
-    lens(W/2,L.hor,L.f*(1-.09*fast-.2*p.b),W,h);
-    const f=L.f,rise=(L.dashY-L.hor-30*L.u)/f*2.36;hood.position.set(ex,camera.position.y-p.susp*.6-Math.max(.33,rise),ez);hood.rotation.set(-p.pitch*.85,p.h,p.roll);
+    const fl=L.f*(1-.09*fast-.2*p.b),[jx,jy]=Cockpit.shake(G);lens(W/2,L.hor,fl,W,h);
+    const f=L.f,rise=(L.dashY-L.hor-30*L.u)/f*2.36;const zoom=L.f/fl;// the bonnet is bolted to the view like the dash; zoom cancels the lens widening
+    hood.position.set(jx/fl*2,-Math.max(.33,rise)*zoom-jy/fl*2,0).applyEuler(camera.rotation).add(camera.position);hood.quaternion.copy(camera.quaternion).multiply(TURN);hood.scale.set(zoom,zoom,1);
     lamp.intensity=mood.lamp*28;lamp.position.set(ex+si*3.2,p.y+1.5,ez+co*3.2);lamp.target.position.set(ex+si*30,p.y-1,ez+co*30);
   }else{
     const land=L.land,a=(G.mode==='garage'||G.mode==='over'?.75:.55)+Math.sin(shown*.12)*.45,x=-5,z=0,y=terrain(x,z),r=G.mode==='title'?9.5:7.6;fx=x;fz=z;
@@ -353,16 +355,19 @@ function draw(dt){
   const bl=special.find(m=>m.name==='beacon');if(bl)bl.visible=U.uTime.value%1.6<.9;
   for(const b of[havenBeam,...cacheMeshes.map(m=>m.beam)])if(b!==havenBeam?b.visible:true){const o=b===havenBeam?HAVEN:b.position,d=Math.hypot(o.x-camera.position.x,o.z-camera.position.z);if(b===havenBeam){b.visible=inCar&&G.homeward;b.position.set(HAVEN.x,terrain(HAVEN.x,HAVEN.z),HAVEN.z)}b.scale.set(Math.max(1.1,d*.006),110,Math.max(1.1,d*.006))}
   const s=U.uSun.value,q=6;sun.target.position.set(Math.round((fx+Math.sin(p.h)*(inCar?45:0))/q)*q,terrain(fx,fz),Math.round((fz+Math.cos(p.h)*(inCar?45:0))/q)*q);sun.position.copy(sun.target.position).addScaledVector(s,200);
-  frame++;const mir=inCar&&frame%2===0&&quality>.7;
-  if(mir){mirCam.position.set(p.x,p.y+2.1,p.z);mirCam.rotation.set(-p.pitch*.85-.03,p.h,p.roll);sky.position.copy(mirCam.position);hood.visible=false;const sm=renderer.shadowMap.autoUpdate;renderer.shadowMap.autoUpdate=false;const px=PU.uPx.value;PU.uPx.value=110;renderer.setRenderTarget(mirRT);renderer.render(scene,mirCam);renderer.setRenderTarget(null);PU.uPx.value=px;renderer.shadowMap.autoUpdate=sm;hood.visible=true;sky.position.copy(camera.position);camera.updateMatrixWorld()}
+  frame++;const mir=inCar&&frame%3===0;
+  if(mir){mirCam.position.set(p.x,p.y+2.1,p.z);mirCam.rotation.set(-p.pitch*.85-.03,p.h,p.roll);sky.position.copy(mirCam.position);hood.visible=false;const px=PU.uPx.value;PU.uPx.value=110;renderer.setRenderTarget(mirRT);renderer.render(scene,mirCam);renderer.setRenderTarget(null);PU.uPx.value=px;hood.visible=true;sky.position.copy(camera.position);camera.updateMatrixWorld()}
+  renderer.shadowMap.needsUpdate=!inCar||frame%3===1||frame<4;// shadows and mirror take turns
   renderer.setViewport(0,0,W,h);renderer.autoClear=true;renderer.render(scene,camera);
-  if(inCar){const m=L.mir;renderer.autoClear=false;renderer.setViewport(m.x,h-m.y-m.h,m.w,m.h);renderer.setScissor(m.x,h-m.y-m.h,m.w,m.h);renderer.setScissorTest(true);renderer.clearDepth();renderer.render(mirScene,flat);renderer.setScissorTest(false);renderer.setViewport(0,0,W,h)}
+  if(inCar){const[ox,oy]=Cockpit.jolt,m={...L.mir,x:L.mir.x+ox,y:L.mir.y+oy};renderer.autoClear=false;renderer.setViewport(m.x,h-m.y-m.h,m.w,m.h);renderer.setScissor(m.x,h-m.y-m.h,m.w,m.h);renderer.setScissorTest(true);renderer.clearDepth();renderer.render(mirScene,flat);renderer.setScissorTest(false);renderer.setViewport(0,0,W,h)}
   Cockpit.draw(G,dt);
 }
 let last=0;
 function loop(now){
   requestAnimationFrame(loop);const raw=last?now-last:16;last=now;const dt=Math.min(.05,raw/1000);shown+=dt;
-  if(raw<200){avg+=(raw-avg)*.03;if(!window.__test&&frame>150){if(avg>24&&quality>1){quality-=.25;frame=60;avg=18}else if(avg>27&&renderer.shadowMap.enabled&&quality<=1){sun.castShadow=false;frame=60;avg=18}}}
+  if(raw<200){avg+=(raw-avg)*.03;if(!window.__test&&frame>150){if(!locked&&avg>24){slowAt=slowAt||avg;
+    if(quality===1.5&&avg>slowAt-2.5&&avg<36){quality=2;locked=true}// sharpness was not the cause (30 fps power saving): keep the good picture
+    else if(quality>1.5)quality-=.25;else if(sun.castShadow)sun.castShadow=false;else if(quality>1)quality-=.25;else locked=true;frame=60;avg=18}}}
   if(!window.__test){if(G.mode==='run'){const n=dt>.026?2:1;for(let i=0;i<n;i++)if(G.mode==='run')step(dt/n)}else if(G.mode!=='pause'){U.uTime.value+=dt;stepFx(dt)}}
   Sound.drive({speed:p.speed,throttle:p.lever,boost:p.b,slip:p.slip||0,storm,on:G.mode==='run'&&!p.dead});
   draw(dt);
