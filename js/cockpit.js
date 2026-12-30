@@ -146,7 +146,7 @@ const Cockpit=(()=>{
     let l=0,r=0;for(const e of G.foes)if(e.alive&&!e.guard){const dd=Math.hypot(e.x-p.x,e.z-p.z);if(dd>190)continue;const a=rel(e.x,e.z);if(Math.abs(a)<CS.span){const x=a*px,k=e.type==='rig'?5.5:3.8;poly(INK,[x,k+2.4,x-k-2,-k-1,x+k+2,-k-1]);poly(K.red,[x,k,x-k,-k+.4,x+k,-k+.4])}else a<0?l=1:r=1}
     // where the nearest repair shop is, and home while you roam
     const mark=(o,c,fn)=>{const a=rel(o.x,o.z);if(Math.abs(a)<CS.span*.95){const x=a*px;poly(INK,[x-7,-10,x+7,-10,x+7,4,x-7,4]);poly(c,[x-5.4,-8.6,x+5.4,-8.6,x+5.4,2.6,x-5.4,2.6]);fn(x)}};
-    if(G.shop)mark(G.shop,'#ff9a3c',x=>{line(x-2.6,.2,x+1.4,-4.4,2.2,INK);disc(x+2,-5.4,2.4,INK);disc(x+3,-6.4,1.2,'#ff9a3c')});if(G.free)mark(HAVEN,K.green,x=>{poly(INK,[x,-7,x+4,-3,x+3,-3,x+3,1,x-3,1,x-3,-3,x-4,-3])});
+    if(G.shop)mark(G.shop,'#ff9a3c',x=>{line(x-2.6,.2,x+1.4,-4.4,2.2,INK);disc(x+2,-5.4,2.4,INK);disc(x+3,-6.4,1.2,'#ff9a3c')});if(G.job)mark(G.job,'#ffd84a',x=>{line(x,-6.6,x,-2,2.6,INK);disc(x,.7,1.5,INK)});if(G.free)mark(HAVEN,K.green,x=>{poly(INK,[x,-7,x+4,-3,x+3,-3,x+3,1,x-3,1,x-3,-3,x-4,-3])});
     const q=G.goal;if(q){const a=rel(q.x,q.z),lim=CS.span*.93,A=Math.abs(a);// goal pointer: directly behind either way is as good, so it keeps its side
       if(A<lim)goal.side=0;else if(!goal.side||A<2.5)goal.side=a<0?-1:1;const tx=goal.side?goal.side*lim*px:a*px;goal.x+=(tx-goal.x)*(Math.abs(tx-goal.x)<9?1:Math.min(1,dt*16));
       const x=goal.x;if(goal.side){const D=goal.side;poly(INK,[x+D*8,0,x-D*7,-9,x-D*7,9]);poly(q.c,[x+D*5,0,x-D*5,-6,x-D*5,6])}else{poly(INK,[x,10,x-9,-1.5,x-9,-10,x+9,-10,x+9,-1.5]);poly(q.c,[x,7,x-6.6,-2.4,x-6.6,-8,x+6.6,-8,x+6.6,-2.4])}}
@@ -221,6 +221,7 @@ const Cockpit=(()=>{
     else if(r){// big enough to read at speed: two lines, rolling up as it is spoken
       const S=16.5,h=17;if(said!==r){said=r;saidL=wrap(r.t,123,S)}let left=Math.floor((r.max-r.life)/Math.max(1,r.max-1.9)*r.t.length)+1,at=0,k=0;for(;at<saidL.length-1&&left>saidL[at].length;at++)left-=saidL[at].length+1;
       const first=Math.max(0,at-1);for(let i=first;i<=at;i++)words(i<at?saidL[i]:saidL[i].slice(0,Math.max(0,left)),12,(at?24:32)+(i-first)*h,S,K.amber,'left')}
+    else if(G.job){const j=G.job,D=Math.hypot(j.x-G.p.x,j.z-G.p.z);let s=16;g.font=s+'px '+HAND;const w=g.measureText(j.title).width;if(w>122)s*=122/w;words(j.title,74,24.5,s,'#ffd84a');words(D>=995?(D/1000).toFixed(1)+' km':Math.round(D/5)*5+' m',12,41,14.5,K.amber,'left');words(clock(j.t),135,41,14.5,j.t<10&&G.t%.4<.2?'#ff7a4a':K.amber,'right')}
     else{words(Weather.S.kind.name,12,23,12.5,'rgba(255,184,77,.8)','left');for(let i=0;i<24;i++){const h=1.5+Math.abs(Math.sin(G.t*3+i*1.7)*Math.sin(G.t*1.3+i))*8;line(14+i*5.2,39-h*.5,14+i*5.2,39+h*.5,1.6,'rgba(255,184,77,.45)')}if(G.combo>1)words('x'+G.combo,134,23,14,K.amber,'right')}
     for(let y=11;y<46;y+=3)line(9,y,139,y,.6,'rgba(0,0,0,.16)');g.restore();if(r&&G.t%.7<.45)glow(122,56,14,'255,150,60');
   }
@@ -229,8 +230,9 @@ const Cockpit=(()=>{
     const co=Math.cos(p.h),si=Math.sin(p.h),at=(x,z,lim)=>{const dx=x-p.x,dz=z-p.z,rx=(-dx*co+dz*si)/8.5,ry=(dx*si+dz*co)/8.5,m=Math.hypot(rx,ry)/(R-4);return m>1&&!lim?null:[rx/Math.max(1,m),-ry/Math.max(1,m)]};
     for(const k of G.caches)if(!k.got&&!k.boss)disc(...at(k.x,k.z,true),3.4,K.cyan);
     if(G.shop){const[x,y]=at(G.shop.x,G.shop.z,true);poly('#ff9a3c',[x-3.6,y-3.6,x+3.6,y-3.6,x+3.6,y+3.6,x-3.6,y+3.6]);line(x-1.6,y+1.8,x+1.8,y-1.8,1.6,INK)}
+    if(G.job){const[x,y]=at(G.job.x,G.job.z,true);if(G.t%.8<.6)poly('#ffd84a',[x,y-5,x+4.6,y,x,y+5,x-4.6,y])}
     {const[x,y]=at(HAVEN.x,HAVEN.z,true);poly(K.green,[x,y-5,x+4.6,y-.6,x+3.2,y+4,x-3.2,y+4,x-4.6,y-.6])}
-    for(const e of G.foes)if(e.alive){const big=e.type==='rig',q=at(e.x,e.z,big);if(q)disc(...q,big?5:e.type==='biker'?1.8:e.K.mass>1.8?3.6:2.8,(big||e.type==='bomber'&&e.atk>0)&&G.t%.4<.2?'#ffe08a':'#ff6a45')}
+    for(const e of G.foes)if(e.alive){const big=e.type==='rig'||e.type==='hauler',q=at(e.x,e.z,big);if(q)disc(...q,big?5:e.type==='biker'?1.8:e.K.mass>1.8?3.6:2.8,(big||e.type==='bomber'&&e.atk>0)&&G.t%.4<.2?'#ffe08a':'#ff6a45')}
     poly(K.cream,[0,-6,-4.4,5,0,2.6,4.4,5]);g.restore();line(-20,-26,-10,-31,2.4,'rgba(255,255,255,.22)');
   }
   let fontsReady=0;if(document.fonts)document.fonts.load('16px "Patrick Hand SC"').then(()=>fontsReady=1,()=>{});

@@ -25,10 +25,17 @@ const PLACES=[
 {const r=seeded(4242),ids=Object.keys(SITES),sum=ids.reduce((a,k)=>a+SITES[k][0],0),used={};
   for(let a=-RN;a<RN;a++)for(let b=-RN;b<RN;b++){const x=(a+.5)*S,z=(b+.5)*S,q=r();let k=r()*sum,id=ids[0],nm=r();if(q>.36||Math.hypot(x,z)<300)continue;for(const i of ids)if((k-=SITES[i][0])<=0){id=i;break}
     const rad=SITES[id][1];if(PLACES.some(p=>Math.abs(p.x-x)<520&&Math.abs(p.z-z)<520&&Math.hypot(p.x-x,p.z-z)<(p.r+rad)*1.36))continue;const l=SITES[id][2];used[id]=(used[id]??nm*l.length|0)+1;PLACES.push({id,name:l[used[id]%l.length],x,z,r:rad})}
+  // raider strongholds fill some of the gaps that are left: two near home, the rest scattered
+  const FN=['Fort Gristle','Bad Teeth','The Kennel','Iron Mercy','Buzzard Keep','Nail Town','The Pit Stop','Fort Regret','Scab Hill','The Butcher Yard','Hog Castle','Spite','Black Flag','The Anvil','Rat King Hall','Last Laugh','Fort Misery','The Boneyard Gate','Tar Barrel','Crow Fort'];
+  for(let a=-RN;a<RN;a++)for(let b=-RN;b<RN;b++){const x=(a+.5)*S,z=(b+.5)*S,q=r(),pick_=a===2&&b===1||a===-3&&b===-2;if(!pick_&&(q>.16||Math.hypot(x,z)<1150))continue;
+    if(PLACES.some(p=>Math.abs(p.x-x)<520&&Math.abs(p.z-z)<520&&Math.hypot(p.x-x,p.z-z)<(p.r+78)*1.3))continue;PLACES.push({id:'fort',x,z,r:78})}
+  // named outwards from Haven; a second generation once the names run out
+  PLACES.filter(p=>p.id==='fort').sort((a,b)=>Math.hypot(a.x,a.z)-Math.hypot(b.x,b.z)).forEach((p,i)=>p.name=FN[i%FN.length]+['',' West',' South',' Junior',' Two',' Again',' North',' East',' Max'][i/FN.length|0]);
   PLACES.forEach((p,i)=>p.n=i)}
 // lookups by area, so nothing ever walks the whole list
 const bucket=(list,reach)=>{const m=new Map();for(const q of list){const d=reach(q);for(let i=Math.floor((q.x-d)/S);i<=Math.floor((q.x+d)/S);i++)for(let j=Math.floor((q.z-d)/S);j<=Math.floor((q.z+d)/S);j++){const k=i*4096+j;m.has(k)?m.get(k).push(q):m.set(k,[q])}}return m},NONE=[];
 const areaOf=(m,x,z)=>m.get(Math.floor(x/S)*4096+Math.floor(z/S))||NONE;
+const FORTS=PLACES.filter(p=>p.id==='fort');
 const placeMap=bucket(PLACES,p=>p.r*1.3+30),placesOf=new Map();for(const p of PLACES){const k=Math.round(p.x/S)*4096+Math.round(p.z/S);placesOf.set(k,[...(placesOf.get(k)||[]),p])}// placesOf: which tile builds it
 
 // ---- roads and ground ----
@@ -171,6 +178,9 @@ function towerGeo(w,d,fl,seed){
   return build(p);
 }
 const G3={
+  wall:build([[B(8.2,3.4,.3),'#6d4a38',0,1.6],[B(2,3.7,.34),'#7f6a58',-2.4,1.7,.05,0,0,.03],[B(1.7,3,.36),'#8a3a22',1.1,1.5,.06,0,0,-.04],[B(1.5,3.8,.32),'#56625c',3.1,1.8,.04,0,0,.02],[B(8.3,.25,.5),'#2b1f1a',0,.7],[B(8.3,.25,.5),'#2b1f1a',0,2.7],...[-3.4,-1.7,0,1.7,3.4].map(x=>[new T.ConeGeometry(.12,1.3,5),'#b9a48c',x,3.8,0,0,0,x*.06]),[B(.3,3.6,1.6),'#2b1f1a',-3.9,1.4,-.7,-.4],[B(.3,3.6,1.6),'#2b1f1a',3.9,1.4,-.7,-.4]]),
+  gate:build([[B(1,6.4,1),'#4a3328',0,3.1],[B(1.3,.5,1.3),'#8a7764',0,5.2],[new T.IcosahedronGeometry(.75,1),'#e6d8bd',0,6.8],[B(.26,.3,.2),'#1a1210',-.26,6.8,.68],[B(.26,.3,.2),'#1a1210',.26,6.8,.68],[C(.05,.12,1.4,5),'#e6d8bd',-.9,7.2,0,0,0,.9],[C(.05,.12,1.4,5),'#e6d8bd',.9,7.2,0,0,0,-.9]]),
+  tower:build([...[-1.7,1.7].flatMap(x=>[-1.7,1.7].map(z=>[B(.35,7,.35),'#4a3328',x,3.4,z])),[B(3.6,.3,.3),'#6d4a38',0,2.4,1.7,0,0,.5],[B(3.6,.3,.3),'#6d4a38',0,2.4,-1.7,0,0,-.5],[B(4.4,.35,4.4),'#6d4a38',0,6.9],[B(4.4,1.1,.2),'#7f6a58',0,7.6,2.1],[B(4.4,1.1,.2),'#7f6a58',0,7.6,-2.1],[B(.2,1.1,4.4),'#8a3a22',2.1,7.6],[B(.2,1.1,4.4),'#8a3a22',-2.1,7.6]]),
   rockA:rockGeo(),rockB:rockGeo(),
   tree:build([[C(.12,.3,4.2,5),'#2b1d18',0,2.1,0,.08],[C(.04,.13,2.4,4),'#2b1d18',.75,3.6,0,0,0,-.9],[C(.04,.12,2.1,4),'#2b1d18',-.6,4,.3,.3,0,.8],[C(.03,.1,1.7,4),'#2b1d18',.1,4.7,-.5,-.6],[C(.03,.07,1.2,4),'#2b1d18',1.5,4.6,.1,0,0,-.2]]),
   bush:build([0,1,2,3,4,5].map(i=>[C(.01,.06,1.1,3),'#6b4a2c',Math.cos(i)*.25,.45,Math.sin(i)*.25,Math.sin(i)*.7,0,-Math.cos(i)*.7])),
@@ -294,6 +304,18 @@ const SITE={
   stones(p,r){for(let i=0;i<9;i++){const a=i/9*6.28,d=i%3?34:36,x=p.x+Math.cos(a)*d,z=p.z+Math.sin(a)*d;landmark(shapeOf('idol'+i%3,()=>build(i%3===0?[[B(5,16,5),'#7a5a44',0,5],[B(6,4,6),'#8a6a50',0,13],[B(4.6,1,.8),'#4a3428',0,14,3],[B(1.2,3,1.2),'#8a6a50',0,12.4,3.2],[B(3,.7,.5),'#4a3428',0,10.4,2.7]]:i%3===1?[[C(1.8,2.8,13,6),'#7a5a44',0,4.5,0,.06]]:[[C(1.6,2.5,9,5),'#8a6a50',0,3,0,-.05,0,.08]],.16)),x,z,Math.atan2(p.x-x,p.z-z));circle(x,z,2.9,12)}
     landmark(shapeOf('altar',()=>build([[C(7,8,1,10),'#6a4e3c',0,.1],[B(4,1.6,2.4),'#8a6a50',0,1.2]])),p.x,p.z);circle(p.x,p.z,2.4,2)},
 };
+// a raider stronghold: scrap walls with a gate on every side, a gun tower in each corner and a fuel dump in the middle
+const FORT_R=36,flagGeo=ours=>shapeOf('flag'+!!ours,()=>build([[C(.18,.26,22,7),'#3a2a22',0,11],[B(6.5,3.6,.12),ours?'#5f8f4a':'#a8321c',3.4,19.6],[C(1.2,1.6,1,8),'#6a5a50',0,.4],...ours?[[B(2.6,.6,.16),'#f0dfb6',3.2,19.6],[B(.6,2.2,.16),'#f0dfb6',3.2,19.6]]:[[B(1.6,1.6,.16),'#f0dfb6',3.2,19.9],[B(.4,.5,.18),'#1a1210',2.8,20],[B(.4,.5,.18),'#1a1210',3.6,20]]]));
+SITE.fort=(p,r)=>{const R=FORT_R;
+  for(let s=0;s<4;s++){const a=s*Math.PI/2;for(const o of[-28.5,-20.5,-12.5,12.5,20.5,28.5]){const q=local(p.x,p.z,a,o,R);if(roadDist(q[0],q[1])<9)continue;put('wall',q[0],q[1],a,1,{sy:.9+r()*.25});rect(q[0],q[1],4,.5,a,4)}
+    const c=local(p.x,p.z,a,R-1,R-1);put('tower',c[0],c[1],a);circle(c[0],c[1],2.6,9);
+    for(const o of[-8.6,8.6]){const q=local(p.x,p.z,a,o,R);put('gate',q[0],q[1],a);circle(q[0],q[1],.8,6)}
+    const h=local(p.x,p.z,a,r()<.5?-20:20,R-13);if(s%2)hutAt(h[0],h[1],a+Math.PI);else{put('box',h[0],h[1],a);rect(h[0],h[1],3,1.25,a,2.6)}
+    const w=local(p.x,p.z,a,(r()-.5)*24,20);if(clear(w[0],w[1],2.8))put(r()<.5?'wreckA':'wreckB',w[0],w[1],r()*6,1,{smash:'wreck',r:1.8});
+    const b=local(p.x,p.z,a,(r()<.5?-1:1)*(9+r()*4),14);cluster(b[0],b[1],r)}
+  landmark(flagGeo(typeof save!=='undefined'&&save.forts.includes(p.n)),p.x+9,p.z+9).name='flag';circle(p.x+9,p.z+9,1.2,2);
+  for(let i=0;i<5;i++){const a=r()*6.28,d=48+r()*22,x=p.x+Math.cos(a)*d,z=p.z+Math.sin(a)*d;if(clear(x,z,1.5)&&roadDist(x,z)>12)put('skull',x,z,r()*6,.9)}
+};
 // clutter inside a place belongs to the place, so tiles never disagree about it
 function clutter(p,r){const n=p.r/26|0;for(let i=-n;i<=n;i++)for(let j=-n;j<=n;j++){const x=p.x+(i+r()-.5)*26,z=p.z+(j+r()-.5)*26,k=r(),t=r(),ry=r()*6;if(Math.hypot(x-p.x,z-p.z)>p.r*.95||roadDist(x,z)<13)continue;
   if(k<.12){if(slope(x,z)<.4&&clear(x,z,2.8))put(t>.5?'wreckA':'wreckB',x,z,ry,1,{smash:'wreck',r:1.8})}else if(k<.27)cluster(x,z,r);else if(k<.6&&clear(x,z,.6))put('bush',x,z,ry,.7+t*.9)}}
@@ -363,7 +385,7 @@ function rampAt(x,z){const l=rampGrid.get(hk(x,z));if(!l)return null;for(const o
 
 // ---- props: one draw call per kind, refilled with whatever is near and in view ----
 // metres at which each kind stops mattering on screen
-const REACH={rockS:260,cactus:420,tyres:240,fence:420,bush:170,barrel:260,crate:240,cone:150,barrier:360,sign:360,wreckA:420,wreckB:420,tree:460,pole:460,ramp:500,skull:300,heap:420,pipe:420,tent:380,stack:600,caravan:600,bus:600,trailer:600,box:750,boxB:750,hut:750,rails:260,board:800,span:700,pylon:900};
+const REACH={rockS:260,cactus:420,tyres:240,fence:420,bush:170,barrel:260,crate:240,cone:150,barrier:360,sign:360,wreckA:420,wreckB:420,tree:460,pole:460,ramp:500,skull:300,wall:620,gate:620,tower:760,heap:420,pipe:420,tent:380,stack:600,caravan:600,bus:600,trailer:600,box:750,boxB:750,hut:750,rails:260,board:800,span:700,pylon:900};
 const kinds={};
 function kindOf(type){if(kinds[type])return kinds[type];const k=kinds[type]={n:0,near:0,cap:0,m:null};grow(k,type,32);return k}
 function grow(k,type,cap){const old=k.m,m=new T.InstancedMesh(G3[type],MAT,cap);if(old){m.instanceMatrix.array.set(old.instanceMatrix.array);scene.remove(old);old.dispose()}
