@@ -1,0 +1,96 @@
+// All sound is synthesised: engine, wind, tyres, guns, impacts and a small sequenced soundtrack.
+const Sound=(()=>{
+  let ax,master,sfx,mus,noise,eng=[],engGain,engF,wind,windF,skid,step=0,next=0,muted=false,mode='off',heat=0;
+  try{muted=localStorage.getItem('ash.mute')==='1'}catch(e){}
+  const gainNode=(v,to)=>{const g=ax.createGain();g.gain.value=v;g.connect(to);return g};
+  // iPhones mute web audio when the ringer switch is off. Declaring playback, or on older
+  // systems keeping a silent media element running, puts the page on the media channel instead.
+  let quiet;
+  function mediaChannel(){
+    try{if(navigator.audioSession){navigator.audioSession.type='playback';return}}catch(e){}
+    if(!/iPhone|iPad|iPod/.test(navigator.userAgent)&&!(navigator.maxTouchPoints>1&&/Mac/.test(navigator.userAgent)))return;
+    try{
+      if(!quiet){const n=4000,b=new Uint8Array(44+n),v=new DataView(b.buffer),w=(o,s)=>[...s].forEach((c,i)=>b[o+i]=c.charCodeAt(0));
+        w(0,'RIFF');v.setUint32(4,36+n,true);w(8,'WAVEfmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,8000,true);v.setUint32(28,8000,true);v.setUint16(32,1,true);v.setUint16(34,8,true);w(36,'data');v.setUint32(40,n,true);b.fill(128,44);
+        let s='';for(const x of b)s+=String.fromCharCode(x);quiet=new Audio('data:audio/wav;base64,'+btoa(s));quiet.loop=true;quiet.setAttribute('playsinline','')}
+      const q=quiet.play();if(q)q.catch(()=>{});
+    }catch(e){}
+  }
+  function init(){
+    mediaChannel();
+    if(ax){if(ax.state!=='running')ax.resume();return}
+    try{
+      ax=new(window.AudioContext||window.webkitAudioContext)();
+      const comp=ax.createDynamicsCompressor();comp.connect(ax.destination);
+      master=gainNode(muted?0:.9,comp);sfx=gainNode(1,master);mus=gainNode(.5,master);
+      noise=ax.createBuffer(1,ax.sampleRate*2,ax.sampleRate);const a=noise.getChannelData(0);for(let i=0;i<a.length;i++)a[i]=Math.random()*2-1;
+      engGain=gainNode(0,sfx);engF=ax.createBiquadFilter();engF.type='lowpass';engF.frequency.value=400;engF.Q.value=2;engF.connect(engGain);
+      for(const[t,m,v]of[['sawtooth',1,.5],['square',.5,.35],['sawtooth',1.503,.22]]){const o=ax.createOscillator();o.type=t;o.connect(gainNode(v,engF));o.start();eng.push([o,m])}
+      const loop=(type,f,q)=>{const s=ax.createBufferSource();s.buffer=noise;s.loop=true;const b=ax.createBiquadFilter();b.type=type;b.frequency.value=f;b.Q.value=q;const g=gainNode(0,sfx);s.connect(b);b.connect(g);s.start();return[g,b]};
+      [wind,windF]=loop('bandpass',500,.6);[skid]=loop('bandpass',1700,3);
+      ax.resume();
+    }catch(e){ax=null}
+  }
+  const set=(p,v,t=.06)=>p.setTargetAtTime(v,ax.currentTime,t);
+  function drive(s){// s: {speed,throttle,boost,slip,storm,on}
+    if(!ax)return;
+    const g=[0,13,25,38,52,200];let i=0;while(s.speed>g[i+1])i++;
+    const rpm=s.on?.28+.72*Math.min(1,(s.speed-g[i])/(Math.min(g[i+1],78)-g[i]))*(i?.75:1)+(i?.2:0):0;
+    for(const[o,m]of eng)set(o.frequency,(34+rpm*78+s.boost*20)*m);
+    set(engF.frequency,220+rpm*700+s.throttle*500+s.boost*1500);set(engGain.gain,s.on?.1+.07*s.throttle+.07*s.boost:0,.1);
+    set(wind.gain,s.on?.03+Math.pow(s.speed/75,2)*.22+s.storm*.3:s.storm*.1+.015,.2);set(windF.frequency,300+s.speed*9+s.boost*500);
+    set(skid.gain,s.on?Math.min(.13,Math.max(0,s.slip-5)*.014):0);
+  }
+  function hit(dur,f0,f1,vol,type='lowpass',q=1){
+    if(!ax)return;const t=ax.currentTime,s=ax.createBufferSource(),f=ax.createBiquadFilter(),g=ax.createGain();
+    s.buffer=noise;f.type=type;f.Q.value=q;f.frequency.setValueAtTime(f0,t);f.frequency.exponentialRampToValueAtTime(f1,t+dur);
+    g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+dur);s.connect(f);f.connect(g);g.connect(sfx);s.start(t,Math.random()*1.2);s.stop(t+dur);
+  }
+  function tone(f0,f1,dur,vol,type='sine',at=0,to){
+    if(!ax)return;const t=ax.currentTime+at,o=ax.createOscillator(),g=ax.createGain();o.type=type;o.frequency.setValueAtTime(f0,t);o.frequency.exponentialRampToValueAtTime(f1,t+dur);
+    g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(vol,t+.006);g.gain.exponentialRampToValueAtTime(.001,t+dur);o.connect(g);g.connect(to||sfx);o.start(t);o.stop(t+dur+.02);
+  }
+  const play={
+    gun(){hit(.09,3800,500,.2);tone(190,60,.07,.16,'square')},
+    shot(v=1){hit(.1,1800,300,.16*v)},
+    ping(){tone(1900+Math.random()*1400,900,.08,.05,'triangle')},
+    crash(f=1){hit(.45,1400,90,.35+.4*f);tone(110,32,.3,.4*f,'triangle');hit(.2,5200,1800,.14*f,'bandpass',2)},
+    smash(){hit(.2,2600,300,.28);hit(.1,5000,2500,.1,'highpass')},
+    boom(v=1){hit(1.3,1100,40,.8*v);tone(95,24,.8,.6*v,'sine')},
+    pickup(){[523,784,1047,1568].forEach((f,i)=>tone(f,f,.22,.11,'triangle',i*.06))},
+    scrap(){tone(1150,1500,.07,.05,'triangle')},
+    repair(){tone(420,840,.25,.12,'triangle');tone(630,1260,.25,.08,'triangle',.1)},
+    click(){tone(330,220,.06,.12,'square')},
+    buy(){tone(196,196,.08,.14,'square');tone(392,392,.16,.12,'square',.08);hit(.12,5000,1500,.12)},
+    deny(){tone(130,110,.18,.14,'square')},
+    alarm(){tone(620,620,.14,.08,'square');tone(465,465,.14,.08,'square',.16)},
+    boost(){hit(.6,300,2600,.22,'bandpass',1.2)},
+    horn(){tone(98,96,1.3,.2,'sawtooth');tone(147,144,1.3,.16,'sawtooth')},
+    thunder(){hit(2.4,500,40,.6)},
+    win(){[196,247,294,392].forEach((f,i)=>tone(f,f,1.1,.1,'sawtooth',i*.13))},
+    lose(){[220,207,165,110].forEach((f,i)=>tone(f,f*.97,.8,.11,'sawtooth',i*.22))},
+  };
+  // soundtrack: E phrygian, thickens as danger rises
+  const BASS=[0,0,12,0,0,1,0,0,0,0,12,0,3,0,1,-2],ROOT=[41.2,41.2,49,43.65],LEAD=[0,null,7,null,8,7,null,3,null,1,null,0,null,null,-2,null];
+  function kick(t,v){const o=ax.createOscillator(),g=ax.createGain();o.frequency.setValueAtTime(130,t);o.frequency.exponentialRampToValueAtTime(38,t+.12);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+.22);o.connect(g);g.connect(mus);o.start(t);o.stop(t+.25)}
+  function tick(t,v,f,d){const s=ax.createBufferSource(),b=ax.createBiquadFilter(),g=ax.createGain();s.buffer=noise;b.type='highpass';b.frequency.value=f;g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+d);s.connect(b);b.connect(g);g.connect(mus);s.start(t,Math.random());s.stop(t+d)}
+  function note(t,f,d,v,cut,type='sawtooth'){const o=ax.createOscillator(),b=ax.createBiquadFilter(),g=ax.createGain();o.type=type;o.frequency.value=f;b.type='lowpass';b.Q.value=5;b.frequency.setValueAtTime(cut,t);b.frequency.exponentialRampToValueAtTime(cut*.3+40,t+d);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(b);b.connect(g);g.connect(mus);o.start(t);o.stop(t+d)}
+  function music(){
+    if(!ax||mode==='off'||ax.state!=='running')return;
+    if(next<ax.currentTime-.3)next=ax.currentTime+.05;
+    while(next<ax.currentTime+.15){
+      const s=step%16,bar=step>>4,r=ROOT[(bar>>1)%4],calm=mode==='menu',L=calm?0:heat;
+      if(calm){if(s%8===0)note(next,r*2,1.8,.16,500);if(s===4||s===11)note(next,r*(s===4?6:5.34),1.3,.045,1500,'triangle')}
+      else{
+        note(next,r*Math.pow(2,BASS[s]/12),.2,.3,300+L*900+(s%4?0:250));
+        if(s%4===0)kick(next,.55+.3*L);if(s%8===4&&L>.2)tick(next,.3,1500,.16);
+        if(s%2===0||L>.5)tick(next,s%4===2?.12:.05,7500,.05);
+        const l=LEAD[(s+(bar%2)*3)%16];if(L>.45&&l!==null&&bar%4>1)note(next,r*8*Math.pow(2,l/12),.24,.07,2200,'square');
+      }
+      step++;next+=60/(calm?84:124)/4;
+    }
+  }
+  setInterval(music,50);
+  return{init,drive,play,setMode(m){mode=m},setHeat(h){heat=h},isMuted:()=>muted,toggle(){muted=!muted;if(ax)master.gain.value=muted?0:.9;try{localStorage.setItem('ash.mute',muted?'1':'0')}catch(e){}return muted},
+    suspend(){if(ax)ax.suspend();if(quiet)quiet.pause()},resume(){if(ax){ax.resume();if(quiet)quiet.play().catch(()=>{})}},state:()=>ax?ax.state:'none'};
+})();
