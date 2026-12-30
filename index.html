@@ -79,21 +79,21 @@ body.boxed .screen{z-index:1}
   <div class="acts row"><button id="next" class="main">To the garage</button><button id="again" class="text">Straight back out</button></div>
 </section>
 <section id="paused" class="screen" hidden>
-  <h2>Paused</h2><p>Left thumb steers. Right thumb works the lever: middle to cruise, red to boost, bottom to brake. Steer hard at speed to drift. Brake while steering to swing the car round.</p>
+  <h2>Paused</h2><p>Left thumb steers. Right thumb works the lever: middle to cruise, red to boost, bottom to brake. Keep holding it down to reverse. Steer hard at speed to drift. Brake while steering to swing the car round.</p>
   <div class="acts"><button id="resume" class="main">Keep driving</button><button class="text mute">Sound on</button><button class="text full" hidden>Full screen</button><button id="quit" class="text">Abandon run, lose its scrap</button></div>
   <p id="fit"></p>
 </section>
 </div>
 <script>addEventListener("error",()=>{const l=document.getElementById("load");if(l)l.textContent="This device could not start 3D graphics. Close other tabs and reload, or try another browser."})</script>
-<script src="js/three.min.js?v=3"></script>
-<script src="js/world.js?v=3"></script>
-<script src="js/audio.js?v=3"></script>
-<script src="js/fx.js?v=3"></script>
-<script src="js/cockpit.js?v=3"></script>
-<script src="js/game.js?v=3"></script>
+<script src="js/three.min.js?v=4"></script>
+<script src="js/world.js?v=4"></script>
+<script src="js/audio.js?v=4"></script>
+<script src="js/fx.js?v=4"></script>
+<script src="js/cockpit.js?v=4"></script>
+<script src="js/game.js?v=4"></script>
 <script>
 // Updates: compare this page's version with version.json, skipping every cache, and reload when it is behind.
-{const BUILD=3,v=document.getElementById('ver');let busy=false;v.textContent='Version '+BUILD;
+{const BUILD=4,v=document.getElementById('ver');let busy=false;v.textContent='Version '+BUILD;
 async function check(tapped){
   if(busy||G.mode==='run'||G.mode==='pause')return;busy=true;if(tapped)v.textContent='Checking';
   try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'}),n=(await r.json()).build;

@@ -52,7 +52,7 @@ const Cockpit=(()=>{
       rr(34,-148,150,33,6,'#3a2d27');rr(37,-145,144,27,4,'#07100f');
       if(land)for(const x of[-150,-72]){rr(x,-146,68,30,6,'#5d4a3e');rr(x+3,-143,62,24,4,'#080605');for(let i=0;i<4;i++)line(x+8,-139+i*6,x+60,-139+i*6,2,'#3d302a');rr(x+29,-135,10,8,2,'#a48c78')}
     });
-    leverAt(()=>{rr(70,-110,90,132,14,'#0a0807');rr(72,-108,86,128,13,'#241b17');rr(108,-98,12,108,6,'#030202');rr(106,-98,16,108*.2,4,'#a8321c');for(let i=0;i<9;i++)line(124,-96+i*12.8,i%4?129:133,-96+i*12.8,1.2,'#8d7867');words('BOOST',90,-88,10,'#ff8a3a');words('GO',90,-52,10,'#c9b49a');words('BRAKE',90,8,10,'#c9b49a')});
+    leverAt(()=>{rr(70,-110,90,132,14,'#0a0807');rr(72,-108,86,128,13,'#241b17');rr(108,-98,12,108,6,'#030202');rr(106,-98,16,108*.2,4,'#a8321c');for(let i=0;i<9;i++)line(124,-96+i*12.8,i%4?129:133,-96+i*12.8,1.2,'#8d7867');words('BOOST',90,-88,10,'#ff8a3a');words('GO',90,-52,10,'#c9b49a');words('BRAKE',90,4,10,'#c9b49a');words('HOLD: REV',94,14,8,'#c9b49a')});
     g=main;
   }
   function face(x,y,r,nums,label,red){
@@ -95,7 +95,7 @@ const Cockpit=(()=>{
       words(p.hot?'TOO HOT':'',-134,-164,10,'#b32414');words(Math.round(p.speed*2.4),-48,-162,14,'#2a1c14');disc(-91,-236,4.5,p.hot&&G.t%.4<.2?'#ff4a2a':'#4a1a10');
     });
     group(...PANEL(),1,()=>radar(G));
-    leverAt(()=>{const ky=-22-p.lever*78;line(114,-4,114,ky,9,'#a48c78');line(112,-4,112,ky,2,'#e0c9ae');rr(92,ky-13,44,26,12,p.lever>.8&&!p.hot?'#a8321c':'#2b211d');rr(98,ky-8,32,6,3,'rgba(255,225,190,.25)');hand(118,ky+4,215+L.pad/u)});
+    leverAt(()=>{if(p.rev>.18){rr(72,-5,48,23,4,'#a8321c');words('REVERSE',96,10,11,'#ffe9d0')}const ky=-22-p.lever*78+(p.rev>0?6:0);line(114,-4,114,ky,9,'#a48c78');line(112,-4,112,ky,2,'#e0c9ae');rr(92,ky-13,44,26,12,p.lever>.8&&!p.hot?'#a8321c':'#2b211d');rr(98,ky-8,32,6,3,'rgba(255,225,190,.25)');hand(118,ky+4,215+L.pad/u)});
     group(125+90*.95-L.safe,-2,.95,()=>{
       const turn=p.steer*1.05,cx=-90,cy=-32,Q=104;g.save();g.translate(cx,cy);g.rotate(turn);
       g.strokeStyle='#120d0b';g.lineWidth=25;g.beginPath();g.arc(0,0,Q,0,6.2832);g.stroke();g.strokeStyle='#33261f';g.lineWidth=17;g.beginPath();g.arc(0,0,Q,0,6.2832);g.stroke();

@@ -5,14 +5,14 @@ const camera=new T.PerspectiveCamera(60,1,.3,1150);camera.rotation.order='YXZ';
 const mirCam=new T.PerspectiveCamera(20,3.45,2.8,1150);mirCam.rotation.order='YXZ';
 const mirRT=new T.WebGLRenderTarget(360,104),mirScene=new T.Scene(),flat=new T.OrthographicCamera(0,1,1,0,-1,1);
 {const q=new T.PlaneGeometry(1,1);q.translate(.5,.5,0);const uv=q.attributes.uv;for(let i=0;i<4;i++)uv.setX(i,1-uv.getX(i));mirScene.add(new T.Mesh(q,new T.MeshBasicMaterial({map:mirRT.texture,fog:false})))}
-let quality=2,avg=16;
+let quality=2,avg=16,driveAvg=16.67;try{const q=+localStorage.getItem('ash.q');if(q>=1&&q<=2)quality=Math.min(2,q+.25)}catch(e){}// start near what this phone settled on last time
 
 // ---- save ----
 const UP={
   engine:{name:'Engine',d:'Higher top speed and pull'},
   armor:{name:'Armour',d:'More hull, harder rams'},
   cooling:{name:'Coolant',d:'Longer boosts'},
-  guns:{name:'Roof gun',d:'More damage, wider aim'},
+  guns:{name:'Front guns',d:'More damage, wider aim'},
   tires:{name:'Tyres',d:'Grip on road and sand'},
 },COST=[200,420,800,1400,2200];
 const fresh=()=>({day:1,bank:0,best:0,won:false,up:{engine:0,armor:0,cooling:0,guns:0,tires:0},kills:0,taught:false});
@@ -38,13 +38,13 @@ function plan(day){// which caches, how long
 function startRun(){
   Sound.init();const D=plan(save.day),u=save.up;
   restoreItems();for(const e of G.foes)e.m.visible=false;G.foes=[];for(const k of pickups){k.visible=false;k.on=false}
-  Object.assign(p,{x:roadV(0,6),z:6,h:.12,vx:0,vz:0,vy:0,speed:0,steer:0,lever:0,heat:0,hot:false,b:0,shake:0,flash:0,maxHull:100+u.armor*35,air:0,air0:false,slip:0,gun:0,recoil:0,w:0,loose:0,hop:0,slide:0,drift:false,back:0,jam:0,pitch:0,roll:0,susp:0,suspV:0,dead:0,inv:0});
+  Object.assign(p,{x:roadV(0,6),z:6,h:.12,vx:0,vz:0,vy:0,speed:0,steer:0,lever:0,heat:0,hot:false,b:0,shake:0,flash:0,maxHull:100+u.armor*35,air:0,air0:false,slip:0,gun:0,recoil:0,w:0,loose:0,hop:0,slide:0,drift:false,back:0,jam:0,rev:0,pitch:0,roll:0,susp:0,suspV:0,dead:0,inv:0});
   p.y=terrain(p.x,p.z);p.hull=p.maxHull;touches={};
   G.caches=D.caches.map(c=>({...c,got:false}));if(isBoss(save.day))G.caches.push({x:0,z:0,got:false,boss:true,place:'War Rig'});
   Object.assign(G,{mode:'run',cabin:true,moving:true,scrap:0,got:0,time:D.time,combo:0,comboT:0,homeward:false,toasts:[],radio:null,lock:null,hint:''});queue=[];
   run={style:0,kills:0,seen:{},spawn:16,caches:0,total:D.time,D,driven:0,teach:save.taught?9:0,warned:false};storm=0;slow=1;
   cacheMeshes.forEach((m,i)=>{const c=G.caches[i];m.visible=m.beam.visible=!!c&&!c.boss;if(c&&!c.boss){m.position.set(c.x,terrain(c.x,c.z),c.z);m.rotation.y=i;m.beam.position.copy(m.position);c.m=m}});
-  setMood(D.mood);hero.visible=false;hood.visible=true;show(null);Sound.setMode('run');
+  setMood(D.mood);hero.visible=false;hood.visible=true;buildGuns(u.guns);show(null);Sound.setMode('run');
   if(isBoss(save.day))spawnRig();else for(const c of G.caches)if(save.day>1&&Math.random()<Math.min(.9,.2+save.day*.12))spawn(kind(),c.x+rr2(25),c.z+rr2(25),true);
   toast('Day '+save.day,'#ffe2b8',34,2.6);
   if(isBoss(save.day))say('A war rig is on the roads and it has one of our caches. Break it open.');
@@ -191,29 +191,32 @@ function smashIt(it,vx,vz,mine){
 function stepPlayer(dt){
   const u=save.up;let st=(keys.right?1:0)-(keys.left?1:0);for(const t of Object.values(touches))if(t.side<0)st=t.s;
   if(p.dead){st=0;p.lever=0}
-  p.steer+=(st-p.steer)*Math.min(1,11*dt);p.lever=clamp(p.lever+((keys.up?1:0)-(keys.down?1:0))*1.8*dt,0,1);
+  st*=.55+.45*Math.abs(st);p.steer+=(st-p.steer)*Math.min(1,11*dt);p.lever=clamp(p.lever+((keys.up?1:0)-(keys.down?1:0))*1.8*dt,0,1);
   if(p.heat>=1&&!p.hot){p.hot=true;Sound.play.alarm();toast('Overheated','#ff7a4a',20)}if(p.heat<.3)p.hot=false;
   const boost=p.lever>.8&&!p.hot&&!p.dead;if(boost&&p.b<.05)Sound.play.boost();p.b+=((boost?1:0)-p.b)*Math.min(1,5*dt);
   p.heat=clamp(p.heat+(boost?.2/(1+u.cooling*.28):-.22-u.cooling*.03)*dt,0,1);
   const road=roadDist(p.x,p.z)<7.5,off=road?1:.8+u.tires*.035,brake=p.lever<.06,cruise=(39+u.engine*2.2)*off,top=(61+u.engine*3)*(road?1:.88+u.tires*.02);
-  const hill=1-.4*Math.sin(clamp(p.pitch,-.6,.6)),target=p.back>0?-11:(boost?top:brake?0:clamp((p.lever-.06)/.62,0,1)*cruise)*hill;p.hop-=dt;p.loose-=dt;p.back-=dt;
+  // held past the bottom of the lever: brake to a stop, then back up
+  {const held=!p.dead&&brake&&(keys.down||Object.values(touches).some(t=>t.side>0&&t.over>10)),f=p.vx*Math.sin(p.h)+p.vz*Math.cos(p.h);p.rev=held&&f<1.5?p.rev+dt:0;if(p.rev>0){p.back=0;p.jam=0;if(p.rev>.18)run.reversed=true}}
+  const hill=1-.4*Math.sin(clamp(p.pitch,-.6,.6)),reverse=p.rev>.18,target=reverse?-11:p.back>0?-11:(boost?top:brake?0:clamp((p.lever-.06)/.62,0,1)*cruise)*hill;p.hop-=dt;p.loose-=dt;p.back-=dt;
   const ground=p.air<=0;let v=Math.hypot(p.vx,p.vz);
   if(ground){
-    const hard=Math.abs(p.steer),flick=brake&&hard>.35&&v>10;
-    p.drift=p.back<=0&&(flick||hard>.72&&v>19||p.drift&&v>11&&(hard>.3||Math.abs(p.slide)>.2));
-    const grip=p.loose>0?1.1:p.drift?(flick?.9:1.55)+u.tires*.1:(road?5.6:3.8)+u.tires*.55;
-    const vf=tyres(p,dt,grip,p.loose>0?0:.82);v=Math.hypot(p.vx,p.vz);
+    const hard=Math.abs(p.steer),flick=brake&&!reverse&&hard>.45&&v>12;
+    p.drift=p.back<=0&&(flick||p.b>.5&&hard>.92&&v>40||p.drift&&v>11&&(hard>.6||Math.abs(p.slide)>.3));
+    const grip=p.loose>0?2.2:p.drift?(flick?1.5:2.9)+u.tires*.15:(road?9:6.8)+u.tires*.6;
+    const vf=tyres(p,dt,grip,p.loose>0?0:.6);v=Math.hypot(p.vx,p.vz);
     // engine and brakes change the speed along the way the car is travelling, so a slide keeps its momentum
     const fx=Math.sin(p.h),fz=Math.cos(p.h);
     if(vf>2&&target>=0){const k=(v+clamp(target-v,-(brake?(flick?11:30):7)*dt,(boost?25:16+u.engine*1.6)*dt))/v;p.vx*=k;p.vz*=k}
     else{const d=clamp(target-vf,-(vf>2?30:14)*dt,18*dt);p.vx+=fx*d;p.vz+=fz*d}
-    const rate=1.62*p.steer*Math.min(1,Math.abs(vf)/8)*(1-.42*Math.min(1,v/70))*(flick?1.7:p.drift?1.28:1)*(vf<-.5?-1:1);
+    const rate=1.62*p.steer*Math.min(1,Math.abs(vf)/8)*(1-.42*Math.min(1,v/70))*(flick?1.6:p.drift?1.15:1)*(vf<-.5?-1:1);
     let want=-rate;if(p.back>0){const a=Math.atan2(p.hx,p.hz)-p.h;want=Math.sign(Math.sin(a)||1)*1.5}
     p.w+=(want-p.w)*Math.min(1,(p.loose>0?2.2:10)*dt);
     if(p.drift&&Math.abs(p.slide)>.16){run.drift=(run.drift||0)+dt;if(Math.random()<dt*40)for(const s of[-1,1])puff(p.x-fx*2-fz*s,p.y+.3,p.z-fz*2+fx*s,{life:1.1,s:.9,s1:4,a:.34,c:'#a8785a',vy:1})}
     else{if(run.drift>.7)award(Math.round(run.drift*9),'Drift '+run.drift.toFixed(1)+'s');run.drift=0}
     // nose against something: back out and swing clear
-    p.jam=!brake&&v<2.5&&p.hx!==undefined&&p.back<=0&&run.driven>10?p.jam+dt:0;if(p.jam>.55){p.jam=0;p.back=1}
+    p.jam=!brake&&v<2.5&&p.hx!==undefined&&p.back<=0&&run.driven>10?p.jam+dt:0;if(p.jam>.8){p.jam=0;p.back=1}
+    if(im0>0)im0-=dt;
   }else p.w+=(-p.steer*.55-p.w)*Math.min(1,.9*dt);
   p.h+=p.w*dt;const fx=Math.sin(p.h),fz=Math.cos(p.h);
   p.slip=ground?Math.abs(Math.sin(p.slide))*v*.8+(brake&&v>12?8:0):0;
@@ -227,7 +230,7 @@ function stepPlayer(dt){
   const q=1.7,yf=groundAt(p.x+fx*q,p.z+fz*q,p.y+1),yb=groundAt(p.x-fx*q,p.z-fz*q,p.y+1),yl=terrain(p.x+fz,p.z-fx),yr=terrain(p.x-fz,p.z+fx),air=p.air>.08;
   p.pitch+=((air?clamp(p.vy*.02,-.34,.3):Math.atan2(yf-yb,q*2))-p.pitch)*Math.min(1,(air?1.7:10)*dt);p.roll+=((air?0:Math.atan2(yl-yr,2)*.6)+p.steer*.035*Math.min(1,p.speed/30)-p.roll)*Math.min(1,8*dt);
   const im=collide(p,MYBODY);
-  if(im>5){p.loose=Math.max(p.loose,clamp(im*.02,.1,.6));sparks(p.x-p.hx*1.3,p.y+1,p.z-p.hz*1.3,Math.min(24,im));Sound.play.crash(clamp(im/30,.1,1));p.shake=Math.max(p.shake,clamp(im/30,.1,.9));if(navigator.vibrate)navigator.vibrate(60+im*4);if(im>12)hurt((im-11)*.6*(1-u.armor*.07),'Wrecked at speed');G.combo=0;}
+  if(im>6&&Math.abs(Math.sin(p.h)*p.hx+Math.cos(p.h)*p.hz)>.6)im0=2.6;if(im>5){p.loose=Math.max(p.loose,clamp(im*.02,.1,.6));sparks(p.x-p.hx*1.3,p.y+1,p.z-p.hz*1.3,Math.min(24,im));Sound.play.crash(clamp(im/30,.1,1));p.shake=Math.max(p.shake,clamp(im/30,.1,.9));if(navigator.vibrate)navigator.vibrate(60+im*4);if(im>12)hurt((im-11)*.6*(1-u.armor*.07),'Wrecked at speed');G.combo=0;}
   for(const it of near(smashGrid,p.x,p.z))if(it.alive&&Math.hypot(it.x-p.x,it.z-p.z)<it.r+1.5&&p.speed>4&&p.y<it.y+2.5)smashIt(it,p.vx,p.vz,true);
   p.shake=Math.max(0,p.shake-dt*1.1);p.flash=Math.max(0,p.flash-dt*1.1);p.recoil*=Math.exp(-14*dt);
 }
@@ -236,8 +239,14 @@ function stepGun(dt){
   p.gun-=dt;G.lock=null;if(p.dead)return;const u=save.up.guns,range=105+u*12,cone=.2+u*.028;let best=null,bs=1e9;
   for(const e of G.foes)if(e.alive){const dx=e.x-p.x,dz=e.z-p.z,d=Math.hypot(dx,dz);if(d>range)continue;let a=Math.atan2(dx,dz)-p.h;a=Math.abs(Math.atan2(Math.sin(a),Math.cos(a)));const c=cone+Math.min(.5,3/d);if(a>c)continue;const s=d*(1+a*3);if(s<bs){bs=s;best=e}}
   if(!best)return;const e=best,h=e.type==='rig'?3.4:e.type==='brute'?1.8:1.2,s=project(e.x,e.y+h,e.z),d=Math.hypot(e.x-p.x,e.z-p.z);G.lock={x:s.x,y:s.y,r:Math.min(90,e.K.r*Cockpit.L.f/d),f:e.hp/e.max};
-  if(p.gun<=0){p.gun=.125-u*.007;p.recoil=1;const r=-Math.cos(p.h),q=Math.sin(p.h);_a.set(p.x+Math.sin(p.h)*5+r*.3,p.y+1.7,p.z+Math.cos(p.h)*5+q*.3);_b.set(e.x+rr2(.7),e.y+h+rr2(.5),e.z+rr2(.7));const A=_a.clone(),Bb=_b.clone();tracer(A,Bb,0xffd27a);sparks(Bb.x,Bb.y,Bb.z,3,.7);Sound.play.gun();hurtFoe(e,4.6+u*2)}
+  // swing both guns onto the target, then fire them in turn
+  _b.set(e.x,e.y+h,e.z).sub(hood.position).applyQuaternion(_q.copy(hood.quaternion).invert());aimY=Math.atan2(_b.x,_b.z);aimX=-Math.atan2(_b.y,Math.hypot(_b.x,_b.z));
+  if(p.gun<=0){p.gun=.125-u*.007;p.recoil=1;const w=wingGuns[side^=1];w.kick=1;w.fl.rotation.z=Math.random()*6;
+    const A=new T.Vector3(0,.01,GUN_LEN+.45).applyEuler(w.g.rotation).add(w.g.position).multiply(hood.scale).applyQuaternion(hood.quaternion).add(hood.position),Bb=new T.Vector3(e.x+rr2(.7),e.y+h+rr2(.5),e.z+rr2(.7));A.x+=p.vx*dt;A.z+=p.vz*dt;
+    tracer(A,Bb,0xffd27a,p.vx,p.vz);sparks(Bb.x,Bb.y,Bb.z,3,.7);puff(A.x,A.y+.05,A.z,{life:.35,vx:p.vx*.9,vz:p.vz*.9,vy:1,s:.12,s1:.5,a:.22,c:'#8a7a6c'});Sound.play.gun();hurtFoe(e,4.6+u*2)}
 }
+let im0=0,side=0,aimY=0,aimX=0;
+function poseGuns(dt){for(const w of wingGuns){w.kick*=Math.exp(-17*dt);w.body.position.z=-w.kick*.13;w.fl.visible=w.kick>.5;const k=Math.min(1,14*dt);w.g.rotation.y+=(clamp(aimY,-.3,.3)-w.g.rotation.y)*k;w.g.rotation.x+=(clamp(aimX,-.16,.1)-w.g.rotation.x)*k}if(!G.lock){aimY*=Math.exp(-5*dt);aimX*=Math.exp(-5*dt)}}
 function stepRules(dt){
   G.time-=dt;const want=G.time>30?0:G.time>0?(30-G.time)/30*.4:Math.min(1,.4-G.time/25);storm+=(want-storm)*Math.min(1,dt);
   if(G.time<30&&!run.w1){run.w1=true;Sound.play.alarm();toast('Storm closing in','#ff7a4a',24,2.4);say('Sky is turning. Whatever you have, bring it home now.')}
@@ -250,12 +259,12 @@ function stepRules(dt){
   for(const m of pickups)if(m.on){m.age+=dt;m.rotation.y+=dt*3;const dx=p.x-m.position.x,dz=p.z-m.position.z,d=Math.hypot(dx,dz);if(d<11&&!p.dead){const s=dt*(16+p.speed)/d;m.position.x+=dx*s;m.position.z+=dz*s}if(d<3){m.on=m.visible=false;if(m.fix){p.hull=Math.min(p.maxHull,p.hull+p.maxHull*.25);Sound.play.repair();toast('Hull repaired','#9be886',18)}else{G.scrap+=8;run.style+=8;Sound.play.scrap()}}else if(m.age>40)m.on=m.visible=false}
   // raiders keep coming
   run.spawn-=dt;const alive=G.foes.filter(e=>e.alive&&!e.guard&&e.type!=='rig').length,cap=Math.min(5,save.day===1?1+(G.got>0?1:0):1+Math.ceil(save.day/2)+(G.homeward?1:0));
-  if(run.spawn<0&&!p.dead){if(alive<cap&&(save.day>1||G.got>0)){if(spawnBehind()&&!run.met){run.met=true;toast('Raiders behind you!','#ff7a4a',26,2.2);say('Swing round and face them. The roof gun fires by itself.')}}run.spawn=Math.max(5,15-save.day*.8-(G.homeward?4:0))}
+  if(run.spawn<0&&!p.dead){if(alive<cap&&(save.day>1||G.got>0)){if(spawnBehind()&&!run.met){run.met=true;toast('Raiders behind you!','#ff7a4a',26,2.2);say('Swing round and face them. Your front guns fire by themselves.')}}run.spawn=Math.max(5,15-save.day*.8-(G.homeward?4:0))}
   G.foes=G.foes.filter(e=>e.alive);
   for(const q of PLACES)if(!run.seen[q.name]&&Math.hypot(q.x-p.x,q.z-p.z)<q.r+20){run.seen[q.name]=1;toast(q.name,'#ffe2b8',28,2.4)}
   const dh=Math.hypot(HAVEN.x-p.x,HAVEN.z-p.z);if(G.homeward&&dh<HAVEN.r&&!p.dead)finish(true);
   // first-drive prompts
-  G.hint='';
+  G.hint='';if(im0>0&&p.speed<6&&!p.dead)G.hint=p.rev>.18?'':'Pull the lever down and hold to reverse';
   if(run.teach===0){G.hint='Push the right lever up to go';if(p.speed>12){run.teach=1;run.tt=0}}
   else if(run.teach===1){G.hint='Slide your left thumb to steer';run.tt+=(Math.abs(p.steer)+.12)*dt;if(run.tt>1){run.teach=2;run.tt=0}}
   else if(run.teach===2&&p.speed>30){G.hint='Lever to the red for boost';run.tt+=dt;if(p.b>.8||run.tt>7){run.teach=9;save.taught=true;store()}}
@@ -267,7 +276,7 @@ function stepRules(dt){
   let near_=0;for(const e of G.foes)if(!e.guard&&Math.hypot(e.x-p.x,e.z-p.z)<110)near_++;Sound.setHeat(clamp(near_*.35+(G.homeward?.4:0)+(storm>.1?.3:0),.1,1));
 }
 function step(dt){
-  dt*=slow;G.t+=dt;U.uTime.value+=dt;stepPlayer(dt);for(const e of G.foes)if(e.alive)stepFoe(e,dt);stepGun(dt);stepRules(dt);stepFx(dt);
+  dt*=slow;G.t+=dt;U.uTime.value+=dt;stepPlayer(dt);for(const e of G.foes)if(e.alive)stepFoe(e,dt);stepGun(dt);poseGuns(dt);stepRules(dt);stepFx(dt);
   if(p.dead&&G.mode==='run'){p.dead+=dt/slow;if(p.dead>2.6)finish(false)}
 }
 
@@ -309,7 +318,7 @@ for(const e of['fullscreenchange','webkitfullscreenchange'])document.addEventLis
 function fit(){
   const L=Cockpit.L,w=innerWidth,h=innerHeight,a=Math.max(screen.width,screen.height),b=Math.min(screen.width,screen.height),sh=w>h?b:a;
   document.body.classList.toggle('boxed',!L.st&&navigator.maxTouchPoints>0&&sh-h>50);
-  $('fit').textContent='Display '+Math.round(w)+' x '+Math.round(h)+' of '+(w>h?a+' x '+b:b+' x '+a)+', top inset '+Math.round(L.st||0);
+  $('fit').textContent='Display '+Math.round(w)+' x '+Math.round(h)+' of '+(w>h?a+' x '+b:b+' x '+a)+', top inset '+Math.round(L.st||0)+'. Last drive: '+Math.round(1000/driveAvg)+' fps, sharpness '+quality;
 }
 setInterval(fit,1000);
 function pause(){if(G.mode!=='run')return;G.mode='pause';touches={};for(const k in keys)keys[k]=false;Sound.drive({speed:0,throttle:0,boost:0,slip:0,storm:0,on:false});show('paused')}
@@ -322,7 +331,7 @@ for(const ev of['pointerup','touchend','click','keydown'])addEventListener(ev,()
 const hud=Cockpit.canvas;
 hud.onpointerdown=e=>{e.preventDefault();if(G.mode!=='run')return;Sound.init();const r=hud.getBoundingClientRect(),x=e.clientX-r.left;touches[e.pointerId]={side:x<r.width/2?-1:1,x:e.clientX,y:e.clientY,s:0};try{hud.setPointerCapture(e.pointerId)}catch(_){}};
 hud.onpointermove=e=>{const t=touches[e.pointerId];if(!t)return;const W=hud.clientWidth,H=hud.clientHeight,m=Math.min(W,H);
-  if(t.side<0){const w=m*.17,d=e.clientX-t.x;if(Math.abs(d)>w)t.x=e.clientX-Math.sign(d)*w;t.s=clamp((e.clientX-t.x)/w,-1,1)}else{p.lever=clamp(p.lever+(t.y-e.clientY)/clamp(H*.17,85,135),0,1);t.y=e.clientY}};
+  if(t.side<0){const w=m*.17,d=e.clientX-t.x;if(Math.abs(d)>w)t.x=e.clientX-Math.sign(d)*w;t.s=clamp((e.clientX-t.x)/w,-1,1)}else{const dy=e.clientY-t.y,raw=p.lever-dy/clamp(H*.17,85,135);p.lever=clamp(raw,0,1);t.over=raw<0?Math.min(40,(t.over||0)+dy):0;t.y=e.clientY}};
 hud.onpointerup=hud.onpointercancel=e=>{delete touches[e.pointerId]};
 const MAP={ArrowLeft:'left',a:'left',ArrowRight:'right',d:'right',ArrowUp:'up',w:'up',ArrowDown:'down',s:'down',' ':'up'};
 addEventListener('keydown',e=>{const k=MAP[e.key]||MAP[e.key.toLowerCase()];if(k&&G.mode==='run'){keys[k]=true;e.preventDefault()}if(e.key==='Escape'||e.key==='p')G.mode==='run'?pause():resume()});
@@ -332,7 +341,7 @@ for(const ev of['touchmove','gesturestart'])document.addEventListener(ev,e=>{if(
 // ---- camera and drawing ----
 function lens(cx,hor,f,W,H){const w=2*Math.max(cx,W-cx),h=2*Math.max(hor,H-hor);camera.fov=2*Math.atan(h/2/f)*57.2958;camera.aspect=w/h;camera.setViewOffset(w,h,w/2-cx,h/2-hor,W,H);PU.uPx.value=f*renderer.getPixelRatio()}
 const TURN=new T.Quaternion(0,1,0,0);// half turn about y
-let frame=0,sizeKey='',shown=0,slowAt=0,locked=false;renderer.shadowMap.autoUpdate=false;
+let look=0,frame=0,sizeKey='',shown=0,slowAt=0,locked=false;renderer.shadowMap.autoUpdate=false;
 function draw(dt){
   const W=hud.clientWidth,H=hud.clientHeight;if(!W||!H)return;const L=Cockpit.measure(W,H);if(L.flip)touches={};
   const inCar=G.cabin,h=inCar?L.glH:H,pr=Math.min(devicePixelRatio||1,quality),sk=[W,h,pr].join();if(sk!==sizeKey){sizeKey=sk;renderer.setPixelRatio(pr);renderer.setSize(W,h,false);const s=renderer.domElement.style;s.width=W+'px';s.height=h+'px'}
@@ -340,8 +349,9 @@ function draw(dt){
   let fx=p.x,fz=p.z;
   if(inCar){
     const fast=clamp((p.speed-40)/35,0,1),sh=p.shake*.13+fast*.004+p.b*.006,ex=p.x,ez=p.z,si=Math.sin(p.h),co=Math.cos(p.h),dead=p.dead?Math.min(1,p.dead*1.2):0;
+    look+=((p.dead||p.speed<3?0:p.slide||0)*.22-look)*Math.min(1,7*dt);// eased, so hops over bumps never snap the view
     camera.position.set(ex+rr2(sh),p.y+1.5+p.susp+rr2(sh)-dead*.7,ez+rr2(sh));
-    camera.rotation.set(p.pitch*.85-p.recoil*.002+rr2(sh*.15),p.h+Math.PI-(p.air>0?0:p.slide||0)*.28,-p.roll-p.steer*.012*Math.min(1,p.speed/30)+rr2(sh*.2)+dead*.5,'YXZ');
+    camera.rotation.set(p.pitch*.85-p.recoil*.002+rr2(sh*.15),p.h+Math.PI-look,-p.roll-p.steer*.012*Math.min(1,p.speed/30)+rr2(sh*.2)+dead*.5,'YXZ');
     const fl=L.f*(1-.09*fast-.2*p.b),[jx,jy]=Cockpit.shake(G);lens(W/2+jx,L.hor+jy,fl,W,h);
     const f=L.f,rise=(L.dashY-L.hor-30*L.u)/f*2.36;const zoom=L.f/fl;// the bonnet is bolted to the view like the dash; zoom cancels the lens widening
     hood.position.set(0,-Math.max(.33,rise)*zoom,0).applyEuler(camera.rotation).add(camera.position);hood.quaternion.copy(camera.quaternion).multiply(TURN);hood.scale.set(zoom,zoom,1);
@@ -355,19 +365,26 @@ function draw(dt){
   const bl=special.find(m=>m.name==='beacon');if(bl)bl.visible=U.uTime.value%1.6<.9;
   for(const b of[havenBeam,...cacheMeshes.map(m=>m.beam)])if(b!==havenBeam?b.visible:true){const o=b===havenBeam?HAVEN:b.position,d=Math.hypot(o.x-camera.position.x,o.z-camera.position.z);if(b===havenBeam){b.visible=inCar&&G.homeward;b.position.set(HAVEN.x,terrain(HAVEN.x,HAVEN.z),HAVEN.z)}b.scale.set(Math.max(1.1,d*.006),110,Math.max(1.1,d*.006))}
   const s=U.uSun.value,q=6;sun.target.position.set(Math.round((fx+Math.sin(p.h)*(inCar?45:0))/q)*q,terrain(fx,fz),Math.round((fz+Math.cos(p.h)*(inCar?45:0))/q)*q);sun.position.copy(sun.target.position).addScaledVector(s,200);
-  frame++;const mir=inCar&&frame%3===0;
-  if(mir){mirCam.position.set(p.x,p.y+2.1,p.z);mirCam.rotation.set(-p.pitch*.85-.03,p.h,p.roll);sky.position.copy(mirCam.position);hood.visible=false;const px=PU.uPx.value;PU.uPx.value=110;renderer.setRenderTarget(mirRT);renderer.render(scene,mirCam);renderer.setRenderTarget(null);PU.uPx.value=px;hood.visible=true;sky.position.copy(camera.position);camera.updateMatrixWorld()}
-  renderer.shadowMap.needsUpdate=!inCar||frame%3===1||frame<4;// shadows and mirror take turns
+  frame++;const mir=inCar&&frame%2===0;if(frame%8===1){const c=camera.position;cull(c.x,c.z,quality<1.5?.75:1)}
+  if(mir){mirCam.position.set(p.x,p.y+2.1,p.z);mirCam.rotation.set(-p.pitch*.85-.03,p.h,p.roll);sky.position.copy(mirCam.position);hood.visible=false;const px=PU.uPx.value;PU.uPx.value=110;const hid=[];for(const m of culled)if(m.visible&&Math.hypot(m.cx-p.x,m.cz-p.z)-m.cr>m.reach*.3){m.visible=false;hid.push(m)}renderer.setRenderTarget(mirRT);renderer.render(scene,mirCam);renderer.setRenderTarget(null);for(const m of hid)m.visible=true;PU.uPx.value=px;hood.visible=true;sky.position.copy(camera.position);camera.updateMatrixWorld()}
+  renderer.shadowMap.needsUpdate=!inCar||frame%2===1||frame<4;// shadows and mirror take turns
   renderer.setViewport(0,0,W,h);renderer.autoClear=true;renderer.render(scene,camera);
   if(inCar){const[ox,oy]=Cockpit.jolt,m={...L.mir,x:L.mir.x+ox,y:L.mir.y+oy};renderer.autoClear=false;renderer.setViewport(m.x,h-m.y-m.h,m.w,m.h);renderer.setScissor(m.x,h-m.y-m.h,m.w,m.h);renderer.setScissorTest(true);renderer.clearDepth();renderer.render(mirScene,flat);renderer.setScissorTest(false);renderer.setViewport(0,0,W,h)}
   Cockpit.draw(G,dt);
 }
-let last=0;
+let last=0,beat=16.67,owed=0;
+// Frame times arrive jittery. Move the world by whole screen refreshes and pay back any difference slowly, so motion stays even.
+function pace(raw){
+  if(raw>120){owed=0;return Math.min(.05,raw/1000)}
+  if(raw>5&&raw<beat*1.4)beat+=(raw-beat)*.02;
+  owed+=raw;const n=Math.max(1,Math.round(owed/beat));let ms=n*beat;ms+=clamp((owed-ms)*.1,-1,1);owed-=ms;owed=clamp(owed,-beat,beat);return Math.min(.05,ms/1000);
+}
 function loop(now){
-  requestAnimationFrame(loop);const raw=last?now-last:16;last=now;const dt=Math.min(.05,raw/1000);shown+=dt;
+  requestAnimationFrame(loop);const raw=last?now-last:16;last=now;const dt=pace(raw);shown+=dt;
+  if(raw<200&&G.mode==='run')driveAvg+=(raw-driveAvg)*.01;
   if(raw<200){avg+=(raw-avg)*.03;if(!window.__test&&frame>150){if(!locked&&avg>24){slowAt=slowAt||avg;
     if(quality===1.5&&avg>slowAt-2.5&&avg<36){quality=2;locked=true}// sharpness was not the cause (30 fps power saving): keep the good picture
-    else if(quality>1.5)quality-=.25;else if(sun.castShadow)sun.castShadow=false;else if(quality>1)quality-=.25;else locked=true;frame=60;avg=18}}}
+    else if(quality>1.5)quality-=.25;else if(sun.castShadow)sun.castShadow=false;else if(quality>1)quality-=.25;else locked=true;frame=60;avg=18;try{localStorage.setItem('ash.q',quality)}catch(e){}}}}
   if(!window.__test){if(G.mode==='run'){const n=dt>.026?2:1;for(let i=0;i<n;i++)if(G.mode==='run')step(dt/n)}else if(G.mode!=='pause'){U.uTime.value+=dt;stepFx(dt)}}
   Sound.drive({speed:p.speed,throttle:p.lever,boost:p.b,slip:p.slip||0,storm,on:G.mode==='run'&&!p.dead});
   draw(dt);

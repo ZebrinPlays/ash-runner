@@ -13,13 +13,21 @@ function heroGeo(u){// the player's car; upgrades show on the body
   if(u.engine>0)p.push([B(.6,.35,.7),'#a8988a',0,1.3,1.3],[B(.4,.2,.3),'#1d1614',0,1.5,1.5]);if(u.engine>2)for(const x of[-1,1])for(let i=0;i<3;i++)p.push([C(.06,.06,.7,6),'#b8a893',x*.98,1,.9+i*.25,0,0,x*-.7]);
   if(u.armor>0)p.push([B(2.2,.5,.16),'#6d6058',0,.75,2.5,-.2]);if(u.armor>1)p.push([B(.1,.5,2),'#6d6058',-1,1.25,-.4],[B(.1,.5,2),'#6d6058',1,1.25,-.4]);if(u.armor>3)p.push(...spikes(6,1.9,.75,2.8));
   if(u.cooling>0)p.push([C(.2,.2,1.1,8),'#4f8a94',-.45,1.28,-1.75,1.57]);if(u.cooling>2)p.push([C(.2,.2,1.1,8),'#4f8a94',.45,1.28,-1.75,1.57]);
-  p.push([C(.12,.16,.35,8),'#2b2420',0,1.9,-.5]);for(let i=0;i<(u.guns>2?2:1);i++)p.push([C(.06+u.guns*.008,.06,1.3+u.guns*.08,6),'#1a1514',u.guns>2?(i?.17:-.17):0,2.08,.05,1.57]);
+  for(const x of[-.66,.66]){p.push([B(.2,.2,.6),'#2b2420',x,1.2,1.35]);for(const o of u.guns>2?[-.06,.06]:[0])p.push([C(.035+u.guns*.004,.04,1.25,6),'#1a1514',x+o,1.25,2.1,1.57])}
   return build(p,.06);
 }
 const carMesh=type=>{const m=new T.Mesh(CAR[type],MAT);m.castShadow=true;m.rotation.order='YXZ';m.visible=false;scene.add(m);return m};
 const hero=new T.Mesh(heroGeo({engine:0,armor:0,cooling:0,guns:0,tires:0}),MAT);hero.castShadow=hero.receiveShadow=true;hero.rotation.order='YXZ';scene.add(hero);
 // bonnet seen through the windscreen
 const hood=new T.Group();hood.add(new T.Mesh(build([[B(1.75,.1,1.5),'#a5562c',0,-.05,1.6,.04],[B(.26,.02,1.5),'#e2b04a',0,.01,1.6,.04],[B(1.85,.16,.14),'#5b5048',0,-.02,2.36],[B(.1,.2,1.5),'#8a4522',-.86,-.03,1.6,.04],[B(.1,.2,1.5),'#8a4522',.86,-.03,1.6,.04],[C(.025,.04,.2,6),'#c9b49a',0,.1,2.28],[new T.IcosahedronGeometry(.055,1),'#d8c7ae',0,.21,2.28]],.05),MAT));hood.rotation.order='YXZ';scene.add(hood);
+// wing guns: low and wide so the road stays clear; each pivots at its mount
+const FLASH=new T.MeshBasicMaterial({color:0xffc765,transparent:true,blending:T.AdditiveBlending,depthWrite:false,side:T.DoubleSide});
+const flashGeo=(()=>{const v=[];for(let i=0;i<7;i++){const a=i/7*6.283,l=i%2?.17:.27;v.push(Math.cos(a-.22)*.04,Math.sin(a-.22)*.04,0,Math.cos(a)*l,Math.sin(a)*l,.06,Math.cos(a+.22)*.04,Math.sin(a+.22)*.04,0);v.push(-.05,0,0,.05,0,0,0,0,.6)}const q=new T.BufferGeometry();q.setAttribute('position',new T.Float32BufferAttribute(v,3));return q})();
+const GUN_LEN=1.02,wingGuns=[-1,1].map(s=>{const g=new T.Group(),body=new T.Mesh(new T.BufferGeometry(),MAT),fl=new T.Mesh(flashGeo,FLASH);fl.position.z=GUN_LEN+.05;fl.visible=false;g.add(body);body.add(fl);g.position.set(-s*.66,.1,1.62);hood.add(g);return{g,body,fl,kick:0}});// [0] left, [1] right as the driver sees them
+function buildGuns(l){const P=[[B(.15,.14,.44),'#3a302b',0,0,0],[B(.17,.03,.3),'#7a4a2c',0,.08,-.02],[B(.05,.12,.12),'#241b17',0,-.1,.05]],r=.024+l*.002;
+  for(const o of l>2?[-.042,.042]:[0])P.push([C(r,r,.86,7),'#4a423d',o,.01,.58,1.57],[C(r*1.7,r*1.7,.14,7),'#2a2320',o,.01,.95,1.57],[C(r*1.5,r*1.5,.3,7),'#2a2320',o,.01,.36,1.57]);
+  if(l>0)P.push([B(.1,.12,.2),'#b08a3e',.12,-.02,-.05]);for(const w of wingGuns){w.body.geometry.dispose();w.body.geometry=build(P,.06)}}
+buildGuns(0);
 const lamp=new T.SpotLight(0xffe2b0,0,150,.5,.8,.62);scene.add(lamp,lamp.target);
 const blast=new T.PointLight(0xff8a3a,0,70,1.3);scene.add(blast);
 
@@ -51,7 +59,7 @@ const ash=new T.Points(ag,new T.ShaderMaterial({uniforms:AU,transparent:true,dep
 
 // ---- tracers and debris ----
 const tracers=Array.from({length:28},()=>{const m=new T.Mesh(new T.BoxGeometry(.045,.045,1),new T.MeshBasicMaterial({color:0xffd27a,transparent:true,blending:T.AdditiveBlending,depthWrite:false}));m.visible=false;m.life=0;scene.add(m);return m});let tn=0;
-function tracer(a,b,col){const m=tracers[tn=(tn+1)%tracers.length];m.position.copy(a).lerp(b,.5);m.lookAt(b);m.scale.set(1,1,a.distanceTo(b));m.material.color.set(col);m.life=.07;m.visible=true}
+function tracer(a,b,col,vx=0,vz=0){const m=tracers[tn=(tn+1)%tracers.length];m.position.copy(a).lerp(b,.5);m.lookAt(b);m.scale.set(1,1,a.distanceTo(b));m.material.color.set(col);m.life=.07;m.vx=vx;m.vz=vz;m.visible=true}
 const DG=[build([[B(.7,.12,.5),'#6b3a26']]),build([[C(.4,.4,.3,8),'#17110f',0,0,0,0,0,1.57]]),build([[B(.9,.08,.12),'#80603a']]),build([[B(.4,.35,.4),'#3a2a24']])];
 const chunks=Array.from({length:46},(_,i)=>{const m=new T.Mesh(DG[i%4],MAT);m.visible=false;m.life=0;m.castShadow=true;scene.add(m);return m});let cn=0;
 function debris(x,y,z,n,vx=0,vz=0,k=1){for(let i=0;i<n;i++){const m=chunks[cn=(cn+1)%chunks.length];m.position.set(x+rr2(.8),y+.5+Math.random(),z+rr2(.8));m.v=[vx*.6+rr2(8*k),4+Math.random()*9*k,vz*.6+rr2(8*k)];m.w=[rr2(9),rr2(9)];m.life=2.2;m.scale.setScalar(.6+Math.random()*k*.7);m.visible=true}}
@@ -60,7 +68,7 @@ const flyers=Array.from({length:10},()=>{const m=new T.Mesh(G3.barrel,MAT);m.vis
 function fling(it,vx,vz){const m=flyers[fn=(fn+1)%flyers.length];m.geometry=G3[it.type];it.m.decompose(m.position,m.quaternion,m.scale);const s=Math.hypot(vx,vz);const hv=it.kind==='wreck'?.6:it.kind==='barrier'?.75:1;m.v=[vx*.8*hv+rr2(3),(3+s*.13)*hv,vz*.8*hv+rr2(3)];m.w=[(rr2(4)+3)*hv,rr2(4)*hv];m.life=2.4;m.visible=true}
 function stepFx(dt){
   stepParticles(dt);blast.intensity*=Math.exp(-dt*7);if(blast.intensity<1)blast.intensity=0;
-  for(const m of tracers)if(m.visible&&(m.life-=dt)<=0)m.visible=false;
+  for(const m of tracers)if(m.visible){m.position.x+=m.vx*dt;m.position.z+=m.vz*dt;if((m.life-=dt)<=0)m.visible=false}
   for(const l of[chunks,flyers])for(const m of l)if(m.visible){if((m.life-=dt)<=0){m.visible=false;continue}m.v[1]-=20*dt;m.position.x+=m.v[0]*dt;m.position.y+=m.v[1]*dt;m.position.z+=m.v[2]*dt;m.rotation.x+=m.w[0]*dt;m.rotation.z+=m.w[1]*dt;const y=terrain(m.position.x,m.position.z)+.15;if(m.position.y<y){m.position.y=y;m.v[1]*=-.35;m.v[0]*=.6;m.v[2]*=.6;m.w[0]*=.5;m.w[1]*=.5}}
 }
 // ---- beams, caches, pickups ----

@@ -232,6 +232,9 @@ const local=(x,z,ry,lx,lz)=>[x+lx*Math.cos(ry)+lz*Math.sin(ry),z-lx*Math.sin(ry)
 function rampAt(x,z){const l=rampGrid.get(hk(x,z));if(!l)return null;for(const o of l){const dx=x-o.x,dz=z-o.z,lx=dx*o.co-dz*o.si,lz=dx*o.si+dz*o.co;if(Math.abs(lx)<3.5&&lz>-7&&lz<5)return{h:o.y-1+(lz+7)*3.5/12,o}}return null}
 
 // ---- meshes ----
+// small clutter is only drawn near the car: metres at which each kind stops mattering on screen
+const REACH={bush:170,barrel:260,crate:260,barrier:360,sign:360,wreckA:400,wreckB:400,tree:460,pole:460,ramp:460,rockS:260},culled=[];
+function cull(x,z,scale){for(const m of culled)m.visible=Math.hypot(m.cx-x,m.cz-z)-m.cr<m.reach*scale}
 (function meshes(){
   const idx=[],W=33;for(let j=0;j<32;j++)for(let i=0;i<32;i++){const a=j*W+i,b=a+1,c=a+W,d=c+1;idx.push(a,c,b,b,c,d)}
   const at=(i,j)=>HG[clamp(j,0,GN)*(GN+1)+clamp(i,0,GN)];
@@ -241,8 +244,8 @@ function rampAt(x,z){const l=rampGrid.get(hk(x,z));if(!l)return null;for(const o
     const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(p,3));g.setAttribute('normal',new T.BufferAttribute(n,3));g.setIndex(idx);
     const m=new T.Mesh(g,GROUND);m.receiveShadow=true;m.matrixAutoUpdate=false;scene.add(m);
   }
-  for(const type in items){const reg={};for(const it of items[type]){const k=Math.floor(it.x/384)+','+Math.floor(it.z/384);(reg[k]||(reg[k]=[])).push(it)}
-    for(const k in reg){const l=reg[k],m=new T.InstancedMesh(G3[type],MAT,l.length);l.forEach((it,i)=>{m.setMatrixAt(i,it.m);it.mesh=m;it.i=i});m.castShadow=type!=='bush';m.receiveShadow=true;m.matrixAutoUpdate=false;m.computeBoundingSphere();scene.add(m)}}
+  for(const type in items){const reg={},rock=type.startsWith('rock');for(const it of items[type]){const small=rock&&it.m.getMaxScaleOnAxis()<3,far=REACH[type]||(small?REACH.rockS:0),q=far?128:384,k=(small?'s':'')+Math.floor(it.x/q)+','+Math.floor(it.z/q);(reg[k]||(reg[k]=[])).push(it)}
+    for(const k in reg){const l=reg[k],m=new T.InstancedMesh(G3[type],MAT,l.length);l.forEach((it,i)=>{m.setMatrixAt(i,it.m);it.mesh=m;it.i=i});m.castShadow=type!=='bush';m.receiveShadow=true;m.matrixAutoUpdate=false;m.computeBoundingSphere();scene.add(m);const far=REACH[type]||(k[0]==='s'?REACH.rockS:0);if(far){m.reach=far;m.cx=m.boundingSphere.center.x;m.cz=m.boundingSphere.center.z;m.cr=m.boundingSphere.radius;culled.push(m)}}}
 })();
 const ZERO=new T.Matrix4().makeScale(0,0,0);
 function breakItem(it){it.alive=false;it.mesh.setMatrixAt(it.i,ZERO);it.mesh.instanceMatrix.needsUpdate=true}
