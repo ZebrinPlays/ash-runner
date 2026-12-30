@@ -177,9 +177,9 @@ const Cockpit=(()=>{
     compass(G,dt);
     const acc=clamp(-p.steer*Math.min(1,p.speed/20)*1.1,-1,1);swayV+=((acc-sway)*32-swayV*2.6)*dt+rr2(amp*.05);sway=clamp(sway+swayV*dt,-1.3,1.3);
     const cs=L.comp.w/CS.w;g.save();g.translate(W/2+jx-62*cs,L.comp.y+39*cs+jy);g.scale(cs,cs);g.rotate(sway);line(0,0,0,15,1.4,'#e6c98f');stamp(SPR.skull,0,26);g.restore();
-    if(mood.lamp>.5){g.fillStyle='rgba(10,14,34,.42)';g.fillRect(0,L.dashY-16*u,W,H)}
+    if(mood.lamp>.5&&G.dark>.1){g.fillStyle='rgba(10,14,34,.42)';g.fillRect(0,L.dashY-16*u,W,H)}
     g.save();g.translate(W/2+jx,Y+jy);g.scale(u,u);
-    if(mood.lamp>.5||Weather.S.rain>.4){g.globalCompositeOperation='lighter';for(const k of['speed','heat','hull'])put(k,()=>{const r=k==='speed'?60:33,q=g.createRadialGradient(0,0,0,0,0,r);q.addColorStop(0,'rgba(255,170,80,.3)');q.addColorStop(1,'rgba(255,170,80,0)');g.fillStyle=q;g.fillRect(-r,-r,r*2,r*2)});g.globalCompositeOperation='source-over'}
+    if(G.dark>.3){g.globalCompositeOperation='lighter';for(const k of['speed','heat','hull'])put(k,()=>{const r=k==='speed'?60:33,q=g.createRadialGradient(0,0,0,0,0,r);q.addColorStop(0,'rgba(255,170,80,.3)');q.addColorStop(1,'rgba(255,170,80,0)');g.fillStyle=q;g.fillRect(-r,-r,r*2,r*2)});g.globalCompositeOperation='source-over'}
     if(land){g.save();g.translate(L.safe*.62,top-9);g.rotate(sway*.32);stamp(SPR.cactus,0,-27);g.restore()}
     heatN+=(p.heat-heatN)*Math.min(1,dt*9);hullN+=(p.hull/p.maxHull-hullN)*Math.min(1,dt*7);roll+=(G.scrap-roll)*Math.min(1,dt*6);if(G.scrap<roll)roll=G.scrap;
     const blink=G.t%.44<.24;

@@ -19,46 +19,54 @@
 @font-face{font-family:"Saira Condensed";font-weight:800;font-display:swap;src:url(fonts/saira-condensed-latin-800-normal.woff2) format("woff2")}
 @font-face{font-family:"Saira Stencil One";font-display:swap;src:url(fonts/saira-stencil-one-latin-400-normal.woff2) format("woff2")}
 @font-face{font-family:"Patrick Hand SC";font-display:swap;src:url(fonts/patrick-hand-sc-latin-400-normal.woff2) format("woff2")}
-:root{color-scheme:dark;--soot:#160d0a;--bone:#ffe9d0;--ember:#ff7a32;--brass:#f0b64a;--dim:#d3b79c}
+:root{color-scheme:dark;--soot:#160d0a;--ink:#2b1a17;--paper:#f0dfb6;--paperD:#dcc391;--red:#c2452d;--brass:#d3a24c;--teal:#4c7f7a;--soft:#6a4b38}
 *{box-sizing:border-box}[hidden]{display:none!important}
 html,body{height:100%;margin:0}
-body{background:var(--soot);color:var(--bone);font:600 17px/1.35 "Saira Condensed","Arial Narrow",sans-serif;display:flex;flex-direction:column;overflow:hidden;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+body{background:var(--soot);color:var(--paper);font:400 19px/1.25 "Patrick Hand SC","Saira Condensed","Arial Narrow",sans-serif;display:flex;flex-direction:column;overflow:hidden;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
 #wrap{flex:1;position:relative;min-height:0;overflow:hidden}
 canvas{position:absolute;left:0;top:0;display:block}#hud{width:100%;height:100%;touch-action:none}
 #safe{position:absolute;visibility:hidden;pointer-events:none;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);padding-left:env(safe-area-inset-left,0px);padding-right:env(safe-area-inset-right,0px)}
-#load{position:absolute;inset:0;display:grid;place-items:center;margin:0;background:var(--soot);font-size:20px}
-h1,h2,p{margin:0}h1,h2{font-family:"Saira Stencil One","Saira Condensed",Impact,sans-serif;font-weight:400;line-height:.9}
-h1{font-size:clamp(68px,23vmin,150px);text-shadow:0 4px 30px #160d0a99}h2{font-size:34px}
+#load{position:absolute;inset:0;display:grid;place-items:center;margin:0;background:var(--soot);font-size:22px}
+h1,h2,p,ul{margin:0}h1,h2{font-weight:400;line-height:.8}
+/* every menu is a scrap of paper: ink outline, uneven corners, flat shadow, like the dashboard */
+h1{font-size:clamp(84px,27vmin,150px);color:var(--paper);-webkit-text-stroke:10px var(--ink);paint-order:stroke fill;transform:rotate(-3deg);transform-origin:0 100%}h2{font-size:34px}
 button{font:inherit;color:inherit;background:none;border:0;min-height:44px;cursor:pointer;touch-action:manipulation}
-button:focus-visible{outline:3px solid var(--bone);outline-offset:2px}
-.main{background:var(--ember);color:#210c03;font-size:23px;font-weight:800;padding:12px 28px;clip-path:polygon(0 0,100% 0,100% 68%,calc(100% - 16px) 100%,0 100%)}
-.main:active{background:var(--brass)}.text{padding:8px 12px;font-size:18px;text-decoration:underline;text-underline-offset:4px;text-decoration-color:#ffe9d066}
-#turn{display:none;font-size:15px;color:var(--brass)}@media (orientation:portrait) and (pointer:coarse){#turn{display:block}}
+button:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
+.main{background:var(--red);color:#fff3d6;font-size:25px;line-height:1;padding:8px 24px 10px;border:3px solid var(--ink);border-radius:16px 9px 19px 8px/9px 17px 8px 15px;box-shadow:inset 0 3px 0 #e5795a,inset 0 -4px 0 #8c2b1b,3px 4px 0 #2b1a1766}
+.main:active{transform:translate(2px,3px);box-shadow:inset 0 3px 0 #8c2b1b}
+.text{padding:6px 10px;text-decoration:underline;text-decoration-style:wavy;text-decoration-thickness:1px;text-underline-offset:5px;text-decoration-color:#8f563699}
+#turn{display:none}@media (orientation:portrait) and (pointer:coarse){#turn{display:block}}
 #pauseBtn{position:absolute;padding:0;background:none;border:0;border-radius:50%}
-.screen{position:absolute;inset:0;padding:calc(env(safe-area-inset-top,0px) + 22px) max(22px,env(safe-area-inset-right,0px)) calc(env(safe-area-inset-bottom,0px) + 22px) max(22px,env(safe-area-inset-left,0px));display:flex;flex-direction:column}
-.acts{display:flex;flex-direction:column;align-items:flex-start;gap:4px}.acts.row{flex-direction:row;align-items:center;gap:10px;flex-wrap:wrap}#sure{display:flex;align-items:center;flex-wrap:wrap}
-#title{justify-content:space-between;background:linear-gradient(#160d0a00 55%,#160d0ad9)}#title h1{padding-top:16px}#best{margin-top:10px;margin-bottom:auto;font-size:20px;text-shadow:0 1px 8px #160d0a}
-.panel{top:auto;max-height:100%;overflow-y:auto;background:#1d110ded;gap:12px;padding-top:18px}
-.panel header{display:flex;justify-content:space-between;align-items:baseline}.scrap{color:var(--brass);font-size:20px}.scrap b{font-size:32px;font-weight:800}
-#brief b{color:var(--ember);font-weight:800}#brief em{color:var(--ember);font-style:normal}
-#ups{display:grid;gap:6px}.up{display:grid;grid-template-columns:minmax(0,1fr) auto 58px;column-gap:14px;align-items:center;text-align:left;padding:7px 12px;background:#38231a}
-.up .n{font-size:20px;font-weight:800;line-height:1.1}.up .d{grid-row:2;color:var(--dim);font-size:15px;line-height:1.2}.up .pips{grid-row:1/3;grid-column:2;display:flex;gap:4px}.up i{width:8px;height:22px;background:#160d0a}.up i.on{background:var(--ember)}
-.up .c{grid-row:1/3;grid-column:3;text-align:right;font-size:22px;font-weight:800;color:var(--brass)}.up[data-poor] .c{color:#a3836b}.up:active{background:#4d3022}.up.yes{animation:yes .5s}.up.no{animation:no .3s}
-@keyframes yes{0%{background:var(--ember)}}@keyframes no{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
-#rRows div{display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px solid #ffe9d022}#rRows b{font-weight:800}#rRows .sum{font-size:26px;color:var(--brass);border:0}
-#paused{background:#160d0ae0;justify-content:center;gap:18px}#paused p{max-width:34em}#paused .acts{margin-left:0}
+.screen{--pt:max(14px,env(safe-area-inset-top,0px));--pr:max(14px,env(safe-area-inset-right,0px));--pb:max(14px,env(safe-area-inset-bottom,0px));--pl:max(14px,env(safe-area-inset-left,0px));position:absolute;inset:0;padding:var(--pt) var(--pr) var(--pb) var(--pl);display:flex;flex-direction:column}
+.acts{display:flex;align-items:center;flex-wrap:wrap;gap:4px 8px}#sure{display:flex;align-items:center;flex-wrap:wrap}
+#title{justify-content:flex-end;gap:12px}#title h1{margin:auto 0 8px 6px}#title p{text-shadow:0 0 5px var(--ink),0 0 5px var(--ink),0 1px 2px var(--ink)}
+#title .text{color:var(--paper);text-shadow:0 0 5px var(--ink),0 0 5px var(--ink)}
+.panel{align-items:center;justify-content:flex-end;pointer-events:none}
+.card{pointer-events:auto;width:100%;max-width:400px;max-height:100%;overflow-y:auto;-webkit-overflow-scrolling:touch;display:flex;flex-direction:column;gap:8px;padding:14px 16px 10px;color:var(--ink);background:radial-gradient(90px 60px at 88% 12%,#c79a5a3d,#0000 70%),radial-gradient(130px 80px at 8% 92%,#b984473d,#0000 70%),var(--paper);border:3px solid var(--ink);border-radius:20px 11px 24px 9px/11px 22px 10px 19px;box-shadow:inset 0 0 0 3px #f0dfb6,inset 0 0 0 4px #8f563666,4px 5px 0 #2b1a1788}
+.card header{display:flex;justify-content:space-between;align-items:center}.scrap{color:var(--soft)}.scrap b{font-size:28px;font-weight:400;line-height:1;color:var(--red)}
+#brief{font-size:17px;line-height:1.15;color:var(--soft)}#brief b{color:var(--ink);font-weight:400}#brief em{color:#a93620;font-style:normal}
+#ups{display:flex;flex-direction:column;border-top:2px solid var(--ink)}
+.up{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:2px 4px;border-bottom:1.5px dashed #8f5636aa}
+.up .n{flex:1;min-width:0;font-size:21px;line-height:1}.up .d{display:block;font-size:15px;line-height:1.05;color:var(--soft)}
+.up .pips{flex:none;display:flex;gap:4px}.up i{width:13px;height:17px;border:2px solid var(--ink);border-radius:5px 3px 6px 3px/3px 6px 3px 5px;transform:rotate(-4deg)}.up i:nth-child(even){transform:rotate(3deg)}.up i.on{background:#e0803a}
+.up .c{flex:none;min-width:50px;text-align:center;font-size:20px;line-height:1;padding:4px 6px;background:var(--brass);border:2px solid var(--ink);border-radius:9px 5px 10px 5px/5px 10px 5px 9px}
+.up[data-poor] .c,.up:disabled .c{background:none;border-color:#8f563688;color:var(--soft)}.up:active{background:var(--paperD)}.up.yes{animation:yes .5s}.up.no{animation:no .3s}
+@keyframes yes{0%{background:var(--brass)}}@keyframes no{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+#rRows div{display:flex;justify-content:space-between;padding:4px 0;border-bottom:1.5px dashed #8f5636aa}#rRows b{font-weight:400}#rRows .sum{font-size:25px;color:#a93620;border:0}
+#paused{background:#160d0a99;align-items:center;justify-content:center}#paused ul{padding:0;list-style:none;font-size:18px;line-height:1.2}#paused li{padding:3px 0;border-bottom:1.5px dashed #8f563666}#paused li b{font-weight:400;color:#a93620}
 @media(min-aspect-ratio:5/4){
-  .panel{top:0;left:auto;width:min(56%,560px);padding-top:calc(env(safe-area-inset-top,0px) + 18px)}.panel{justify-content:center}.panel .acts{margin-top:2px}
-  #title{background:linear-gradient(90deg,#160d0acc,#160d0a00 60%)}h1{font-size:clamp(68px,27vmin,170px)}
+  .panel{align-items:flex-end;justify-content:center}.card{width:min(48%,400px);min-width:310px}
+  #paused .card{width:auto;max-width:480px}
 }
-@media(min-aspect-ratio:5/4) and (max-height:470px){
-  .panel{padding-top:calc(env(safe-area-inset-top,0px) + 10px);padding-bottom:calc(env(safe-area-inset-bottom,0px) + 10px);gap:6px;justify-content:flex-start}h2{font-size:26px}#ups{gap:4px}.up{padding:3px 10px;min-height:44px}.up .n{font-size:17px}.up .d{display:none}#paused{gap:10px}#paused .acts{flex-direction:row;align-items:center;flex-wrap:wrap;gap:8px}#ups{grid-template-columns:repeat(2,minmax(0,1fr))}.up{grid-template-columns:minmax(0,1fr) auto 42px;column-gap:8px}.up .n{grid-row:1/3}.up i{width:6px}.up .c{font-size:18px}.main{font-size:19px;padding:8px 22px}.scrap b{font-size:24px}#title{padding-block:calc(env(safe-area-inset-top,0px) + 12px) calc(env(safe-area-inset-bottom,0px) + 12px)}#title .acts{flex-direction:row;align-items:center;flex-wrap:wrap;gap:10px}#title h1{padding-top:4px;font-size:84px}
+@media(max-height:470px){
+  .card{gap:5px;padding:10px 14px 6px}h2{font-size:30px}.main{font-size:22px;padding:6px 20px 8px}
+  .up{min-height:40px;padding:1px 4px}.up .d{display:none}#paused li{padding:1px 0}#title{gap:6px}#title h1{font-size:96px}
 }
 @media(prefers-reduced-motion:reduce){.up{animation:none!important}}
 /* boxed in by the app's bar: melt the top edge into the strip around the page */
 body.boxed:not([data-screen=run]) #wrap::after{content:"";position:absolute;inset:0 0 auto;height:22%;background:linear-gradient(var(--soot),#160d0a00);pointer-events:none}
 body.boxed .screen{z-index:1}
-#fit{font-size:14px;color:var(--dim)}
+#fit{font-size:13px;line-height:1.1;color:var(--soft)}
 </style>
 </head>
 <body data-screen="load">
@@ -69,34 +77,35 @@ body.boxed .screen{z-index:1}
 <section id="title" class="screen" hidden>
   <h1>Ash<br>Runner</h1><p id="best"></p><p id="turn">Turn your phone sideways for the best view.</p>
   <div class="acts"><button id="go" class="main">Start driving</button><button id="fresh" class="text" hidden>New game</button>
-  <div id="sure" hidden><span>Erase your progress?</span><button id="wipe" class="text">Erase</button><button id="keep" class="text">Keep it</button></div><div class="acts row"><button class="text mute">Sound on</button><button class="text full" hidden>Full screen</button><button id="ver" class="text"></button></div></div>
+  <div id="sure" hidden><span>Erase your progress?</span><button id="wipe" class="text">Erase</button><button id="keep" class="text">Keep it</button></div><button class="text mute">Sound on</button><button class="text full" hidden>Full screen</button><button id="ver" class="text"></button></div>
 </section>
-<section id="garage" class="screen panel" hidden>
+<section id="garage" class="screen panel" hidden><div class="card">
   <header><h2>Garage</h2><p class="scrap"><b id="bank">0</b> scrap</p></header>
   <p id="brief"></p><div id="ups"></div>
-  <div class="acts row"><button id="drive" class="main">Drive out</button><button id="back" class="text">Title</button></div>
-</section>
-<section id="result" class="screen panel" hidden>
+  <div class="acts"><button id="drive" class="main">Drive out</button><button id="back" class="text">Title</button></div>
+</div></section>
+<section id="result" class="screen panel" hidden><div class="card">
   <h2 id="rTitle"></h2><p id="rNote"></p><div id="rRows"></div>
-  <div class="acts row"><button id="next" class="main">To the garage</button><button id="again" class="text">Straight back out</button></div>
-</section>
-<section id="paused" class="screen" hidden>
-  <h2>Paused</h2><p>The compass on the roof shows the way: blue for a cache, green for home, red for raiders. Left thumb steers. Slide your right thumb up for speed, into the red to boost, down to brake. The orange marker on the speed gauge is what you asked for. Hold REVERSE to back up. Your guns fire by themselves at raiders in front of you. Tap the windscreen, or the middle of the wheel, to fire a rocket when the ring on the wheel is lit. Boost into a raider that brakes in front of you to crush it. Steer hard at speed to drift. Brake while steering to swing the car round.</p>
+  <div class="acts"><button id="next" class="main">To the garage</button><button id="again" class="text">Straight back out</button></div>
+</div></section>
+<section id="paused" class="screen" hidden><div class="card">
+  <h2>Paused</h2>
+  <ul><li><b>Left thumb</b> steers. <b>Right thumb</b> slides up for speed, down to brake.</li><li><b>Into the red</b> is boost. Ram raiders with it.</li><li><b>Tap the glass</b> to fire a rocket when the wheel ring is lit.</li><li><b>Compass:</b> blue cache, green home, red raiders.</li></ul>
   <div class="acts"><button id="resume" class="main">Keep driving</button><button class="text mute">Sound on</button><button class="text full" hidden>Full screen</button><button id="quit" class="text">Abandon run, lose its scrap</button></div>
   <p id="fit"></p>
-</section>
+</div></section>
 </div>
 <script>addEventListener("error",()=>{const l=document.getElementById("load");if(l)l.textContent="This device could not start 3D graphics. Close other tabs and reload, or try another browser."})</script>
-<script src="js/three.min.js?v=11"></script>
-<script src="js/world.js?v=11"></script>
-<script src="js/audio.js?v=11"></script>
-<script src="js/fx.js?v=11"></script>
-<script src="js/weather.js?v=11"></script>
-<script src="js/cockpit.js?v=11"></script>
-<script src="js/game.js?v=11"></script>
+<script src="js/three.min.js?v=12"></script>
+<script src="js/world.js?v=12"></script>
+<script src="js/audio.js?v=12"></script>
+<script src="js/fx.js?v=12"></script>
+<script src="js/weather.js?v=12"></script>
+<script src="js/cockpit.js?v=12"></script>
+<script src="js/game.js?v=12"></script>
 <script>
 // Updates: compare this page's version with version.json, skipping every cache, and reload when it is behind.
-{const BUILD=11,v=document.getElementById('ver');let busy=false;v.textContent='Version '+BUILD;
+{const BUILD=12,v=document.getElementById('ver');let busy=false;v.textContent='Version '+BUILD;
 async function check(tapped){
   if(busy||G.mode==='run'||G.mode==='pause')return;busy=true;if(tapped)v.textContent='Checking';
   try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'}),n=(await r.json()).build;

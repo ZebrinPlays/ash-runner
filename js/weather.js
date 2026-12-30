@@ -49,23 +49,22 @@ const Weather=(()=>{
     // fine spray builds up on the film until a blade clears it
     if(r>.03){let n=r*(95+p.speed*3.5)*area*dt;while(n>Math.random()){n--;const s=1.6+Math.random()*Math.random()*6;f.globalAlpha=.55+Math.random()*.4;f.drawImage(SP[Math.random()*3|0],Math.random()*W-s,Math.random()*H-s,s*2,s*2)}f.globalAlpha=1;
       if(drops.length<70*area&&Math.random()<r*dt*26*area)drops.push({x:Math.random()*W,y:Math.random()*H*.9,r:4+Math.random()*5.5,s:Math.random()*3|0,v:0,h:.15+Math.random()*.9,w:Math.random()*9})}
-    if(S.dust>.05&&Math.random()<dt*40*S.dust){f.fillStyle='rgba(196,140,92,'+(.12+Math.random()*.2)+')';f.beginPath();f.arc(Math.random()*W,Math.random()*H,1+Math.random()*2.5,0,7);f.fill()}
     // beads hang, then run: down when slow, up and outward in the airflow
     for(let i=drops.length;i--;){const d=drops[i];if((d.h-=dt)<0){d.v=Math.min(1,d.v+dt*2.2);const up=fast*fast,vx=(d.x-W/2)/W*330*up+Math.sin(d.y*.06+d.w)*12,vy=lerp(46+d.r*9,-190,up)*d.v,ox=d.x,oy=d.y;d.x+=vx*dt;d.y+=vy*dt;d.r-=dt*.7;
         f.strokeStyle='rgba(255,240,224,.17)';f.lineWidth=d.r*.5;f.lineCap='butt';f.beginPath();f.moveTo(ox,oy);f.lineTo(d.x,d.y);f.stroke()}
       if(d.r<1.6||d.y>H+9||d.y<-9||d.x<-9||d.x>W+9)drops.splice(i,1)}
-    // wipers run while there is something to clear, and always finish the stroke
-    const need=r>.1||S.dust>.35,rate=r>.75?1/1.15:r>.4?1/1.6:1/2.6,was=S.wipe;
+    // wipers only for rain. They finish the stroke, then fold away out of sight
+    const need=r>.1,rate=r>.75?1/1.15:r>.4?1/1.6:1/2.6,was=S.wipe;
     if(need)S.wiping=true;if(S.wiping&&dt>0){S.wipe+=rate*dt;if((was<.5)!==(S.wipe<.5)||was===0)Sound.play.wiper();if(S.wipe>=1){S.wipe=need?S.wipe-1:0;S.wiping=need}}
     for(const i of[0,1]){const b=blade(L,i,S.wipe),o=blade(L,i,was);
       if(S.wiping){const a0=Math.min(b.a,o.a)-.012,a1=Math.max(b.a,o.a)+.012,r0=b.len*.2;
         f.globalCompositeOperation='destination-out';f.fillStyle='rgba(0,0,0,.93)';f.beginPath();f.arc(b.x,b.y,b.len,a0,a1);f.arc(b.x,b.y,r0,a1,a0,true);f.fill();f.globalCompositeOperation='source-over';
         for(let j=drops.length;j--;){const d=drops[j],dx=d.x-b.x,dy=d.y-b.y,q=Math.hypot(dx,dy);if(q<b.len+d.r&&q>r0){const a=Math.atan2(dy,dx);if(a>a0-.03&&a<a1+.03)drops.splice(j,1)}}}}
-    if(r<.05&&S.dust<.1&&Math.random()<dt*8){f.globalCompositeOperation='destination-out';f.fillStyle='rgba(0,0,0,.05)';f.fillRect(0,0,W,H);f.globalCompositeOperation='source-over'}
-    if(S.wet>.01||S.dust>.02)g2.drawImage(film,0,0,W,H);
+    if(r<.05&&Math.random()<dt*8){f.globalCompositeOperation='destination-out';f.fillStyle='rgba(0,0,0,.05)';f.fillRect(0,0,W,H);f.globalCompositeOperation='source-over'}
+    if(S.wet>.01)g2.drawImage(film,0,0,W,H);
     for(const d of drops){const s=d.r;g2.save();g2.translate(d.x,d.y);if(d.v>.1&&fast>.5)g2.rotate(Math.PI+(d.x/W-.5)*1.4);g2.drawImage(SP[d.s],-s,-s*1.1,s*2,s*2.3);g2.restore()}
-    g2.lineCap='round';for(const i of[0,1]){const b=blade(L,i,S.wipe),c=Math.cos(b.a),s=Math.sin(b.a),X=b.x+jx,Y=b.y+jy,u=L.u,P=(k,o)=>[X+c*b.len*k-s*o,Y+s*b.len*k+c*o],ln=(k0,o0,k1,o1,w,col)=>{g2.strokeStyle=col;g2.lineWidth=w*u;g2.beginPath();g2.moveTo(...P(k0,o0));g2.lineTo(...P(k1,o1));g2.stroke()};
-      ln(0,0,.6,3,5,'#1d1210');ln(.02,-.6,.58,2,1.6,'#7d6a5c');ln(.22,1,1,1,3.6,'#1d1210');ln(.24,-1,.98,-1,1,'rgba(255,230,200,.35)')}
+    S.show=clamp((S.show||0)+(S.wiping||r>.06?3:-1.2)*dt,0,1);if(S.show>0){g2.lineCap='round';for(const i of[0,1]){const b=blade(L,i,S.wipe),c=Math.cos(b.a),s=Math.sin(b.a),X=b.x+jx,Y=b.y+jy+(1-S.show)*26*L.u,u=L.u,P=(k,o)=>[X+c*b.len*k-s*o,Y+s*b.len*k+c*o],ln=(k0,o0,k1,o1,w,col)=>{g2.strokeStyle=col;g2.lineWidth=w*u;g2.beginPath();g2.moveTo(...P(k0,o0));g2.lineTo(...P(k1,o1));g2.stroke()};
+      ln(0,0,.6,3,5,'#1d1210');ln(.02,-.6,.58,2,1.6,'#7d6a5c');ln(.22,1,1,1,3.6,'#1d1210');ln(.24,-1,.98,-1,1,'rgba(255,230,200,.35)')}}
   }
   return{S,at,start,calm,step,glass};
 })();

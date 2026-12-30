@@ -65,7 +65,7 @@ function spawn(type,x,z,guard=false){
 }
 function spawnRig(){const e=spawn('rig',0,0);e.hp=e.max=KIND.rig.hp+save.day*55;e.axis=1;e.k=1;e.s=420;e.dir=-1;e.last=0;e.x=roadV(1,420);e.z=420}
 // Raiders pull in from the side, just outside the windscreen, already at speed. The fight happens in front of you.
-function sideSpot(d){for(let i=0;i<14;i++){const a=run.fh+(i%2?-1:1)*(i<8?.95+Math.random()*.25:1.2+Math.random()*1.4),x=p.x+p.vx*.6+Math.sin(a)*d,z=p.z+p.vz*.6+Math.cos(a)*d;if(Math.max(Math.abs(x),Math.abs(z))<1330&&free(x,z,4)&&Math.hypot(x+6,z+45)>120)return[x,z]}}
+function sideSpot(d){for(let i=0;i<14;i++){const a=run.fh+(i%2?-1:1)*(i<8?.95+Math.random()*.25:1.2+Math.random()*1.4),x=p.x+p.vx*.6+Math.sin(a)*d,z=p.z+p.vz*.6+Math.cos(a)*d;if(Math.max(Math.abs(x),Math.abs(z))<1330&&free(x,z,4)&&Math.abs(terrain(x,z)-p.y)<9&&Math.hypot(x+6,z+45)>120)return[x,z]}}
 function spawnPack(type){const q=sideSpot(52+Math.random()*18);if(!q)return;const e=spawn(type,q[0],q[1]),v=Math.max(20,p.speed*1.1);e.h=run.fh;e.vx=Math.sin(run.fh)*v;e.vz=Math.cos(run.fh)*v;Sound.play.honk(type==='biker'?.35:.6);save.seen=save.seen||{};if(INTRO[type]&&!save.seen[type]){save.seen[type]=1;store();say(INTRO[type])}return e}
 function hurtFoe(e,n,byRam){
   if(!e.alive)return;if(e.guard)for(const o of G.foes)if(o.guard&&Math.hypot(o.x-e.x,o.z-e.z)<60)o.guard=false;e.hp-=n;e.guard=false;if(e.hp>0)return;
@@ -122,6 +122,8 @@ function tyres(b,dt,grip,limit){
   b.vx=fx*vf-fz*vl;b.vz=fz*vf+fx*vl;return vf;
 }
 function flip(e,up){if(e.type==='rig'||!e.alive)return;e.tum=1.1;e.y+=.3;e.vy=Math.max(e.vy||0,up/Math.sqrt(e.K.mass));e.rr=(Math.random()<.5?-1:1)*(4+Math.random()*4)/Math.sqrt(e.K.mass)}
+// cliffs are too steep to climb: gravity wins and slides you back down
+function steep(b,dt){const gx=(terrain(b.x+2.5,b.z)-terrain(b.x-2.5,b.z))/5,gz=(terrain(b.x,b.z+2.5)-terrain(b.x,b.z-2.5))/5,s=Math.hypot(gx,gz);if(s>.5){const k=34*smooth(.5,1,s)*dt;b.vx-=gx*k;b.vz-=gz*k}}
 function shockwave(x,z,pow){
   for(const b of[p,...G.foes]){if(b!==p&&(!b.alive||b.type==='rig'))continue;const dx=b.x-x,dz=b.z-z,d=Math.hypot(dx,dz)||1;if(d>14)continue;const m=b===p?1:b.K.mass,k=pow*(1-d/14)/m;b.vx+=dx/d*k;b.vz+=dz/d*k;b.w+=rr2(k*.09);b.loose=.6;if(b===p){if(k>5&&p.air<=0){p.y+=.2;p.vy=k*.35}}else if(k>7)flip(b,k*.7)}
 }
@@ -156,14 +158,14 @@ function stepFoe(e,dt){
     if(!e.guard){e.lost=(al<-9||dist>95)&&!(al>0&&Math.abs(lat)<al)?e.lost+dt:0;if(e.lost>1.9||dist>220){const q=sideSpot(48);if(q){[e.x,e.z]=q;e.y=terrain(e.x,e.z);e.h=run.fh;const v=Math.max(18,p.speed*1.12);e.vx=Fx*v;e.vz=Fz*v;e.w=0;e.stuck=0;e.flipA=e.tum=0}e.lost=0}}
     if(e.back>0&&e.atk<=0)want*=.8;
     let want_h=Math.atan2(tx-e.x,tz-e.z);const v=Math.hypot(e.vx,e.vz);
-    if(!e.guard){const look=6+v*.4;for(const s of[0,.35,-.35,.7,-.7]){const a=want_h+s*1.4;let ok=true;for(const f of[.5,1]){const x=e.x+Math.sin(a)*look*f,z=e.z+Math.cos(a)*look*f;if(!free(x,z,K.r-.4)&&Math.hypot(x-p.x,z-p.z)>5){ok=false;break}}if(ok){want_h=a;break}}}
+    if(!e.guard){const look=6+v*.4;for(const s of[0,.35,-.35,.7,-.7]){const a=want_h+s*1.4;let ok=true;for(const f of[.5,1]){const x=e.x+Math.sin(a)*look*f,z=e.z+Math.cos(a)*look*f;if((!free(x,z,K.r-.4)||terrain(x,z)-e.y>look*f*.6)&&Math.hypot(x-p.x,z-p.z)>5){ok=false;break}}if(ok){want_h=a;break}}}
     let a=want_h-e.h;a=Math.atan2(Math.sin(a),Math.cos(a));e.back-=dt;airborne=e.y>groundAt(e.x,e.z,e.y)+.25;
     const ctl=!airborne&&e.tum<=0;if(ctl)e.w+=(clamp(a*3,-K.turn,K.turn)*Math.min(1,v/7+.25)-e.w)*Math.min(1,(e.loose>0?2:8)*dt);e.h+=e.w*dt;if(Math.abs(a)>1.2)want*=.7;
     const fx=Math.sin(e.h),fz=Math.cos(e.h);if(ctl){const vf=tyres(e,dt,e.loose>0?1.2:Math.abs(a)>.5&&v>18?3:5.5,1),d=clamp(want-vf,-26*dt,(26+save.day*.4)*dt);e.vx+=fx*d;e.vz+=fz*d}else if(!airborne){const k=Math.exp(-1.3*dt);e.vx*=k;e.vz*=k;e.w*=k}
     for(const o of G.foes)if(o!==e&&o.alive){const ox=e.x-o.x,oz=e.z-o.z,d=Math.hypot(ox,oz),m=K.r+o.K.r;if(d<m&&d>0){e.x+=ox/d*(m-d)*.5;e.z+=oz/d*(m-d)*.5;e.vx+=ox/d*4*dt*10;e.vz+=oz/d*4*dt*10}}
-    e.x+=e.vx*dt;e.z+=e.vz*dt;const im=collide(e,bodyOf(K));if(im>9)e.loose=.5;if(im>24&&K.mass<2)flip(e,im*.22);if(im>13){sparks(e.x,e.y+1,e.z,8);if(dist<120)Sound.play.smash();hurtFoe(e,(im-10)*2.4);if(!e.alive)return}
+    if(!airborne)steep(e,dt);e.x+=e.vx*dt;e.z+=e.vz*dt;const im=collide(e,bodyOf(K));if(im>9)e.loose=.5;if(im>24&&K.mass<2)flip(e,im*.22);if(im>13){sparks(e.x,e.y+1,e.z,8);if(dist<120)Sound.play.smash();hurtFoe(e,(im-10)*2.4);if(!e.alive)return}
     e.stuck=!e.guard&&v<3?e.stuck+dt:0;if(e.stuck>1.6){e.stuck=0;e.h+=rr2(2.4);e.vx=-Math.sin(e.h)*6;e.vz=-Math.cos(e.h)*6}
-    for(const it of near(smashGrid,e.x,e.z))if(it.alive&&Math.hypot(it.x-e.x,it.z-e.z)<it.r+K.r)smashIt(it,e.vx,e.vz,false);
+    for(const it of near(smashGrid,e.x,e.z))if(it.alive&&touching(it,e,K.r*.55,K.r*1.2))smashIt(it,e.vx,e.vz,false);
     if(v>8&&Math.random()<dt*22&&dist<190)puff(e.x-fx*2,e.y+.4,e.z-fz*2,{life:1.1,s:1,s1:4.5,a:.32,c:mood.lamp>.5?'#4a4e58':'#a8785a',vy:1.2,vx:e.vx*.2,vz:e.vz*.2});
   }
   // pose
@@ -197,13 +199,16 @@ function stepFoe(e,dt){
           sparks(mx,p.y+1,mz,14);debris(mx,p.y,mz,2,p.vx,p.vz,.6);Sound.play.crash(clamp(rv/25,.2,1));p.shake=Math.max(p.shake,clamp(rv/28,.15,.8));if(navigator.vibrate)navigator.vibrate(60);
           hurt(rv*(.4+.5*ef+(e.atk>0?.5+save.day*.05:0))*Math.min(1.7,.7+K.mass*.3)*(1-save.up.armor*.05),'Rammed off the road');e.atk=0;hurtFoe(e,rv*(.7+2.3*pf+2.4*(1-pf)*Math.min(1,Math.abs(p.steer)*1.5))*(1+save.up.armor*.12)*(p.b>.5?1.5:1),true)}}}}
 }
-const WEIGHT={tree:.9,pole:.9,crate:.96,sign:.97,barrel:.95,barrier:.84,wreck:.7};// share of speed kept
+// exact shapes: loose props are one or more small circles, cars are oriented boxes. Paint has to touch paint.
+const SHAPE={barrel:[.42,0,[0]],crate:[.58,0,[0]],sign:[.15,0,[0]],pole:[.2,0,[0]],tree:[.28,0,[0]],cactus:[.3,0,[0]],tyres:[.58,0,[0]],barrier:[.36,1,[-1.15,0,1.15]],fence:[.12,1,[-1.9,-.95,0,.95,1.9]],wreck:[.85,2,[-1.25,0,1.25]]};
+function touching(it,b,hw,hl){const[r,ax,pts]=SHAPE[it.kind],s=Math.sin(b.h),c=Math.cos(b.h);for(const q of pts){const[x,z]=ax?local(it.x,it.z,it.ry,ax===1?q:0,ax===2?q:0):[it.x,it.z],dx=x-b.x,dz=z-b.z,lx=Math.abs(dx*c-dz*s)-hw,lz=Math.abs(dx*s+dz*c)-hl;if(Math.max(lx,0)**2+Math.max(lz,0)**2<r*r)return true}return false}
+const WEIGHT={cactus:.94,tyres:.95,fence:.96,tree:.9,pole:.9,crate:.96,sign:.97,barrel:.95,barrier:.84,wreck:.7};// share of speed kept
 function smashIt(it,vx,vz,mine){
   breakItem(it);const d=Math.hypot(it.x-p.x,it.z-p.z);
   if(it.kind==='barrel'){explode(it.x,it.y+1,it.z,1.1);if(d<200)Sound.play.boom(clamp(.9-d/200,.1,.8));p.shake=Math.max(p.shake,clamp(.5-d/60,0,.45));
-    for(const e of G.foes)if(e.alive){const q=Math.hypot(e.x-it.x,e.z-it.z);if(q<13)hurtFoe(e,75*(1-q/16))}if(d<8&&!mine)hurt(6,'Caught in a blast');if(mine){hurt(4,'Caught in a blast');award(8,'Boom')}
+    for(const e of G.foes)if(e.alive){const q=Math.hypot(e.x-it.x,e.z-it.z);if(q<13)hurtFoe(e,75*(1-q/16))}if(d<5&&!mine)hurt(5*(1-d/7),'Caught in a blast');if(mine){hurt(4,'Caught in a blast');award(8,'Boom')}
     shockwave(it.x,it.z,mine?9:17);
-    for(const o of near(smashGrid,it.x,it.z))if(o.alive&&o!==it&&Math.hypot(o.x-it.x,o.z-it.z)<5)smashIt(o,rr2(12),rr2(12),false)}
+    for(const o of near(smashGrid,it.x,it.z))if(o.alive&&o!==it&&Math.hypot(o.x-it.x,o.z-it.z)<3.2)smashIt(o,rr2(12),rr2(12),false)}
   else{fling(it,vx,vz);debris(it.x,it.y,it.z,3,vx,vz,.6);if(d<60)Sound.play.smash();if(mine){const k=WEIGHT[it.kind],side=-(it.x-p.x)*Math.cos(p.h)+(it.z-p.z)*Math.sin(p.h),s=p.speed;p.shake=Math.max(p.shake,.1+(1-k)*1.4);p.w=clamp(p.w-clamp(side,-1.5,1.5)*s*(1-k)*.12,-3,3);p.vx*=k;p.vz*=k;if(it.kind==='wreck'){p.loose=.35;Sound.play.crash(.6);if(s>22)hurt(3,'Wrecked at speed')}if(it.kind==='crate'){drop(it.x+vx*.4,it.z+vz*.4,Math.random()<.12)}award(it.kind==='crate'?5:2,null)}}
 }
 
@@ -245,13 +250,14 @@ function stepPlayer(dt){
   const g0=groundAt(p.x,p.z,p.y);
   if(p.y>g0+.12||p.vy*dt+p.y>g0+.1&&p.vy>1.5){p.vy-=20*dt;p.y+=p.vy*dt;p.air+=dt;if(p.y<=g0){land(g0)}}
   else{p.vy=clamp((g0-p.y)/Math.max(dt,.004),-12,19);p.y=g0;if(p.air>0)land(g0);p.air=0}
-  function land(g){const s=(terrain(p.x+p.vx*.05,p.z+p.vz*.05)-terrain(p.x-p.vx*.05,p.z-p.vz*.05))/.1,im=Math.max(0,s-p.vy);p.y=g;if(p.air>.55){award(Math.round(p.air*18),'Airtime '+p.air.toFixed(1)+'s')}if(p.air>.25){p.suspV-=clamp(im*.16,0,2.4);p.shake=Math.max(p.shake,clamp(im/38,0,.5));Sound.play.crash(clamp(im/40,.05,.5));if(im>9){const k=1-Math.min(.22,(im-9)*.018);p.vx*=k;p.vz*=k}if(im>21)hurt((im-21)*1.4*(1-u.armor*.07),'Landed too hard');if(Math.abs(p.w)>.8)p.loose=.35;for(let i=0;i<6;i++)puff(p.x+rr2(2)+fx*3,p.y+.3,p.z+rr2(2)+fz*3,{life:.9,s:1,s1:4,a:.35,vy:2})}p.air=0;p.vy=0}
+  function land(g){const s=(terrain(p.x+p.vx*.05,p.z+p.vz*.05)-terrain(p.x-p.vx*.05,p.z-p.vz*.05))/.1,im=Math.max(0,s-p.vy);p.y=g;if(p.air>.55){award(Math.round(p.air*18),'Airtime '+p.air.toFixed(1)+'s')}if(p.air>.25){p.suspV-=clamp(im*.16,0,2.4);p.shake=Math.max(p.shake,clamp(im/38,0,.5));Sound.play.crash(clamp(im/40,.05,.5));if(im>9){const k=1-Math.min(.22,(im-9)*.018);p.vx*=k;p.vz*=k}if(im>26&&p.hull>3)hurt(Math.min(p.hull-2,10,(im-26)*.8*(1-u.armor*.07)),'Landed too hard');if(Math.abs(p.w)>.8)p.loose=.35;for(let i=0;i<6;i++)puff(p.x+rr2(2)+fx*3,p.y+.3,p.z+rr2(2)+fz*3,{life:.9,s:1,s1:4,a:.35,vy:2})}p.air=0;p.vy=0}
   p.suspV+=(-p.susp*130-p.suspV*11)*dt;p.susp=clamp(p.susp+p.suspV*dt,-.35,.35);if(ground&&!road)p.suspV+=rr2(p.speed*.9*dt);
   const q=1.7,yf=groundAt(p.x+fx*q,p.z+fz*q,p.y+1),yb=groundAt(p.x-fx*q,p.z-fz*q,p.y+1),yl=terrain(p.x+fz,p.z-fx),yr=terrain(p.x-fz,p.z+fx),air=p.air>.08;
   p.pitch+=((air?clamp(p.vy*.02,-.34,.3):Math.atan2(yf-yb,q*2))-p.pitch)*Math.min(1,(air?1.7:10)*dt);p.roll+=((air?0:Math.atan2(yl-yr,2)*.6)+p.steer*.035*Math.min(1,p.speed/30)-p.roll)*Math.min(1,8*dt);
+  if(ground)steep(p,dt);
   const im=collide(p,MYBODY);
   if(im>6&&Math.abs(Math.sin(p.h)*p.hx+Math.cos(p.h)*p.hz)>.6)im0=2.6;if(im>5){p.loose=Math.max(p.loose,clamp(im*.02,.1,.6));sparks(p.x-p.hx*1.3,p.y+1,p.z-p.hz*1.3,Math.min(24,im));Sound.play.crash(clamp(im/30,.1,1));p.shake=Math.max(p.shake,clamp(im/30,.1,.9));if(navigator.vibrate)navigator.vibrate(60+im*4);if(im>12)hurt((im-11)*.6*(1-u.armor*.07),'Wrecked at speed');G.combo=0;}
-  for(const it of near(smashGrid,p.x,p.z))if(it.alive&&Math.hypot(it.x-p.x,it.z-p.z)<it.r+1.5&&p.speed>4&&p.y<it.y+2.5)smashIt(it,p.vx,p.vz,true);
+  for(const it of near(smashGrid,p.x,p.z))if(it.alive&&p.speed>3&&p.y<it.y+(it.kind==='barrel'||it.kind==='crate'?1.1:2.2)&&touching(it,p,1,2.35))smashIt(it,p.vx,p.vz,true);
   p.shake=Math.max(0,p.shake-dt*1.1);p.flash=Math.max(0,p.flash-dt*1.1);p.recoil*=Math.exp(-14*dt);
 }
 function project(x,y,z){const behind=_a.set(x,y,z).applyMatrix4(camera.matrixWorldInverse).z>-1;_a.applyMatrix4(camera.projectionMatrix);const L=Cockpit.L;return{x:(_a.x+1)/2*L.W,y:(1-_a.y)/2*L.glH,behind}}
@@ -353,8 +359,8 @@ function hub(){G.cabin=false;Weather.calm();hood.visible=false;hero.visible=true
 function title(){G.mode='title';hub();setMood(MOODS[0]);Sound.setMode('menu');$('go').textContent=save.day>1||save.bank?'Continue, day '+save.day:'Start driving';$('fresh').hidden=!(save.day>1||save.bank);$('best').textContent=save.best?'Best: '+save.best+(save.best>1?' days':' day')+' survived, '+save.kills+' raiders wrecked':'Ten days. Two war rigs. One way out.';show('title')}
 function garage(){
   G.mode='garage';hub();const D=plan(save.day);setMood(D.mood);Sound.setMode('menu');$('bank').textContent=save.bank;
-  $('brief').innerHTML='<b>Day '+save.day+'</b> '+D.mood.name+', '+Weather.at(save.day).name.toLowerCase()+'. '+(D.caches.length+(isBoss(save.day)?1:0))+' caches, storm in '+Cockpit.clock(D.time)+(isBoss(save.day)?'. <em>War rig on the roads.</em>':'.');
-  $('ups').innerHTML=Object.entries(UP).map(([k,v])=>{const l=save.up[k],c=COST[l];return`<button class="up" data-k="${k}" ${l>4?'disabled':''} ${c>save.bank?'data-poor':''}><span class="n">${v.name}</span><span class="d">${v.d}</span><span class="pips">${[0,1,2,3,4].map(i=>`<i${i<l?' class="on"':''}></i>`).join('')}</span><span class="c">${l>4?'Max':c}</span></button>`}).join('');
+  $('brief').innerHTML='<b>Day '+save.day+'</b> '+D.mood.name+', '+Weather.at(save.day).name.toLowerCase()+'. '+(D.caches.length+(isBoss(save.day)?1:0))+' caches'+(isBoss(save.day)?'. <em>War rig about.</em>':'.');
+  $('ups').innerHTML=Object.entries(UP).map(([k,v])=>{const l=save.up[k],c=COST[l];return`<button class="up" data-k="${k}" ${l>4?'disabled':''} ${c>save.bank?'data-poor':''}><span class="n">${v.name}<span class="d">${v.d}</span></span><span class="pips">${[0,1,2,3,4].map(i=>`<i${i<l?' class="on"':''}></i>`).join('')}</span><span class="c">${l>4?'Max':c}</span></button>`}).join('');
   show('garage');
 }
 $('ups').onclick=e=>{const b=e.target.closest('.up');if(!b)return;const k=b.dataset.k,l=save.up[k],c=COST[l];if(l>4)return;if(save.bank<c){Sound.play.deny();b.classList.remove('no');void b.offsetWidth;b.classList.add('no');return}save.bank-=c;save.up[k]++;store();Sound.play.buy();garage();const n=document.querySelector(`[data-k=${k}]`);n.classList.add('yes');n.focus({preventScroll:true})};
@@ -409,7 +415,7 @@ function draw(dt){
     const fl=L.f*(1-.09*fast-.2*p.b),[jx,jy]=Cockpit.shake(G);lens(W/2+jx,L.hor+jy,fl,W,h);
     const f=L.f,rise=(L.dashY-L.hor-30*L.u)/f*2.36;const zoom=L.f/fl;// the bonnet is bolted to the view like the dash; zoom cancels the lens widening
     hood.position.set(0,-Math.max(.33,rise)*zoom,0).applyEuler(camera.rotation).add(camera.position);hood.quaternion.copy(camera.quaternion).multiply(TURN);hood.scale.set(zoom,zoom,1);
-    lamp.intensity=mood.lamp*28;lamp.position.set(ex+si*3.2,p.y+1.5,ez+co*3.2);lamp.target.position.set(ex+si*30,p.y-1,ez+co*30);
+    G.dark=clamp((G.dark||0)+(mood.lamp>.8||storm>.55?1:-1)*.03,0,1);lamp.intensity=G.dark*28;lamp.position.set(ex+si*3.2,p.y+1.5,ez+co*3.2);lamp.target.position.set(ex+si*30,p.y-1,ez+co*30);
   }else{
     const land=L.land,a=(G.mode==='garage'||G.mode==='over'?.75:.55)+Math.sin(shown*.12)*.45,x=-5,z=0,y=terrain(x,z),r=G.mode==='title'?9.5:7.6;fx=x;fz=z;
     hero.position.set(x,y,z);hero.rotation.set(0,.12,0);camera.position.set(x+Math.sin(a)*r,y+1.55,z+Math.cos(a)*r);camera.position.y=Math.max(camera.position.y,terrain(camera.position.x,camera.position.z)+.8);camera.lookAt(x,y+.95,z);
