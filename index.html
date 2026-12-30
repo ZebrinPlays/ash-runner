@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Ash Runner</title>
-<meta name="description" content="Post-apocalyptic 3D driving and vehicle combat. Recover the caches, beat the storm home.">
+<meta name="description" content="A quiet drive through a strange forest, until it is not. Find the cores, learn the anomalies, get out.">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -65,7 +65,7 @@ body.boxed .screen{z-index:1}
 <div id="wrap">
 <canvas id="gl"></canvas><canvas id="hud"></canvas><div id="safe"></div>
 <button id="pauseBtn" aria-label="Pause" hidden></button>
-<p id="load">Loading the wastes</p>
+<p id="load">Loading the forest</p>
 <section id="title" class="screen" hidden>
   <h1>Ash<br>Runner</h1><p id="best"></p><p id="turn">Turn your phone sideways for the best view.</p>
   <div class="acts"><button id="go" class="main">Start driving</button><button id="fresh" class="text" hidden>New game</button>
@@ -81,22 +81,23 @@ body.boxed .screen{z-index:1}
   <div class="acts row"><button id="next" class="main">To the garage</button><button id="again" class="text">Straight back out</button></div>
 </section>
 <section id="paused" class="screen" hidden>
-  <h2>Paused</h2><p>The compass on the roof shows the way: blue for a cache, green for home, red for raiders. Left thumb steers. Right thumb works the lever: middle to cruise, red to boost, bottom to brake. Keep holding it down to reverse. Steer hard at speed to drift. Brake while steering to swing the car round.</p>
+  <h2>Paused</h2><p>The compass on the roof shows the way: blue for a core, green for the way out. Red marks and a ticking detector mean something strange is close. When the birds stop, look around. Left thumb steers. Right thumb works the lever: middle to cruise, red to boost, bottom to brake. Keep holding it down to reverse. Steer hard at speed to drift. Brake while steering to swing the car round.</p>
   <div class="acts"><button id="resume" class="main">Keep driving</button><button class="text mute">Sound on</button><button class="text full" hidden>Full screen</button><button id="quit" class="text">Abandon run, lose its scrap</button></div>
   <p id="fit"></p>
 </section>
 </div>
 <script>addEventListener("error",()=>{const l=document.getElementById("load");if(l)l.textContent="This device could not start 3D graphics. Close other tabs and reload, or try another browser."})</script>
-<script src="js/three.min.js?v=6"></script>
-<script src="js/world.js?v=6"></script>
-<script src="js/audio.js?v=6"></script>
-<script src="js/fx.js?v=6"></script>
-<script src="js/weather.js?v=6"></script>
-<script src="js/cockpit.js?v=6"></script>
-<script src="js/game.js?v=6"></script>
+<script src="js/three.min.js?v=7"></script>
+<script src="js/world.js?v=7"></script>
+<script src="js/audio.js?v=7"></script>
+<script src="js/fx.js?v=7"></script>
+<script src="js/weather.js?v=7"></script>
+<script src="js/anomalies.js?v=7"></script>
+<script src="js/cockpit.js?v=7"></script>
+<script src="js/game.js?v=7"></script>
 <script>
 // Updates: compare this page's version with version.json, skipping every cache, and reload when it is behind.
-{const BUILD=6,v=document.getElementById('ver');let busy=false;v.textContent='Version '+BUILD;
+{const BUILD=7,v=document.getElementById('ver');let busy=false;v.textContent='Version '+BUILD;
 async function check(tapped){
   if(busy||G.mode==='run'||G.mode==='pause')return;busy=true;if(tapped)v.textContent='Checking';
   try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'}),n=(await r.json()).build;

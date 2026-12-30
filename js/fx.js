@@ -1,34 +1,21 @@
 // Vehicles, particles, tracers, debris and light beams.
 const wheel=(x,z,r=.45,w=.34)=>[[C(r,r,w,10),'#161110',x,r,z,0,0,1.57],[C(r*.5,r*.5,w+.04,6),'#6a5a50',x,r,z,0,0,1.57]];
 const spikes=(n,w,y,z)=>Array.from({length:n},(_,i)=>[new T.ConeGeometry(.09,.55,5),'#b9a48c',-w/2+i*w/(n-1),y,z,1.57]);
-const CAR={
-  buggy:build([[B(1.5,.4,3.2),'#8a2f1a',0,.7],[B(1.1,.35,1.1),'#3a1d16',0,1.05,1],[B(1.2,.5,.9),'#2a1c18',0,1,-1.1],[C(.05,.05,1.6,5),'#c9b49a',-.6,1.35,-.3,.4],[C(.05,.05,1.6,5),'#c9b49a',.6,1.35,-.3,.4],[B(1.3,.08,1.2),'#c9b49a',0,1.95,-.5],[B(.5,.6,.4),'#1a1210',0,1.35,-.2],[new T.IcosahedronGeometry(.2,1),'#d8c7ae',0,1.75,-.2],...wheel(-.95,1.2),...wheel(.95,1.2),...wheel(-.98,-1.2,.55,.42),...wheel(.98,-1.2,.55,.42),...spikes(5,1.3,.7,1.85)]),
-  gunner:build([[B(1.8,.6,4.4),'#4c5447',0,.85],[B(1.7,.7,1.3),'#2b2f28',0,1.45,.5],[B(1.6,.4,.1),'#8fb3b8',0,1.5,1.17],[B(1.9,.5,.15),'#6d3a22',0,1.35,-2.1],[B(.12,.5,2),'#6d3a22',-.9,1.35,-1.1],[B(.12,.5,2),'#6d3a22',.9,1.35,-1.1],[C(.09,.09,1,6),'#1a1514',0,1.7,-1],[C(.07,.09,1.7,6),'#1a1514',0,2.25,-.5,1.57],[B(.45,.7,.35),'#8d6a4c',0,1.8,-1.5],[new T.IcosahedronGeometry(.21,1),'#2a1a15',0,2.35,-1.5],...wheel(-1,1.4,.5),...wheel(1,1.4,.5),...wheel(-1,-1.4,.5),...wheel(1,-1.4,.5),[B(2,.3,.3),'#1d1715',0,.75,2.35]]),
-  brute:build([[B(2.5,1.1,5.6),'#5a2417',0,1.3],[B(2.3,1.3,1.6),'#3a1a13',0,2.4,.9],[B(2.1,.4,.1),'#ff9a3c',0,2.5,1.73],[B(2.6,.9,2.6),'#6f5a49',0,2.2,-1.5],[C(.16,.16,2,7),'#a8988a',-1.1,3.2,-.1],[C(.16,.16,2,7),'#a8988a',1.1,3.2,-.1],[B(3,1.3,.5),'#8a7764',0,1.1,3.1,-.25],...spikes(7,2.7,1,3.55),...wheel(-1.35,1.8,.75,.55),...wheel(1.35,1.8,.75,.55),...wheel(-1.35,-1.8,.75,.55),...wheel(1.35,-1.8,.75,.55)]),
-  rig:build([[B(3.4,1.6,6),'#3a1a13',0,1.9,6],[B(3.2,2.2,2.6),'#5a2417',0,3.6,5],[B(2.9,.7,.1),'#ff7a2c',0,3.9,6.33],[B(4.4,2,.7),'#8a7764',0,1.5,9.4,-.22],...spikes(9,4,1.5,10),[C(1.9,1.9,12,12),'#7d6a58',0,3.3,-4.4,1.57],[C(1.95,1.95,.5,12),'#a8321c',0,3.3,-1,1.57],[C(1.95,1.95,.5,12),'#a8321c',0,3.3,-7,1.57],[B(3,.5,14),'#241613',0,1.3,-4],[C(.25,.25,3.6,7),'#b8a893',-1.8,5,3.2],[C(.25,.25,3.6,7),'#b8a893',1.8,5,3.2],[B(1.6,.8,1.6),'#2b1d18',0,5.5,-4],[C(.13,.13,2.4,6),'#15100f',.3,5.7,-2.4,1.57],[C(.13,.13,2.4,6),'#15100f',-.3,5.7,-2.4,1.57],[B(1.2,.6,1.2),'#2b1d18',0,5.4,-8],[C(.1,.1,2,6),'#15100f',0,5.6,-9.4,1.57],...[7.6,4.2,-1.6,-6.4,-8.6].flatMap(z=>[...wheel(-1.9,z,.95,.7),...wheel(1.9,z,.95,.7)])]),
-};
 function heroGeo(u){// the player's car; upgrades show on the body
   const p=[[B(1.9,.55,4.5),'#a5562c',0,.78],[B(1.7,.12,1.7),'#8a4522',0,1.08,1.35],[B(1.6,.62,1.9),'#2a201d',0,1.35,-.45],[B(1.66,.1,1.6),'#a5562c',0,1.7,-.5],[B(1.45,.45,.08),'#86a6a8',0,1.38,.53,-.45],[B(1.95,.3,.25),'#5b5048',0,.68,2.3],[B(.32,.16,.08),'#ffe2a8',-.65,.88,2.27],[B(.32,.16,.08),'#ffe2a8',.65,.88,2.27],[B(1.92,.12,1),'#e2b04a',0,1.02,-1.7],[B(.3,.08,1.72),'#e2b04a',0,1.12,1.35]];
   const t=u.tires,r=.44+t*.025,w=.32+t*.05;for(const x of[-1,1])for(const z of[1.42,-1.42])p.push(...wheel(x*(.95+t*.02),z,r,w));
   if(u.engine>0)p.push([B(.6,.35,.7),'#a8988a',0,1.3,1.3],[B(.4,.2,.3),'#1d1614',0,1.5,1.5]);if(u.engine>2)for(const x of[-1,1])for(let i=0;i<3;i++)p.push([C(.06,.06,.7,6),'#b8a893',x*.98,1,.9+i*.25,0,0,x*-.7]);
   if(u.armor>0)p.push([B(2.2,.5,.16),'#6d6058',0,.75,2.5,-.2]);if(u.armor>1)p.push([B(.1,.5,2),'#6d6058',-1,1.25,-.4],[B(.1,.5,2),'#6d6058',1,1.25,-.4]);if(u.armor>3)p.push(...spikes(6,1.9,.75,2.8));
   if(u.cooling>0)p.push([C(.2,.2,1.1,8),'#4f8a94',-.45,1.28,-1.75,1.57]);if(u.cooling>2)p.push([C(.2,.2,1.1,8),'#4f8a94',.45,1.28,-1.75,1.57]);
-  for(const x of[-.66,.66]){p.push([B(.2,.2,.6),'#2b2420',x,1.2,1.35]);for(const o of u.guns>2?[-.06,.06]:[0])p.push([C(.035+u.guns*.004,.04,1.25,6),'#1a1514',x+o,1.25,2.1,1.57])}
+  // roof rack with lamps; shielding grows as copper hoops over the cab
+  p.push([B(1.5,.06,1.5),'#2b2420',0,1.82,-.5],[B(1.3,.2,.12),'#2b2420',0,1.92,.25]);for(const x of[-.45,-.15,.15,.45])p.push([C(.1,.1,.1,8),'#ffe9b8',x,1.93,.33,1.57]);
+  for(let i=0;i<u.guns;i++)p.push([B(1.86,.06,.07),'#d08a3e',0,2.02,-.05-i*.3],[B(.06,.9,.07),'#d08a3e',-.93,1.58,-.05-i*.3],[B(.06,.9,.07),'#d08a3e',.93,1.58,-.05-i*.3]);
   return build(p,.06);
 }
-const carMesh=type=>{const m=new T.Mesh(CAR[type],MAT);m.castShadow=true;m.rotation.order='YXZ';m.visible=false;scene.add(m);return m};
 const hero=new T.Mesh(heroGeo({engine:0,armor:0,cooling:0,guns:0,tires:0}),MAT);hero.castShadow=hero.receiveShadow=true;hero.rotation.order='YXZ';scene.add(hero);
 // bonnet seen through the windscreen
 const hood=new T.Group();hood.add(new T.Mesh(build([[B(1.75,.1,1.5),'#a5562c',0,-.05,1.6,.04],[B(.26,.02,1.5),'#e2b04a',0,.01,1.6,.04],[B(1.85,.16,.14),'#5b5048',0,-.02,2.36],[B(.1,.2,1.5),'#8a4522',-.86,-.03,1.6,.04],[B(.1,.2,1.5),'#8a4522',.86,-.03,1.6,.04],[C(.025,.04,.2,6),'#c9b49a',0,.1,2.28],[new T.IcosahedronGeometry(.055,1),'#d8c7ae',0,.21,2.28]],.05),MAT));hood.rotation.order='YXZ';scene.add(hood);
-// wing guns: low and wide so the road stays clear; each pivots at its mount
-const FLASH=new T.MeshBasicMaterial({color:0xffc765,transparent:true,blending:T.AdditiveBlending,depthWrite:false,side:T.DoubleSide});
-const flashGeo=(()=>{const v=[];for(let i=0;i<7;i++){const a=i/7*6.283,l=i%2?.17:.27;v.push(Math.cos(a-.22)*.04,Math.sin(a-.22)*.04,0,Math.cos(a)*l,Math.sin(a)*l,.06,Math.cos(a+.22)*.04,Math.sin(a+.22)*.04,0);v.push(-.05,0,0,.05,0,0,0,0,.6)}const q=new T.BufferGeometry();q.setAttribute('position',new T.Float32BufferAttribute(v,3));return q})();
-const GUN_LEN=1.02,wingGuns=[-1,1].map(s=>{const g=new T.Group(),body=new T.Mesh(new T.BufferGeometry(),MAT),fl=new T.Mesh(flashGeo,FLASH);fl.position.z=GUN_LEN+.05;fl.visible=false;g.add(body);body.add(fl);g.position.set(-s*.66,.1,1.62);hood.add(g);return{g,body,fl,kick:0}});// [0] left, [1] right as the driver sees them
-function buildGuns(l){const P=[[B(.15,.14,.44),'#3a302b',0,0,0],[B(.17,.03,.3),'#7a4a2c',0,.08,-.02],[B(.05,.12,.12),'#241b17',0,-.1,.05]],r=.024+l*.002;
-  for(const o of l>2?[-.042,.042]:[0])P.push([C(r,r,.86,7),'#4a423d',o,.01,.58,1.57],[C(r*1.7,r*1.7,.14,7),'#2a2320',o,.01,.95,1.57],[C(r*1.5,r*1.5,.3,7),'#2a2320',o,.01,.36,1.57]);
-  if(l>0)P.push([B(.1,.12,.2),'#b08a3e',.12,-.02,-.05]);for(const w of wingGuns){w.body.geometry.dispose();w.body.geometry=build(P,.06)}}
-buildGuns(0);
-const lamp=new T.SpotLight(0xffe2b0,0,150,.5,.8,.62);scene.add(lamp,lamp.target);
+const lamp=new T.SpotLight(0xffe2b0,0,190,.56,.75,.55);scene.add(lamp,lamp.target);
 const blast=new T.PointLight(0xff8a3a,0,70,1.3);scene.add(blast);
 
 // ---- particles ----
@@ -49,11 +36,11 @@ function sparks(x,y,z,n=8,k=1){for(let i=0;i<n;i++)puff(x,y,z,{life:.25+Math.ran
 function explode(x,y,z,k=1){
   for(let i=0;i<14;i++)puff(x+rr2(k),y+Math.random()*k,z+rr2(k),{life:.35+Math.random()*.45,vx:rr2(7*k),vy:2+Math.random()*7*k,vz:rr2(7*k),s:1.1*k,s1:3.8*k,a:.72,add:.3,c:i%3?'#ff5a12':'#ffb03a',k:1.7,drag:2});
   for(let i=0;i<9;i++)puff(x+rr2(1.5*k),y+k,z+rr2(1.5*k),{life:1.4+Math.random()*1.4,vx:rr2(3*k),vy:2.5+Math.random()*4,vz:rr2(3*k),s:1.4*k,s1:5.5*k,a:.38,late:.5,c:'#43332b',drag:1});
-  sparks(x,y,z,16,1.6);blast.position.set(x,y+3,z);blast.intensity=Math.max(blast.intensity,900*k);
+  sparks(x,y,z,16,1.6);blast.color.set(0xff8a3a);blast.position.set(x,y+3,z);blast.intensity=Math.max(blast.intensity,900*k);
 }
 // ash on the wind
 const AN=260,ag=new T.BufferGeometry();{const a=new Float32Array(AN*3);for(let i=0;i<a.length;i++)a[i]=Math.random()*40;ag.setAttribute('position',new T.BufferAttribute(a,3))}
-const ashOff=new T.Vector3(),AU={uOff:{value:ashOff},uTime:U.uTime,uPx:PU.uPx,uCol:{value:new T.Color('#d8b89a')},uStorm:SKYU.uStorm};
+const ashOff=new T.Vector3(),AU={uOff:{value:ashOff},uTime:U.uTime,uPx:PU.uPx,uCol:{value:new T.Color('#d6dcc0')},uStorm:SKYU.uStorm};
 const ash=new T.Points(ag,new T.ShaderMaterial({uniforms:AU,transparent:true,depthWrite:false,vertexShader:`uniform vec3 uOff;uniform float uTime,uPx;varying float a;void main(){vec3 p=position+uOff+vec3(0.,sin(uTime+position.x)*.5,0.);p=mod(p-cameraPosition,40.)-20.;float l=length(p);a=(1.-smoothstep(12.,20.,l))*smoothstep(1.,3.,l);vec4 q=viewMatrix*vec4(p+cameraPosition,1.);gl_Position=projectionMatrix*q;gl_PointSize=clamp(.05*uPx/max(-q.z,1.),1.,9.);}`,
   fragmentShader:'varying float a;uniform vec3 uCol;void main(){float r=length(gl_PointCoord-.5)*2.;gl_FragColor=vec4(uCol,a*.6*(1.-smoothstep(.2,1.,r)));}'}));ash.frustumCulled=false;ash.renderOrder=6;scene.add(ash);
 
@@ -64,7 +51,7 @@ const DG=[build([[B(.7,.12,.5),'#6b3a26']]),build([[C(.4,.4,.3,8),'#17110f',0,0,
 const chunks=Array.from({length:46},(_,i)=>{const m=new T.Mesh(DG[i%4],MAT);m.visible=false;m.life=0;m.castShadow=true;scene.add(m);return m});let cn=0;
 function debris(x,y,z,n,vx=0,vz=0,k=1){for(let i=0;i<n;i++){const m=chunks[cn=(cn+1)%chunks.length];m.position.set(x+rr2(.8),y+.5+Math.random(),z+rr2(.8));m.v=[vx*.6+rr2(8*k),4+Math.random()*9*k,vz*.6+rr2(8*k)];m.w=[rr2(9),rr2(9)];m.life=2.2;m.scale.setScalar(.6+Math.random()*k*.7);m.visible=true}}
 // a whole prop knocked flying
-const flyers=Array.from({length:10},()=>{const m=new T.Mesh(G3.barrel,MAT);m.visible=false;m.life=0;m.castShadow=true;scene.add(m);return m});let fn=0;
+const flyers=Array.from({length:18},()=>{const m=new T.Mesh(G3.barrel,MAT);m.visible=false;m.life=0;m.castShadow=true;scene.add(m);return m});let fn=0;
 function fling(it,vx,vz){const m=flyers[fn=(fn+1)%flyers.length];m.geometry=G3[it.type];it.m.decompose(m.position,m.quaternion,m.scale);const s=Math.hypot(vx,vz);const hv=it.kind==='wreck'?.6:it.kind==='barrier'?.75:1;m.v=[vx*.8*hv+rr2(3),(3+s*.13)*hv,vz*.8*hv+rr2(3)];m.w=[(rr2(4)+3)*hv,rr2(4)*hv];m.life=2.4;m.visible=true}
 function stepFx(dt){
   stepParticles(dt);blast.intensity*=Math.exp(-dt*7);if(blast.intensity<1)blast.intensity=0;
@@ -74,8 +61,8 @@ function stepFx(dt){
 // ---- beams, caches, pickups ----
 const beamGeo=new T.CylinderGeometry(1,1,1,14,1,true);beamGeo.translate(0,.5,0);
 function beam(col){const m=new T.Mesh(beamGeo,new T.ShaderMaterial({uniforms:{c:{value:new T.Color(col)},uTime:U.uTime},transparent:true,depthWrite:false,side:T.DoubleSide,blending:T.AdditiveBlending,vertexShader:'varying vec2 u;varying vec3 n,e;void main(){u=uv;vec4 p=modelViewMatrix*vec4(position,1.);n=normalize(normalMatrix*normal);e=normalize(-p.xyz);gl_Position=projectionMatrix*p;}',fragmentShader:'varying vec2 u;varying vec3 n,e;uniform vec3 c;uniform float uTime;void main(){float f=pow(abs(dot(normalize(n),normalize(e))),1.6);float a=f*pow(1.-u.y,1.7)*(.62+.14*sin(u.y*60.-uTime*5.));gl_FragColor=vec4(c*a,1.);}'}));m.frustumCulled=false;m.renderOrder=4;scene.add(m);return m}
-const cacheGeo=build([[B(2.2,1.1,1.5),'#3f5a5c',0,.55],[B(2.3,.16,1.6),'#2a3c3d',0,1.15],[B(.2,1.24,1.62),'#e2b04a',-.6,.6],[B(.2,1.24,1.62),'#e2b04a',.6,.6],[C(.04,.04,1.4,5),'#c9b49a',.9,1.8]]);
-const cacheMeshes=Array.from({length:9},()=>{const g=new T.Group(),b=new T.Mesh(cacheGeo,MAT);b.castShadow=true;g.add(b);scene.add(g);g.visible=false;g.beam=beam('#4fd8ee');return g});
-const havenBeam=beam('#8fe07a');
+const cacheGeo=build([[B(1.6,.5,1.6),'#4a4038',0,.25],[B(1.15,.8,1.15),'#5c5046',0,.75,0,0,.2],[C(.07,.07,2.6,5),'#8d7a62',.62,1.7,.6],[C(.07,.07,2.6,5),'#8d7a62',-.62,1.7,.6],[C(.07,.07,2.6,5),'#8d7a62',0,1.7,-.8],[C(.8,.8,.1,10),'#8d7a62',0,3],[B(.3,.2,.9),'#b0431f',.62,.7,0],[C(.03,.03,2.6,4),'#2a2420',.9,3.8,0,.1]]);
+const cacheMeshes=Array.from({length:9},()=>{const g=new T.Group(),b=new T.Mesh(cacheGeo,MAT);b.castShadow=true;g.add(b);g.orb=new T.Mesh(new T.IcosahedronGeometry(.62,2),new T.MeshBasicMaterial({color:'#b8f6ff'}));g.orb.position.y=1.9;g.add(g.orb);scene.add(g);g.visible=false;g.beam=beam('#2f8a9c');return g});
+const havenBeam=beam('#d8ffe6');
 const wrenchGeo=build([[B(1,.7,1),'#d9d0bf',0,0],[B(.7,.2,1.04),'#c23a22'],[B(.2,.55,1.04),'#c23a22']],0),gearGeo=build([[C(.45,.45,.22,8),'#e2a83c',0,0,0,1.57],[B(1.15,.24,.2),'#c98a2c'],[B(.24,1.15,.2),'#c98a2c']],0);
 const pickups=Array.from({length:40},()=>{const m=new T.Mesh(gearGeo,GLOW);m.visible=false;scene.add(m);return m});
