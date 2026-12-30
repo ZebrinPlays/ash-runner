@@ -37,7 +37,7 @@ function plan(day){// which caches, how long
 }
 function startRun(){
   Sound.init();const D=plan(save.day),u=save.up;
-  restoreItems();for(const e of G.foes)e.m.visible=false;G.foes=[];for(const k of pickups){k.visible=false;k.on=false}
+  restoreItems();G.goal=null;mk.side=mk.y=0;for(const e of G.foes)e.m.visible=false;G.foes=[];for(const k of pickups){k.visible=false;k.on=false}
   Object.assign(p,{x:roadV(0,6),z:6,h:.12,vx:0,vz:0,vy:0,speed:0,steer:0,lever:0,heat:0,hot:false,b:0,shake:0,flash:0,maxHull:100+u.armor*35,air:0,air0:false,slip:0,gun:0,recoil:0,w:0,loose:0,hop:0,slide:0,drift:false,back:0,jam:0,rev:0,pitch:0,roll:0,susp:0,suspV:0,dead:0,inv:0});
   p.y=terrain(p.x,p.z);p.hull=p.maxHull;touches={};
   G.caches=D.caches.map(c=>({...c,got:false}));if(isBoss(save.day))G.caches.push({x:0,z:0,got:false,boss:true,place:'War Rig'});
@@ -234,11 +234,11 @@ function stepPlayer(dt){
   for(const it of near(smashGrid,p.x,p.z))if(it.alive&&Math.hypot(it.x-p.x,it.z-p.z)<it.r+1.5&&p.speed>4&&p.y<it.y+2.5)smashIt(it,p.vx,p.vz,true);
   p.shake=Math.max(0,p.shake-dt*1.1);p.flash=Math.max(0,p.flash-dt*1.1);p.recoil*=Math.exp(-14*dt);
 }
-function project(x,y,z){_a.set(x,y,z).project(camera);const L=Cockpit.L,behind=_a.z>1;return{x:(_a.x+1)/2*L.W,y:(1-_a.y)/2*L.glH,behind}}
+function project(x,y,z){const behind=_a.set(x,y,z).applyMatrix4(camera.matrixWorldInverse).z>-1;_a.applyMatrix4(camera.projectionMatrix);const L=Cockpit.L;return{x:(_a.x+1)/2*L.W,y:(1-_a.y)/2*L.glH,behind}}
 function stepGun(dt){
   p.gun-=dt;G.lock=null;if(p.dead)return;const u=save.up.guns,range=105+u*12,cone=.2+u*.028;let best=null,bs=1e9;
   for(const e of G.foes)if(e.alive){const dx=e.x-p.x,dz=e.z-p.z,d=Math.hypot(dx,dz);if(d>range)continue;let a=Math.atan2(dx,dz)-p.h;a=Math.abs(Math.atan2(Math.sin(a),Math.cos(a)));const c=cone+Math.min(.5,3/d);if(a>c)continue;const s=d*(1+a*3);if(s<bs){bs=s;best=e}}
-  if(!best)return;const e=best,h=e.type==='rig'?3.4:e.type==='brute'?1.8:1.2,s=project(e.x,e.y+h,e.z),d=Math.hypot(e.x-p.x,e.z-p.z);G.lock={x:s.x,y:s.y,r:Math.min(90,e.K.r*Cockpit.L.f/d),f:e.hp/e.max};
+  if(!best)return;const e=best,h=e.type==='rig'?3.4:e.type==='brute'?1.8:1.2,s=project(e.x,e.y+h,e.z),d=Math.hypot(e.x-p.x,e.z-p.z);G.lock={w:[e.x,e.y+h,e.z],x:s.x,y:s.y,r:Math.min(90,e.K.r*Cockpit.L.f/d),f:e.hp/e.max};
   // swing both guns onto the target, then fire them in turn
   _b.set(e.x,e.y+h,e.z).sub(hood.position).applyQuaternion(_q.copy(hood.quaternion).invert());aimY=Math.atan2(_b.x,_b.z);aimX=-Math.atan2(_b.y,Math.hypot(_b.x,_b.z));
   if(p.gun<=0){p.gun=.125-u*.007;p.recoil=1;const w=wingGuns[side^=1];w.kick=1;w.fl.rotation.z=Math.random()*6;
@@ -269,8 +269,10 @@ function stepRules(dt){
   else if(run.teach===1){G.hint='Slide your left thumb to steer';run.tt+=(Math.abs(p.steer)+.12)*dt;if(run.tt>1){run.teach=2;run.tt=0}}
   else if(run.teach===2&&p.speed>30){G.hint='Lever to the red for boost';run.tt+=dt;if(p.b>.8||run.tt>7){run.teach=9;save.taught=true;store()}}
   // markers
-  G.marks=[];const mark=(x,z,c,name)=>{const d=Math.hypot(x-p.x,z-p.z);let a=Math.atan2(x-p.x,z-p.z)-p.h;a=Math.atan2(Math.sin(a),Math.cos(a));const s=project(x,terrain(x,z)+5,z),W=Cockpit.L.W,out=Math.abs(a)>1.2||s.behind||s.x<W*.1||s.x>W*.9;G.marks.push({x:s.x,y:out?Cockpit.L.hor:s.y,edge:out?(a>0?-1:1):0,c,t:Math.round(d)+' m'})};
-  if(G.homeward)mark(HAVEN.x,HAVEN.z,'#9be886');else{let b=null,bd=1e9;for(const c of G.caches)if(!c.got){const e=c.boss?G.foes.find(f=>f.type==='rig'):c;if(!e)continue;const d=Math.hypot(e.x-p.x,e.z-p.z);if(d<bd){bd=d;b=c.boss?{x:e.x,z:e.z,r:1}:c}}if(b)mark(b.x,b.z,b.r?'#ff7a4a':'#6fe3f2')}
+  // current goal: home, or the nearest cache. Keep it until another is clearly closer, so the arrow never flits between two
+  if(G.homeward)G.goal={x:HAVEN.x,z:HAVEN.z,c:'#9be886'};
+  else{const at=c=>c.boss?G.foes.find(f=>f.type==='rig'):c,D=c=>{const e=!c.got&&at(c);return e?Math.hypot(e.x-p.x,e.z-p.z):1e9};let b=null,bd=1e9;for(const c of G.caches){const d=D(c);if(d<bd){bd=d;b=c}}
+    if(b&&(!run.goal||D(run.goal)*.7>bd))run.goal=b;const g=b&&run.goal,e=g&&at(g);G.goal=e?{x:e.x,z:e.z,c:g.boss?'#ff7a4a':'#6fe3f2'}:null}
   for(const t of G.toasts)t.life-=dt;G.toasts=G.toasts.filter(t=>t.life>0);
   if(G.radio){G.radio.life-=dt;if(G.radio.life<=0)G.radio=null}else if(queue.length){G.radio=queue.shift();G.radio.right=!!G.marks[0]&&G.marks[0].x<Cockpit.L.W*.45}
   let near_=0;for(const e of G.foes)if(!e.guard&&Math.hypot(e.x-p.x,e.z-p.z)<110)near_++;Sound.setHeat(clamp(near_*.35+(G.homeward?.4:0)+(storm>.1?.3:0),.1,1));
@@ -341,6 +343,18 @@ for(const ev of['touchmove','gesturestart'])document.addEventListener(ev,e=>{if(
 // ---- camera and drawing ----
 function lens(cx,hor,f,W,H){const w=2*Math.max(cx,W-cx),h=2*Math.max(hor,H-hor);camera.fov=2*Math.atan(h/2/f)*57.2958;camera.aspect=w/h;camera.setViewOffset(w,h,w/2-cx,h/2-hor,W,H);PU.uPx.value=f*renderer.getPixelRatio()}
 const TURN=new T.Quaternion(0,1,0,0);// half turn about y
+// place the goal marker and gun sight with this frame's camera, so they stay glued to the world
+const mk={side:0,y:0};
+function placeMarks(dt){
+  const q=G.goal;G.marks=[];
+  if(q){const L=Cockpit.L,W=L.W,s=project(q.x,terrain(q.x,q.z)+5,q.z);let a=Math.atan2(q.x-p.x,q.z-p.z)-p.h;a=Math.atan2(Math.sin(a),Math.cos(a));
+    const m=mk.side?.13:.1,out=s.behind||s.x<W*m||s.x>W*(1-m);
+    // right behind the car either way round is as good: stay on the side already shown
+    if(!out)mk.side=0;else if(!mk.side||Math.abs(a)<2.5)mk.side=s.behind||Math.abs(a)>1.3?(a>0?-1:1):(s.x<W/2?-1:1);
+    const y=out?L.hor:s.y;mk.y=mk.y?mk.y+(y-mk.y)*Math.min(1,(out?8:20)*dt):y;
+    G.marks.push({x:s.x,y:mk.y,edge:mk.side,c:q.c,t:Math.round(Math.hypot(q.x-p.x,q.z-p.z))+' m'})}
+  if(G.lock&&G.lock.w){const s=project(...G.lock.w);G.lock.x=s.x;G.lock.y=s.y}
+}
 let look=0,frame=0,sizeKey='',shown=0,slowAt=0,locked=false;renderer.shadowMap.autoUpdate=false;
 function draw(dt){
   const W=hud.clientWidth,H=hud.clientHeight;if(!W||!H)return;const L=Cockpit.measure(W,H);if(L.flip)touches={};
@@ -361,7 +375,7 @@ function draw(dt){
     hero.position.set(x,y,z);hero.rotation.set(0,.12,0);camera.position.set(x+Math.sin(a)*r,y+1.55,z+Math.cos(a)*r);camera.position.y=Math.max(camera.position.y,terrain(camera.position.x,camera.position.z)+.8);camera.lookAt(x,y+.95,z);
     land?lens(W*(G.mode==='title'?.68:.27),H*.56,H*1.05,W,h):lens(W/2,H*(G.mode==='title'?.5:.2),W*(G.mode==='title'?1.15:1),W,h);lamp.intensity=0;
   }
-  camera.updateMatrixWorld();sky.position.copy(camera.position);
+  camera.updateMatrixWorld();sky.position.copy(camera.position);if(inCar)placeMarks(dt);
   const bl=special.find(m=>m.name==='beacon');if(bl)bl.visible=U.uTime.value%1.6<.9;
   for(const b of[havenBeam,...cacheMeshes.map(m=>m.beam)])if(b!==havenBeam?b.visible:true){const o=b===havenBeam?HAVEN:b.position,d=Math.hypot(o.x-camera.position.x,o.z-camera.position.z);if(b===havenBeam){b.visible=inCar&&G.homeward;b.position.set(HAVEN.x,terrain(HAVEN.x,HAVEN.z),HAVEN.z)}b.scale.set(Math.max(1.1,d*.006),110,Math.max(1.1,d*.006))}
   const s=U.uSun.value,q=6;sun.target.position.set(Math.round((fx+Math.sin(p.h)*(inCar?45:0))/q)*q,terrain(fx,fz),Math.round((fz+Math.cos(p.h)*(inCar?45:0))/q)*q);sun.position.copy(sun.target.position).addScaledVector(s,200);
