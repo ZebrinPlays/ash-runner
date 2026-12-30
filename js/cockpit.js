@@ -223,7 +223,7 @@ const Cockpit=(()=>{
     const co=Math.cos(p.h),si=Math.sin(p.h),at=(x,z,lim)=>{const dx=x-p.x,dz=z-p.z,rx=(-dx*co+dz*si)/8.5,ry=(dx*si+dz*co)/8.5,m=Math.hypot(rx,ry)/(R-4);return m>1&&!lim?null:[rx/Math.max(1,m),-ry/Math.max(1,m)]};
     for(const k of G.caches)if(!k.got&&!k.boss)disc(...at(k.x,k.z,true),3.4,K.cyan);
     {const[x,y]=at(HAVEN.x,HAVEN.z,true);poly(K.green,[x,y-5,x+4.6,y-.6,x+3.2,y+4,x-3.2,y+4,x-4.6,y-.6])}
-    for(const e of G.foes)if(e.alive){const big=e.type==='rig',q=at(e.x,e.z,big);if(q)disc(...q,big?5:2.8,big&&G.t%.6<.3?'#ffb03a':'#ff6a45')}
+    for(const e of G.foes)if(e.alive){const big=e.type==='rig',q=at(e.x,e.z,big);if(q)disc(...q,big?5:e.type==='biker'?1.8:e.K.mass>1.8?3.6:2.8,(big||e.type==='bomber'&&e.atk>0)&&G.t%.4<.2?'#ffe08a':'#ff6a45')}
     poly(K.cream,[0,-6,-4.4,5,0,2.6,4.4,5]);g.restore();line(-20,-26,-10,-31,2.4,'rgba(255,255,255,.22)');
   }
   let fontsReady=0;if(document.fonts)document.fonts.load('16px "Patrick Hand SC"').then(()=>fontsReady=1,()=>{});

@@ -87,16 +87,16 @@ body.boxed .screen{z-index:1}
 </section>
 </div>
 <script>addEventListener("error",()=>{const l=document.getElementById("load");if(l)l.textContent="This device could not start 3D graphics. Close other tabs and reload, or try another browser."})</script>
-<script src="js/three.min.js?v=10"></script>
-<script src="js/world.js?v=10"></script>
-<script src="js/audio.js?v=10"></script>
-<script src="js/fx.js?v=10"></script>
-<script src="js/weather.js?v=10"></script>
-<script src="js/cockpit.js?v=10"></script>
-<script src="js/game.js?v=10"></script>
+<script src="js/three.min.js?v=11"></script>
+<script src="js/world.js?v=11"></script>
+<script src="js/audio.js?v=11"></script>
+<script src="js/fx.js?v=11"></script>
+<script src="js/weather.js?v=11"></script>
+<script src="js/cockpit.js?v=11"></script>
+<script src="js/game.js?v=11"></script>
 <script>
 // Updates: compare this page's version with version.json, skipping every cache, and reload when it is behind.
-{const BUILD=10,v=document.getElementById('ver');let busy=false;v.textContent='Version '+BUILD;
+{const BUILD=11,v=document.getElementById('ver');let busy=false;v.textContent='Version '+BUILD;
 async function check(tapped){
   if(busy||G.mode==='run'||G.mode==='pause')return;busy=true;if(tapped)v.textContent='Checking';
   try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'}),n=(await r.json()).build;

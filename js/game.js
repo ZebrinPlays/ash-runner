@@ -50,9 +50,14 @@ function startRun(){
 }
 
 // ---- raiders ----
-const KIND={buggy:{hp:42,r:1.7,mass:.7,top:47,turn:2,pay:14},gunner:{hp:62,r:1.9,mass:1,top:44,turn:1.7,pay:22},brute:{hp:150,r:2.6,mass:2.6,top:40,turn:1.25,pay:48},rig:{hp:520,r:4,mass:40,top:19,turn:1,pay:450}};
-const poolCars={buggy:[],gunner:[],brute:[],rig:[]};
-const kind=()=>{const d=save.day,r=Math.random();return d>=4&&r<.12+d*.015?'brute':d>=2&&r<.45?'gunner':'buggy'};
+const KIND={buggy:{hp:42,r:1.7,mass:.7,top:47,turn:2,pay:11},gunner:{hp:62,r:1.9,mass:1,top:44,turn:1.7,pay:18},brute:{hp:150,r:2.6,mass:2.6,top:40,turn:1.25,pay:48},
+  biker:{hp:13,r:1,mass:.3,top:54,turn:2.7,pay:4},bomber:{hp:46,r:1.8,mass:.9,top:46,turn:1.8,pay:15},flamer:{hp:125,r:2.1,mass:1.5,top:43,turn:1.6,pay:30},plated:{hp:115,r:2.3,mass:2,top:42,turn:1.4,pay:40},rig:{hp:520,r:4,mass:40,top:19,turn:1,pay:450}};
+const poolCars={buggy:[],gunner:[],brute:[],biker:[],bomber:[],flamer:[],plated:[],rig:[]};
+// [type, first day it shows up, how common, most in one pack]
+const ROSTER=[['buggy',1,3,99],['biker',2,2.2,3],['gunner',2,2,3],['bomber',3,1.5,2],['flamer',4,1.4,2],['brute',4,1,2],['plated',5,1.2,2]];
+const INTRO={biker:'Bikes! They break if you look at them, but watch for what they throw back.',gunner:'That one has a gunner on the back. Weave, he cannot lead you.',bomber:'The one covered in red barrels wants to hug you. Shoot it early, ideally next to its friends.',flamer:'Flame truck. Never sit right behind it.',brute:'Big one. Rockets, or hit it with everything the car has.',plated:'Steel plate on the back. Bullets bounce off. Use a rocket, or ram it.'};
+function kind(have={}){const l=ROSTER.filter(q=>save.day>=q[1]&&(have[q[0]]||0)<q[3]);let r=Math.random()*l.reduce((a,q)=>a+q[2]*(q[1]===save.day&&q[1]>1&&!have[q[0]]?4:1),0);for(const q of l)if((r-=q[2]*(q[1]===save.day&&q[1]>1&&!have[q[0]]?4:1))<=0)return q[0];return'buggy'}
+function muster(n){const have={},out=[];while(n>0){const k=kind(have);have[k]=(have[k]||0)+1;if(k==='biker'){out.push(k,k,k);n-=1.5}else{out.push(k);n--}}return out}
 function spawn(type,x,z,guard=false){
   let m=poolCars[type].find(q=>!q.visible);if(!m){m=carMesh(type);poolCars[type].push(m)}m.visible=true;
   const K=KIND[type],hp=K.hp*1.55*(1+save.day*.13),e={type,K,m,x,z,y:terrain(x,z),h:Math.atan2(p.x-x,p.z-z),vx:0,vz:0,hp,max:hp,alive:true,guard,side:Math.random()<.5?-1:1,shoot:2+Math.random()*2,cd:0,stuck:0,pitch:0,roll:0,w:0,vy:0,tum:0,flipA:0,loose:0,hop:0,back:0,ph:Math.random()*6.3,atk:0,lost:0};
@@ -61,14 +66,16 @@ function spawn(type,x,z,guard=false){
 function spawnRig(){const e=spawn('rig',0,0);e.hp=e.max=KIND.rig.hp+save.day*55;e.axis=1;e.k=1;e.s=420;e.dir=-1;e.last=0;e.x=roadV(1,420);e.z=420}
 // Raiders pull in from the side, just outside the windscreen, already at speed. The fight happens in front of you.
 function sideSpot(d){for(let i=0;i<14;i++){const a=run.fh+(i%2?-1:1)*(i<8?.95+Math.random()*.25:1.2+Math.random()*1.4),x=p.x+p.vx*.6+Math.sin(a)*d,z=p.z+p.vz*.6+Math.cos(a)*d;if(Math.max(Math.abs(x),Math.abs(z))<1330&&free(x,z,4)&&Math.hypot(x+6,z+45)>120)return[x,z]}}
-function spawnPack(){const q=sideSpot(52+Math.random()*18);if(!q)return;const e=spawn(kind(),q[0],q[1]),v=Math.max(20,p.speed*1.1);e.h=run.fh;e.vx=Math.sin(run.fh)*v;e.vz=Math.cos(run.fh)*v;Sound.play.honk(.7);return e}
+function spawnPack(type){const q=sideSpot(52+Math.random()*18);if(!q)return;const e=spawn(type,q[0],q[1]),v=Math.max(20,p.speed*1.1);e.h=run.fh;e.vx=Math.sin(run.fh)*v;e.vz=Math.cos(run.fh)*v;Sound.play.honk(type==='biker'?.35:.6);save.seen=save.seen||{};if(INTRO[type]&&!save.seen[type]){save.seen[type]=1;store();say(INTRO[type])}return e}
 function hurtFoe(e,n,byRam){
   if(!e.alive)return;if(e.guard)for(const o of G.foes)if(o.guard&&Math.hypot(o.x-e.x,o.z-e.z)<60)o.guard=false;e.hp-=n;e.guard=false;if(e.hp>0)return;
   e.alive=false;e.m.visible=false;run.kills++;save.kills++;const big=e.type==='rig',k=big?2.6:e.type==='brute'?1.5:1;
   explode(e.x,e.y+1,e.z,k);debris(e.x,e.y,e.z,big?22:9,e.vx,e.vz,k);const d=Math.hypot(e.x-p.x,e.z-p.z);Sound.play.boom(clamp(1.1-d/160,.2,1));p.shake=Math.max(p.shake,clamp(.7-d/60,0,.6)*k);
-  run.rk=Math.min(1,run.rk+.5);if(d<80&&(byRam||big||G.foes.filter(o=>o.alive&&!o.guard).length===0))run.slo=big?.7:.3;
+  run.rk=Math.min(1,run.rk+(e.type==='biker'?.1:.3));if(d<80&&(byRam||big||G.foes.filter(o=>o.alive&&!o.guard).length===0))run.slo=big?.7:.3;
+  if(e.type==='bomber'||e.type==='flamer'){// its cargo goes up and takes its neighbours along
+    const R=e.type==='bomber'?14:9;explode(e.x,e.y+1.5,e.z,1.7);shockwave(e.x,e.z,17);if(d<R*.65)hurt((e.type==='bomber'?13:7)+save.day*.6,'Caught in a blast');for(const o of[...G.foes])if(o.alive&&o!==e){const q=Math.hypot(o.x-e.x,o.z-e.z);if(q<R)hurtFoe(o,(95+save.day*12)*(1-q/(R*1.5)),false)}}
   award(e.K.pay,byRam?'Rammed':big?'War rig down':'Raider down');
-  for(let i=0;i<(big?9:1);i++)drop(e.x+rr2(3*k),e.z+rr2(3*k),false);if(Math.random()<.1||big||e.type==='brute')drop(e.x,e.z,true);
+  for(let i=0;i<(big?9:e.type==='biker'&&Math.random()<.7?0:1);i++)drop(e.x+rr2(3*k),e.z+rr2(3*k),false);if(Math.random()<.1||big||e.type==='brute')drop(e.x,e.z,true);
   if(big){const c=G.caches.find(c=>c.boss);c.boss=false;c.x=e.x;c.z=e.z;const m=cacheMeshes[G.caches.indexOf(c)];m.position.set(c.x,terrain(c.x,c.z),c.z);m.beam.position.copy(m.position);m.visible=m.beam.visible=true;c.m=m;say('The rig is scrap! Its cache is yours, go get it.')}
   else if(run.kills%4===1)say(pick(['One less set of headlights.','Nice shooting.','Haven heard that one from here.']));
 }
@@ -136,11 +143,14 @@ function stepFoe(e,dt){
     const Fx=Math.sin(run.fh),Fz=Math.cos(run.fh),al=-dx*Fx-dz*Fz,lat=dx*Fz-dz*Fx,cruise=Math.max(p.speed,7),n=run.lead||1,i=e.slot||0;
     let ta,tl,want;e.ph+=dt;
     if(e.guard){if(dist<135){for(const o of G.foes)if(o.guard&&Math.hypot(o.x-e.x,o.z-e.z)<60)o.guard=false;if(!run.met){run.met=true;toast('Raiders!','#ff7a4a',26)}}ta=al;tl=lat;want=0}
-    else if(e.atk>0){e.atk-=dt;ta=al>4?al-12:al+14;tl=al>7?0:-Math.sign(lat||1)*2;want=al>5?p.speed-(e.type==='brute'?11:14):p.speed+2;want=Math.max(want,al>5?3:9);if(al<-7)e.atk=0;
+    else if(e.atk>0&&e.type==='bomber'){// runs straight at you, ticking faster as it closes
+      e.atk-=dt;ta=al-14;tl=0;want=al>0?p.speed-17:p.speed+20;want=Math.max(want,3);e.tick=(e.tick||0)-dt;if(e.tick<0){e.tick=clamp(dist/70,.07,.5);Sound.play.beep(clamp(1.2-dist/60,.2,1));puff(e.x,e.y+2.9,e.z,{life:.12,s:1.6,s1:1,a:1,add:1,c:'#ff3a20',k:3})}
+      if(dist<4.6){hurtFoe(e,1e4,false);return}}
+    else if(e.atk>0){e.atk-=dt;ta=al>4?al-12:al+14;tl=al>7?0:-Math.sign(lat||1)*2;want=al>5?p.speed-(K.mass>1.8?11:14):p.speed+2;want=Math.max(want,al>5?3:9);if(al<-7)e.atk=0;
       if(Math.random()<dt*30)sparks(e.x-Math.sin(e.h)*2,e.y+.3,e.z-Math.cos(e.h)*2,1,.4)}
-    else{const da=(e.type==='brute'?21:e.type==='gunner'?30:25)+(i%2)*9;
+    else{const row=i/4|0,cols=Math.min(4,n-row*4),da=(e.type==='flamer'?15:K.mass>1.8?20:24)+row*11+(i%2)*5;
       if(al<9){tl=Math.sign(lat||e.side)*(7.5+K.r);ta=al+24;want=cruise+(al<-20?30:21)}
-      else{tl=(i-(n-1)/2)*7.5+Math.sin(e.ph*.95)*5;ta=al+17;want=cruise+clamp((da-al)*.8,-14,15)+Math.min(8,Math.abs(tl-lat)*.25)}}
+      else{tl=(i%4-(cols-1)/2)*7.5+(row%2)*3.5+Math.sin(e.ph*(e.type==='biker'?1.7:.95))*(e.type==='biker'?8:5);ta=al+17;want=cruise+clamp((da-al)*.8,-14,15)+Math.min(8,Math.abs(tl-lat)*.25)}}
     const tx=e.guard?p.x:p.x+Fx*ta-Fz*tl,tz=e.guard?p.z:p.z+Fz*ta+Fx*tl;want=clamp(want,0,82);
     // lost you: quietly rejoin from the side
     if(!e.guard){e.lost=(al<-9||dist>95)&&!(al>0&&Math.abs(lat)<al)?e.lost+dt:0;if(e.lost>1.9||dist>220){const q=sideSpot(48);if(q){[e.x,e.z]=q;e.y=terrain(e.x,e.z);e.h=run.fh;const v=Math.max(18,p.speed*1.12);e.vx=Fx*v;e.vz=Fz*v;e.w=0;e.stuck=0;e.flipA=e.tum=0}e.lost=0}}
@@ -163,6 +173,10 @@ function stepFoe(e,dt){
   e.m.position.set(e.x,e.type==='rig'?(yf+yb)/2:e.y,e.z);if(e.tum>0){e.tum-=dt;e.flipA+=e.rr*dt}else if(e.flipA){e.flipA=Math.atan2(Math.sin(e.flipA),Math.cos(e.flipA));e.flipA*=Math.exp(-7*dt);if(Math.abs(e.flipA)<.02)e.flipA=0}
   e.m.position.y+=Math.abs(Math.sin(e.flipA/2))*1.5;e.m.rotation.set(e.pitch,e.h,e.roll+e.flipA);
   if(e.hp<e.max*.45&&Math.random()<dt*12)puff(e.x,e.y+1.6,e.z,{life:1.2,s:.8,s1:3,a:.5,c:'#1d1512',vy:3});
+  // flame truck: a jet out of the back, on and off
+  if(e.type==='flamer'&&!e.guard&&!p.dead){const F=Math.sin(e.h),Z=Math.cos(e.h),rx=p.x-e.x,rz=p.z-e.z,bk=-(rx*F+rz*Z),sd=Math.abs(rx*Z-rz*F);e.jet=(e.jet??1.5)-dt;const on=e.jet<0;if(e.jet<-1.7)e.jet=1.9+Math.random();
+    if(on&&bk>-4&&bk<48&&sd<16){if(!e.lit)Sound.play.flame();e.lit=true;if(Math.random()<dt*62)puff(e.x-F*3.2,e.y+1.3,e.z-Z*3.2,{life:.55,vx:e.vx-F*24+rr2(3),vz:e.vz-Z*24+rr2(3),vy:rr2(1),s:.35,s1:1.5,a:.6,add:.55,c:Math.random()<.65?'#ff5a1a':'#ffa63a',k:1.15});
+      if(bk>1&&bk<19&&sd<3.1&&Math.abs(e.y-p.y)<3){hurt((9+save.day*.8)*dt,'Cooked by a flame truck');p.flash=Math.min(p.flash,.35);p.heat=Math.min(1,p.heat+.25*dt)}}else e.lit=false}
   // guns
   if(!e.guard&&(e.type==='gunner'||e.type==='rig')&&!p.dead){e.shoot-=dt;if(e.shoot<0&&dist<(e.type==='rig'?95:62)){
     e.burst=(e.burst||(e.type==='rig'?7:4))-1;e.shoot=e.burst>0?.11:e.type==='rig'?1.5:2.3;if(e.burst<=0)e.burst=0;
@@ -244,12 +258,12 @@ function project(x,y,z){const behind=_a.set(x,y,z).applyMatrix4(camera.matrixWor
 function stepGun(dt){
   p.gun-=dt;G.lock=null;if(p.dead)return;const u=save.up.guns,range=120+u*10,cone=.4+u*.025;let best=null,bs=1e9;
   for(const e of G.foes)if(e.alive){const dx=e.x-p.x,dz=e.z-p.z,d=Math.hypot(dx,dz);if(d>range)continue;let a=Math.atan2(dx,dz)-p.h;a=Math.abs(Math.atan2(Math.sin(a),Math.cos(a)));const c=cone+Math.min(.5,3/d);if(a>c)continue;const s=d*(1+a*3);if(s<bs){bs=s;best=e}}
-  if(!best)return;const e=best,h=e.type==='rig'?3.4:e.type==='brute'?1.8:1.2,s=project(e.x,e.y+h,e.z),d=Math.hypot(e.x-p.x,e.z-p.z);G.lock={e,w:[e.x,e.y+h,e.z],x:s.x,y:s.y,r:Math.min(90,e.K.r*Cockpit.L.f/d),f:e.hp/e.max};
+  if(!best)return;const e=best,h=e.type==='rig'?3.4:e.K.mass>1.8?1.8:1.2,s=project(e.x,e.y+h,e.z),d=Math.hypot(e.x-p.x,e.z-p.z);G.lock={e,w:[e.x,e.y+h,e.z],x:s.x,y:s.y,r:Math.min(90,e.K.r*Cockpit.L.f/d),f:e.hp/e.max};
   // swing both guns onto the target, then fire them in turn
   _b.set(e.x,e.y+h,e.z).sub(hood.position).applyQuaternion(_q.copy(hood.quaternion).invert());aimY=Math.atan2(_b.x,_b.z);aimX=-Math.atan2(_b.y,Math.hypot(_b.x,_b.z));
   if(p.gun<=0){p.gun=.125-u*.007;p.recoil=1;const w=wingGuns[side^=1];w.kick=1;w.fl.rotation.z=Math.random()*6;
     const A=new T.Vector3(0,.01,GUN_LEN+.45).applyEuler(w.g.rotation).add(w.g.position).multiply(hood.scale).applyQuaternion(hood.quaternion).add(hood.position),Bb=new T.Vector3(e.x+rr2(.7),e.y+h+rr2(.5),e.z+rr2(.7));A.x+=p.vx*dt;A.z+=p.vz*dt;
-    tracer(A,Bb,0xffd27a,p.vx,p.vz);sparks(Bb.x,Bb.y,Bb.z,4,.8);if(Math.random()<.16)debris(Bb.x,Bb.y-1,Bb.z,1,e.vx,e.vz,.5);Sound.play.thunk();puff(A.x,A.y+.05,A.z,{life:.35,vx:p.vx*.9,vz:p.vz*.9,vy:1,s:.12,s1:.5,a:.22,c:'#8a7a6c'});Sound.play.gun();hurtFoe(e,4.6+u*2)}
+    tracer(A,Bb,0xffd27a,p.vx,p.vz);sparks(Bb.x,Bb.y,Bb.z,4,.8);if(Math.random()<.16)debris(Bb.x,Bb.y-1,Bb.z,1,e.vx,e.vz,.5);Sound.play.thunk();puff(A.x,A.y+.05,A.z,{life:.35,vx:p.vx*.9,vz:p.vz*.9,vy:1,s:.12,s1:.5,a:.22,c:'#8a7a6c'});Sound.play.gun();const pl=e.type==='plated'&&((e.x-p.x)*Math.sin(e.h)+(e.z-p.z)*Math.cos(e.h))/(d||1)>.55;if(pl&&Math.random()<.5){Sound.play.ping();sparks(Bb.x,Bb.y+.3,Bb.z,5,1.2)}hurtFoe(e,(4.6+u*2)*(pl?.2:1))}
 }
 let im0=0,side=0,aimY=0,aimX=0;
 // ---- rockets: tap the glass. One in the tube, reloads by itself, faster when you kill ----
@@ -268,16 +282,17 @@ function stepArms(dt){
     r.m.position.set(r.x,r.y,r.z);r.m.lookAt(r.x+r.dx,r.y+r.dy,r.z+r.dz);puff(r.x-r.dx*.6,r.y,r.z-r.dz*.6,{life:.7,s:.15,s1:.8,a:r.t<.12?0:.3,c:'#9a8d80'});puff(r.x-r.dx*.5,r.y,r.z-r.dz*.5,{life:.1,s:.7,s1:.3,a:1,add:1,c:'#ffb04a',k:3});
     if(hit||r.t>2.4){r.on=r.m.visible=false;explode(r.x,r.y,r.z,1.3);const d=Math.hypot(r.x-p.x,r.z-p.z);Sound.play.boom(clamp(1.1-d/150,.3,1));p.shake=Math.max(p.shake,clamp(.6-d/70,0,.5));for(const o of[...G.foes])if(o.alive){const q=Math.hypot(o.x-r.x,o.z-r.z);if(q<9+o.K.r)hurtFoe(o,(85+u*16)*(1-Math.max(0,q-o.K.r)/12),true)}shockwave(r.x,r.z,15)}}
   for(const m of mines)if(m.visible){m.age+=dt;m.lit.visible=m.age*(m.age<.7?14:4)%1<.55;const d=Math.hypot(m.position.x-p.x,m.position.z-p.z);if(m.age>16||d>150&&m.age>4){m.visible=false;continue}
-    if(m.age>.5&&d<2.5&&p.y<m.position.y+1.6&&!p.dead){m.visible=false;explode(m.position.x,m.position.y+.5,m.position.z,.9);Sound.play.boom(.8);hurt(8+save.day*.3,'Drove over a mine');p.shake=.6;shockwave(m.position.x+rr2(2),m.position.z+rr2(2),12)}}
+    if(m.fuse&&m.age>m.fuse&&!(d<2.5&&p.y<m.position.y+1.6)){m.visible=false;explode(m.position.x,m.position.y+.5,m.position.z,.7);Sound.play.boom(clamp(.8-d/70,.1,.7));if(d<6.5&&!p.dead){hurt(5+save.day*.3,'Dynamite');p.shake=.4}continue}
+    if(m.age>(m.fuse?.2:.5)&&d<2.5&&p.y<m.position.y+1.6&&!p.dead){m.visible=false;explode(m.position.x,m.position.y+.5,m.position.z,.9);Sound.play.boom(.8);hurt(8+save.day*.3,'Drove over a mine');p.shake=.6;shockwave(m.position.x+rr2(2),m.position.z+rr2(2),12)}}
 }
 function packBrain(dt){
   {const v=p.speed>6?Math.atan2(p.vx,p.vz):p.h,a=Math.atan2(Math.sin(v-run.fh),Math.cos(v-run.fh));run.fh+=a*Math.min(1,2.4*dt)}
-  const act=G.foes.filter(e=>e.alive&&!e.guard&&e.type!=='rig');run.lead=act.length;act.forEach((e,i)=>e.slot=i);
+  const act=G.foes.filter(e=>e.alive&&!e.guard&&e.type!=='rig');const rank={flamer:0,plated:1,brute:2,bomber:3,buggy:4,biker:5,gunner:6};act.sort((a,b)=>rank[a.type]-rank[b.type]);run.lead=act.length;act.forEach((e,i)=>e.slot=i);
   // one attack at a time, always announced
-  run.atk-=dt;if(run.atk<0&&act.length&&!p.dead){const c=act.filter(e=>e.atk<=0&&e.type!=='gunner'&&Math.hypot(e.x-p.x,e.z-p.z)<60&&(e.x-p.x)*Math.sin(run.fh)+(e.z-p.z)*Math.cos(run.fh)>12);run.atk=1;
-    if(c.length){const e=pick(c);run.atk=Math.max(1.7,3.9-save.day*.2)+Math.random()*1.2;
-      if(save.day>1&&e.type==='buggy'&&Math.random()<.45){const m=mines.find(q=>!q.visible);if(m){m.visible=true;m.age=0;const x=e.x-Math.sin(e.h)*3,z=e.z-Math.cos(e.h)*3;m.position.set(x,terrain(x,z),z);sparks(x,m.position.y+.5,z,8,.6);Sound.play.thunk()}}
-      else{e.atk=2.6;Sound.play.honk(1)}}}
+  run.atk-=dt;if(run.atk<0&&act.length&&!p.dead){const c=act.filter(e=>e.atk<=0&&e.type!=='gunner'&&e.type!=='flamer'&&Math.hypot(e.x-p.x,e.z-p.z)<60&&(e.x-p.x)*Math.sin(run.fh)+(e.z-p.z)*Math.cos(run.fh)>12);run.atk=1;
+    if(c.length){const e=pick(c);run.atk=(Math.max(1.7,3.9-save.day*.2)+Math.random()*1.2)/(1+Math.max(0,act.length-3)*.1);
+      if(e.type==='biker'||save.day>1&&e.type==='buggy'&&Math.random()<.45){const m=mines.find(q=>!q.visible);if(m){m.visible=true;m.age=0;m.fuse=e.type==='biker'?1.5:0;m.scale.setScalar(m.fuse?.6:1);const x=e.x-Math.sin(e.h)*3,z=e.z-Math.cos(e.h)*3;m.position.set(x,terrain(x,z),z);sparks(x,m.position.y+.5,z,8,.6);Sound.play.thunk()}}
+      else{e.atk=e.type==='bomber'?5:2.6;Sound.play.honk(1)}}}
 }
 
 function poseGuns(dt){for(const w of wingGuns){w.kick*=Math.exp(-17*dt);w.body.position.z=-w.kick*.13;w.fl.visible=w.kick>.5;const k=Math.min(1,14*dt);w.g.rotation.y+=(clamp(aimY,-.52,.52)-w.g.rotation.y)*k;w.g.rotation.x+=(clamp(aimX,-.16,.1)-w.g.rotation.x)*k}if(!G.lock){aimY*=Math.exp(-5*dt);aimX*=Math.exp(-5*dt)}}
@@ -293,10 +308,10 @@ function stepRules(dt){
   for(const m of pickups)if(m.on){m.age+=dt;m.rotation.y+=dt*3;const dx=p.x-m.position.x,dz=p.z-m.position.z,d=Math.hypot(dx,dz);if(d<11&&!p.dead){const s=dt*(16+p.speed)/d;m.position.x+=dx*s;m.position.z+=dz*s}if(d<3){m.on=m.visible=false;if(m.fix){p.hull=Math.min(p.maxHull,p.hull+p.maxHull*.25);Sound.play.repair();toast('Hull repaired','#9be886',18)}else{G.scrap+=8;run.style+=8;Sound.play.scrap()}}else if(m.age>40)m.on=m.visible=false}
   // raiders keep coming
   const alive=G.foes.filter(e=>e.alive&&!e.guard&&e.type!=='rig').length;
-  if(run.wave>0){run.stag-=dt;if(run.stag<0&&!p.dead){run.stag=.7;if(spawnPack()){run.wave--;if(!run.met){run.met=true;toast('Raiders!','#ff7a4a',28,2.2);say('They will run in front of you. Good. Your guns swing by themselves, so just keep them in the glass.')}}}}
+  if(run.wave>0){run.stag-=dt;if(run.stag<0&&!p.dead){run.stag=run.pack[run.wave-1]==='biker'?.2:.5;if(spawnPack(run.pack[run.wave-1])){run.wave--;if(!run.met){run.met=true;toast('Raiders!','#ff7a4a',28,2.2);say('They will run in front of you. Good. Your guns swing by themselves, so just keep them in the glass.')}}}}
   else if(alive){run.fight=true;run.fightT=(run.fightT||0)+dt}
-  else if(run.fight){run.fight=false;run.packs=(run.packs||0)+1;if(!p.dead){award(25+save.day*8,'Pack wiped out');if(p.hull<p.maxHull*.65)drop(p.x+Math.sin(p.h)*26,p.z+Math.cos(p.h)*26,true)}run.spawn=Math.max(run.spawn,Math.max(9,19-save.day*.7-(G.homeward?6:0)))}
-  else{run.spawn-=dt;if(run.spawn<0&&!p.dead&&(save.day>1||G.got>0)){run.wave=Math.min(6,save.day===1?1+G.got:1+Math.ceil(save.day/2)+(G.homeward?1:0));run.stag=0;run.spawn=12}}
+  else if(run.fight){run.fight=false;run.packs=(run.packs||0)+1;if(!p.dead){award(15+(run.size||2)*6,'Pack wiped out');if(p.hull<p.maxHull*.65)drop(p.x+Math.sin(p.h)*26,p.z+Math.cos(p.h)*26,true)}run.spawn=Math.max(run.spawn,Math.max(9,19-save.day*.7-(G.homeward?6:0)))}
+  else{run.spawn-=dt;if(run.spawn<0&&!p.dead&&(save.day>1||G.got>0)){run.pack=muster(save.day===1?2+G.got:Math.min(11,2+save.day*.85+(G.homeward?2:0)));run.wave=run.pack.length;run.size=run.wave;if(run.met)toast(run.wave>8?'War party!':'Raiders!','#ff7a4a',28,1.8);run.stag=0;run.spawn=12}}
   G.foes=G.foes.filter(e=>e.alive);
   for(const q of PLACES)if(!run.seen[q.name]&&Math.hypot(q.x-p.x,q.z-p.z)<q.r+20){run.seen[q.name]=1;toast(q.name,'#ffe2b8',28,2.4)}
   const dh=Math.hypot(HAVEN.x-p.x,HAVEN.z-p.z);if(G.homeward&&dh<HAVEN.r&&!p.dead)finish(true);
