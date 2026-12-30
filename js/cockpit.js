@@ -24,15 +24,15 @@ const Cockpit=(()=>{
   const M=36;let wasLand=null,L={},jx=0,jy=0,SPR={};
   // where each instrument sits: [x, y, scale]
   const PLACE={
-    land:{wheel:[0,-36,.95],speed:[-92,-78,1],heat:[-12,-112,1],hull:[-12,-50,1],radio:[28,-144,1],scrap:[28,-66,1],clock:[106,-66,1],lamps:[28,-26,1],scope:[226,-101,1],pause:[226,-31,1],lever:[0,-18,1.06]},
-    port:{wheel:[-90,-32,1],speed:[-138,-196,1],heat:[-62,-225,1],hull:[-62,-168,1],radio:[-26,-252,.94],scrap:[-26,-180,.92],clock:[46,-180,.92],lamps:[-26,-142,.92],scope:[156,-201,.92],pause:[46,-70,1],lever:[115,0,1]}};
+    land:{wheel:[0,-36,.95],speed:[0,-101,1],heat:[-102,-112,1],hull:[-102,-50,1],radio:[-62,-144,1],scrap:[-62,-66,1],clock:[16,-66,1],lamps:[-62,-26,1],scope:[136,-101,1],pause:[136,-31,1],rev:[0,-24,1]},
+    port:{wheel:[-90,-32,1],speed:[131,-86,.86],heat:[-146,-200,1.28],hull:[-68,-200,1.28],radio:[-26,-252,.94],scrap:[-26,-180,.92],clock:[46,-180,.92],lamps:[-26,-142,.92],scope:[156,-201,.92],pause:[42,-70,1],rev:[130,-17,.8]}};
   function measure(W,H){
     const land=W>H*1.25,q=getComputedStyle(probe),pad=land?Math.max(parseFloat(q.paddingLeft)||0,parseFloat(q.paddingRight)||0):0;
     const st=parseFloat(q.paddingTop)||0,Y=H-Math.min(parseFloat(q.paddingBottom)||0,H*.06);// Y: where the dash rests, above the home bar
     const u=land?Math.min((W-pad*2)/720,Y/390):Math.min(W/390,Y/750),top=land?-170:-278,flip=land!==wasLand;wasLand=land;
-    const dashY=Y+top*u,safe=(W/2-pad)/u,A={...PLACE[land?'land':'port']};if(land){A.wheel=[-safe+118,-36,.95];A.lever=[safe-46,-18,1.06]}
+    const dashY=Y+top*u,safe=(W/2-pad)/u,A={...PLACE[land?'land':'port']};if(land){A.wheel=[-safe+118,-36,.95];const e=clamp(safe-354,0,26)*.5;A.speed=[safe-82,-101,1];A.rev=[safe-82,-24,1];A.heat=[-102-e,-112,1];A.hull=[-102-e,-50,1];A.scope=[136+e,-101,1];A.pause=[136+e,-31,1]}
     const cw=(land?232:206)*u,ch=40*u,cy=land?H*.02+3*u:Math.max(H*.02+3*u,st+3*u);
-    return L={W,H,Y,st,land,pad,u,top,flip,A,safe,dashY,hor:land?(Y+(top-15)*u)*.54:Math.max(H*.36,st+(dashY-st)*.5),f:land?Math.max(H*.95,W*.5):Math.min(W,H)*.92,glH:Math.min(H,Math.ceil(dashY+26*u)),comp:{x:W/2,y:cy,w:cw,h:ch},pause:{x:W/2+A.pause[0]*u,y:Y+A.pause[1]*u,r:Math.max(24,21*u)}};
+    return L={W,H,Y,st,land,pad,u,top,flip,A,safe,dashY,hor:land?(Y+(top-15)*u)*.54:Math.max(H*.36,st+(dashY-st)*.5),f:land?Math.max(H*.95,W*.5):Math.min(W,H)*.92,glH:Math.min(H,Math.ceil(dashY+26*u)),comp:{x:W/2,y:cy,w:cw,h:ch},pause:{x:W/2+A.pause[0]*u,y:Y+A.pause[1]*u,r:Math.max(24,21*u)},rev:{x:W/2+(A.rev[0]-84*A.rev[2])*u,y:Y+(A.rev[1]-27*A.rev[2])*u}};// reverse: from here to the corner of the screen
   }
   const put=(k,fn)=>{const[x,y,s]=L.A[k];g.save();g.translate(x,y);g.scale(s,s);fn();g.restore()};
   const bake=(w,h,s,fn)=>{const q=document.createElement('canvas'),o=g;q.width=Math.ceil(w*s);q.height=Math.ceil(h*s);g=q.getContext('2d');g.scale(s,s);g.translate(w/2,h/2);fn();g=o;return{c:q,w,h}};
@@ -67,19 +67,17 @@ const Cockpit=(()=>{
     pen(-half,face+4.5,half,face+4.5,2.6,K.cream);pen(-half,face+7.5,half,face+7.5,1.2);
     // ends of the dash: speaker grilles
     if(land)for(const s of[-1,1]){const x=s*(L.safe+24);shape(ring(x,-84,34),K.dark,2.2);shape(ring(x,-84,29),'#4a3a33',1.2);for(let a=-24;a<=24;a+=6)for(let b=-24;b<=24;b+=6)if(a*a+b*b<640)disc(x+a,-84+b,1.5,'#1a1110');screw(x-26,-112);screw(x+26,-58)}
-    put('speed',()=>dial(48,['0','40','80','120','160','200'],'mph',16));put('heat',()=>dial(25,['c','','h'],'heat',14));put('hull',()=>dial(25,['e','','f'],'hull',5,true));
+    put('speed',()=>dial(48,['0','20','40','60','80','100','120'],'mph',20));put('heat',()=>dial(25,['c','','h'],'heat',14));put('hull',()=>dial(25,['e','','f'],'hull',5,true));
     radioBody();scopeBody();
     put('scrap',()=>plaque(70,'scrap'));put('clock',()=>plaque(70,'time'));
     put('lamps',()=>{shape(box(0,-9,148,30,7),K.tealD,1.8);words('cores',7,8.5,12.5,K.cream,'left')});
     // pause: a cream push button, the only control with a symbol on it
     put('pause',()=>{shape(ring(0,0,21),K.dark,2.2);shape(ring(0,0,17),K.red,1.8);blot(-4,-6,9,'rgba(255,200,170,.3)');shape(box(-6.5,-7,4.6,14,1.5),K.cream,1.1);shape(box(2,-7,4.6,14,1.5),K.cream,1.1)});
-    put('lever',()=>{shape(box(-34,-112,68,134,12),K.dark,2.4);shape(box(-29,-107,58,124,9),'#5a4a40',1.3);hatch(-26,-100,50,110,34,'rgba(30,18,14,.32)');shape(box(-4,-98,13,108,6),'#17100e',1.5);
-      shape(box(-26,-99,17,24,3),K.red,1.1);pen(12,-96,12,-76,3.4,K.red);pen(12,-72,12,-8,2.4,K.green);for(let i=0;i<9;i++)pen(14,-96+i*12.8,i%4?18:23,-96+i*12.8,1.2,K.creamD);
-      g.save();g.translate(-17.5,-87);g.rotate(-1.571);words('boost',0,4,10.5,K.cream);g.restore();words('go',-17,-46,13,K.cream);words('stop',-17,-4,12,K.cream);words('hold: back',-1,17.5,9.5,K.creamD);for(const[x,y]of[[-28,-106],[28,-106],[-28,16],[28,16]])screw(x,y,2.3)});
+    revBody(0);
     if(land)landExtras(half,face);else portExtras(face);
     g.restore();
     // ---- moving parts, baked as stamps ----
-    SPR.wheel=bake(256,256,S*L.A.wheel[2],wheelArt);SPR.fist=bake(60,64,S,fistArt);SPR.knob=[0,1].map(h=>bake(54,40,S,()=>{shape(box(-22,-13,44,26,12),h?K.red:K.hide,2.2);pen(-14,-6,13,-6,2.2,'rgba(255,236,206,.45)');hatch(-10,0,26,6,6)}));
+    SPR.wheel=bake(256,256,S*L.A.wheel[2],wheelArt);
     SPR.skull=bake(24,34,S,()=>{shape([[-7,-8],[-3,-13],[4,-13],[8,-7],[7,1],[4,4],[4,9],[-3,9],[-4,4],[-7,1]],K.cream,1.4,INK,.4);disc(-3,-3,2.1,INK);disc(3.4,-3,2.1,INK);pen(0,1,.5,2.5,1.1);for(const x of[-1.6,.6,2.6])pen(x,5.5,x,8.6,.8)});
     SPR.cactus=bake(44,60,S,()=>{shape([[-10,10],[10,10],[8,27],[-8,27]],K.red,1.8);pen(-9,15,9,15,1.6,K.cream);shape([[-6,10],[-7,-14],[-3,-24],[3,-24],[7,-14],[6,10]],'#6f9a55',1.8);shape([[6,-3],[13,-4],[13,-14],[17,-14],[17,1],[6,4]],'#6f9a55',1.5);for(let i=0;i<9;i++)pen(j(4),-18+i*3,j(5),-16+i*3,.8,'#2f4a2a');shape(ring(1,-25,3.4,7),'#ef8f8a',1.2)});
     SPR.note=bake(132,58,S,()=>{shape([[-62,-24],[60,-26],[63,23],[-60,25]],'#f3e3a6',1.6,INK,.5);hatch(-56,10,112,10,8,'rgba(150,110,50,.25)');shape([[-14,-31],[14,-29],[13,-20],[-15,-22]],'rgba(236,222,190,.75)',.8)});
@@ -87,11 +85,14 @@ const Cockpit=(()=>{
   }
   function dial(r,nums,label,red,low){
     shape(ring(0,0,r+5),K.brass,2.2);shape(ring(0,0,r+1),K.dark,1.3);const q=g.createRadialGradient(-r*.2,-r*.3,0,0,0,r);q.addColorStop(0,'#fbeecb');q.addColorStop(1,K.creamD);shape(ring(0,0,r-1),q,1.1);
-    blot(r*.35,r*.3,r*.3,'rgba(150,96,48,.13)');const n=r>40?20:10;
+    blot(r*.35,r*.3,r*.3,'rgba(150,96,48,.13)');const n=r>40?24:10;
     g.strokeStyle='rgba(194,69,45,.75)';g.lineWidth=r*.09;g.beginPath();const A=i=>2.356+i/20*4.712;low?g.arc(0,0,r*.86,A(0),A(red)):g.arc(0,0,r*.86,A(red),A(20));g.stroke();
-    for(let i=0;i<=n;i++){const a=2.356+i*4.712/n,co=Math.cos(a),si=Math.sin(a),b=n===20?i%4===0:i%5===0;pen(co*r*(b?.72:.81),si*r*(b?.72:.81),co*r*.92,si*r*.92,b?1.8:1)}
+    for(let i=0;i<=n;i++){const a=2.356+i*4.712/n,co=Math.cos(a),si=Math.sin(a),b=n===24?i%4===0:i%5===0;pen(co*r*(b?.72:.81),si*r*(b?.72:.81),co*r*.92,si*r*.92,b?1.8:1)}
     nums.forEach((t,i)=>{const a=2.356+i*4.712/(nums.length-1);words(t,Math.cos(a)*r*.55,Math.sin(a)*r*.55+r*.09,r>40?12.5:10.5,INK)});words(label,0,r>40?-r*.2:-r*.22,r>40?12:11,'#7a4a30');
   }
+  function revBody(on){put('rev',()=>{// one wide pedal of a button, made for a thumb
+    shape(box(-76,-22,152,45,10),K.dark,2.4);const o=on?2:0;shape(box(-71,-18+o,142,36,8),on?'#e2583a':K.red,1.8);if(!on)pen(-60,-13,58,-13,2,'rgba(255,214,190,.4)');for(const x of[-56,56])for(let i=0;i<2;i++){const y=-3+i*8+o;pen(x-7,y,x,y+6,3,K.cream);pen(x,y+6,x+7,y,3,K.cream)}
+    words('reverse',0,6.5+o,20,K.cream)})}
   function plaque(w,label){shape(box(0,-9,w,30,6),K.dark,1.8);shape(box(4,-5,w-8,15,3),K.cream,1.1);hatch(6,-3,w-12,8,5,'rgba(150,110,60,.2)');words(label,w/2,18.5,10,K.creamD)}
   function radioBody(){put('radio',()=>{shape(box(0,0,148,64,8),K.hide,2.3);hatch(4,44,140,14,18);shape(box(6,6,136,43,5),K.dark,1.7);g.fillStyle=shade(8,47,'#1b2a24','#101a17');trace(box(9,9,130,37,3),.3);g.fill();
     for(const x of[12,30]){shape(ring(x,56.5,4.6,12),K.cream,1.3);pen(x,56.5,x+2.6,53.6,1.4)}for(let i=0;i<11;i++)pen(43+i*5,53.5,43+i*5,60,1.6,'#3a2018');words('radio',122,60.5,11,K.cream)})}
@@ -100,19 +101,18 @@ const Cockpit=(()=>{
   function landExtras(half,face){
     // a family snap and a parts list tucked behind the wheel, vents, stickers, a switch row
     const x0=-L.safe;g.save();g.translate(x0+24,-120);g.rotate(-.12);shape(box(-18,-19,36,42,2),'#efe5cd',1.5);shape(box(-14,-15,28,25,1),'#d98c54',1);disc(5,-7,4,'#f8d98c');poly('#7b4634',[-14,10,-14,2,-5,-4,3,2,14,-1,14,10]);disc(-4,3,2.4,INK);pen(-4,5,-4,10,2.4);words('home',0,20.5,8.5,INK);g.restore();
-    for(const[x,y]of[[-154,-128],[-154,-30]]){shape(ring(x,y,4.4,10),K.dark,1.3)}
-    shape(box(-150,-20,112,15,5),K.tealD,1.5);for(let i=0;i<4;i++){const x=-138+i*30;shape(box(x-3,-17,9,9,2),i===1?K.red:K.cream,1.1);pen(x+1.5,-13,x+1.5,-18+(i%2)*9,1.8);}
-    g.save();g.translate(186,-52);g.rotate(.16);shape(ring(0,0,11,12),K.brass,1.4);words('rust',0,-.5,8,INK);words('never',0,6.5,7.5,INK);g.restore();
-    for(let i=0;i<4;i++)pen(272-i*2,-134+i*6,L.A.lever[0]-41,-134+i*6,2.4,'#24403f');
-    shape(ring(267,-49,11.5,16),K.dark,1.8);words('wipers',266,-29,9.5,K.cream);
+    const dx=L.A.scope[0]-226,vx=(L.A.scope[0]+42+L.A.speed[0]-53)/2;
+    g.save();g.translate(186-90,-52);g.rotate(.16);shape(ring(0,0,11,12),K.brass,1.4);words('rust',0,-.5,8,INK);words('never',0,6.5,7.5,INK);g.restore();
+    if(L.A.speed[0]-L.A.scope[0]>112)for(let i=0;i<5;i++)pen(vx-6,-130+i*7,vx+6,-130+i*7,2.6,'#24403f');
+    shape(ring(267+dx,-47,11.5,16),K.dark,1.8);words('wipers',267+dx,-27,9.5,K.cream);
     // masking tape label
-    g.save();g.translate(262,-4);g.rotate(-.04);shape([[-22,-7],[20,-8],[22,5],[-21,6]],'#e9d6a4',1);words('pause',0,3.5,11,INK);g.restore();
-    g.save();g.translate(-12,-6);shape([[-21,-6],[20,-7],[21,5],[-20,6]],'#e9d6a4',1);words('day '+save.day,0,3.8,11,INK);g.restore();
+    g.save();g.translate(L.A.pause[0],-4);g.rotate(-.04);shape([[-22,-7],[20,-8],[22,5],[-21,6]],'#e9d6a4',1);words('pause',0,3.5,11,INK);g.restore();
+    g.save();g.translate(L.A.hull[0],-10);shape([[-21,-6],[20,-7],[21,5],[-20,6]],'#e9d6a4',1);words('day '+save.day,0,3.8,11,INK);g.restore();
   }
   function portExtras(face){
-    g.save();g.translate(46,-37);shape([[-20,-7],[19,-7],[20,5],[-19,6]],'#e9d6a4',1);words('pause',0,3.5,11,INK);g.restore();
-    for(let i=0;i<4;i++)pen(120,-150+i*7,186,-150+i*7,2.6,'#24403f');
-    g.save();g.translate(152,-119);g.rotate(-.04);shape([[-21,-6],[20,-7],[21,5],[-20,6]],'#e9d6a4',1);words('day '+save.day,0,3.8,11,INK);g.restore();
+    g.save();g.translate(42,-37);shape([[-20,-7],[19,-7],[20,5],[-19,6]],'#e9d6a4',1);words('pause',0,3.5,11,INK);g.restore();
+    for(let i=0;i<2;i++)pen(104,-151+i*7,186,-151+i*7,2.6,'#24403f');
+    g.save();g.translate(46,-106);g.rotate(-.04);shape([[-21,-6],[20,-7],[21,5],[-20,6]],'#e9d6a4',1);words('day '+save.day,0,3.8,11,INK);g.restore();
   }
   function wheelArt(){const Q=104;
     // spokes behind a taped rim
@@ -122,16 +122,6 @@ const Cockpit=(()=>{
     for(let i=0;i<34;i++){const a=i/34*6.283;pen(Math.cos(a)*(Q-9),Math.sin(a)*(Q-9),Math.cos(a+.03)*(Q-5),Math.sin(a+.03)*(Q-5),1.1,'#f1cf92')}
     shape(ring(0,3,34),K.brass,2.4);shape(ring(0,3,28),K.red,1.8);blot(-8,-6,14,'rgba(255,200,160,.25)');g.strokeStyle=K.cream;g.lineWidth=3.4;g.lineCap=g.lineJoin='round';g.beginPath();g.moveTo(-12,15);g.lineTo(0,-13);g.lineTo(12,15);g.moveTo(-7,6);g.lineTo(7,6);g.stroke();
   }
-  // a fist in a fingerless glove
-  function fistArt(){shape([[-19,14],[-21,-2],[-18,-12],[18,-12],[21,-2],[19,16],[10,24],[-10,24]],'#a5552f',2.4);hatch(-12,2,26,16,12);for(let k=0;k<4;k++){const x=-19+k*9.7;shape(box(x,-24+Math.abs(k-1.4)*1.6,9.2,21,4.2),'#d99a6c',1.8,INK,.4);pen(x+2.4,-17,x+6.4,-17.4,1.1,'rgba(110,50,26,.7)');pen(x+3,-21.5,x+6,-21.6,1.4,'rgba(255,232,200,.6)')}pen(-17,-3,17,-3,2,'#f1cf92');shape(ring(0,8,4.6,10),K.brass,1.3)}
-  function arm(x,y,fx){// sleeve from the wrist off the bottom of the screen
-    const dx=fx-x,dy=100-y-18,l=Math.hypot(dx,dy)||1,nx=-dy/l,ny=dx/l,q=(k,w)=>[x+dx*k+nx*w,y+18+dy*k+ny*w],P=[q(0,17),q(1,27),q(1,-27),q(0,-17)];
-    g.lineJoin='round';g.beginPath();g.moveTo(...P[0]);g.quadraticCurveTo(...q(.45,25),...P[1]);g.lineTo(...P[2]);g.quadraticCurveTo(...q(.45,-25),...P[3]);g.closePath();g.fillStyle='#4f6272';g.fill();g.strokeStyle=INK;g.lineWidth=2.6;g.stroke();
-    for(const k of[.2,.42,.7]){g.lineWidth=1.3;g.strokeStyle='rgba(24,30,40,.6)';g.beginPath();g.moveTo(...q(k,19));g.quadraticCurveTo(...q(k+.07,4),...q(k-.02,-10));g.stroke()}
-    line(...q(.03,17),...q(.03,-17),9,INK);line(...q(.03,16),...q(.03,-16),6,'#dcc08a');
-  }
-  const hand=(x,y,fx)=>{arm(x,y,fx);stamp(SPR.fist,x,y)};
-
   // ---- roof compass: where home and the goal are, how far, and who is around you ----
   const CS={w:232,h:40,span:1.35},tapeW=196;let tape;
   function compassBody(d,u){const s=L.comp.w/CS.w;
@@ -164,7 +154,7 @@ const Cockpit=(()=>{
 
   const CRACKS=(()=>{const r=seeded(5),l=[];for(let k=0;k<4;k++){const cx=[.78,.22,.6,.4][k],cy=[.4,.62,.75,.3][k];for(let i=0;i<9;i++){let a=i*.7+r()*.4,x=cx,y=cy;const p=[[x,y]];for(let s=0;s<4;s++){a+=(r()-.5)*.7;x+=Math.cos(a)*(.03+r()*.05);y+=Math.sin(a)*(.03+r()*.05);p.push([x,y])}l.push({k,p})}}return l})();
   let sway=0,swayV=0,heatN=0,hullN=1,roll=0;
-  const shakeAmp=G=>Math.min(24,(G.p.shake*13+clamp((G.p.speed-40)/35,0,1)*1.1+G.p.b*2)*(G.moving?1:0));
+  const shakeAmp=G=>Math.min(24,(G.p.shake*13+clamp((G.p.speed-22)/18,0,1)*1.1+G.p.b*2)*(G.moving?1:0));
   // one shake per frame, shared by the dash and the bonnet so they move as one piece
   function shake(G){const a=shakeAmp(G);jx=rr2(.5)*a;jy=rr2(.5)*a;return[jx,jy]}
   const needle=(r,f)=>{const a=2.356+clamp(f,0,1)*4.712,co=Math.cos(a),si=Math.sin(a);line(-co*r*.18,-si*r*.18,co*r*.84,si*r*.84,r>40?4.4:3.4,INK);line(-co*r*.14,-si*r*.14,co*r*.8,si*r*.8,r>40?2.2:1.6,K.red);disc(0,0,r*.13,INK);disc(-.6,-.6,r*.06,K.brass)};
@@ -174,14 +164,14 @@ const Cockpit=(()=>{
     if(c.width!==Math.round(W*d)||c.height!==Math.round(H*d)){c.width=Math.round(W*d);c.height=Math.round(H*d)}
     if(key!==kk&&G.cabin){key=kk;paintStill(d)}
     g=main;g.setTransform(d,0,0,d,0,0);g.clearRect(0,0,W,H);if(!G.cabin)return;
-    const{Y,u,land,top}=L,p=G.p,fast=clamp((p.speed-40)/35,0,1),amp=shakeAmp(G),live=G.mode==='run'?dt:0;
+    const{Y,u,land,top}=L,p=G.p,fast=clamp((p.speed-22)/18,0,1),amp=shakeAmp(G),live=G.mode==='run'?dt:0;
     if(fast+p.b>.05){const Q=Math.max(W,L.dashY)*.62,n=8+p.b*34;for(let i=0;i<n;i++){const an=Math.random()*6.283,r0=Q*(.5+Math.random()*.4),r1=r0*(1.06+p.b*.25);line(W/2+Math.cos(an)*r0,L.hor+Math.sin(an)*r0,W/2+Math.cos(an)*r1,L.hor+Math.sin(an)*r1,1+p.b,'rgba(255,232,205,'+(.05+.17*p.b)*Math.random()+')')}}
     // damage: cracks in the glass, then the weather on it
     const dm=1-p.hull/p.maxHull,ck=dm>.8?4:dm>.6?3:dm>.4?2:dm>.22?1:0;g.lineWidth=1.1;for(const l of CRACKS)if(l.k<ck){g.strokeStyle='rgba(255,240,220,.42)';g.beginPath();l.p.forEach(([x,y],i)=>g[i?'lineTo':'moveTo'](x*W,y*L.dashY));g.stroke()}
     Weather.glass(g,L,live,p,jx,jy);
     g.drawImage(still,0,0,still.width,still.height,jx-M,jy-M,still.width/d,still.height/d);
     compass(G,dt);
-    const acc=clamp(-p.steer*Math.min(1,p.speed/20)*1.1,-1,1);swayV+=((acc-sway)*32-swayV*2.6)*dt+rr2(amp*.05);sway=clamp(sway+swayV*dt,-1.3,1.3);
+    const acc=clamp(-p.steer*Math.min(1,p.speed/13)*1.1,-1,1);swayV+=((acc-sway)*32-swayV*2.6)*dt+rr2(amp*.05);sway=clamp(sway+swayV*dt,-1.3,1.3);
     const cs=L.comp.w/CS.w;g.save();g.translate(W/2+jx-62*cs,L.comp.y+39*cs+jy);g.scale(cs,cs);g.rotate(sway);line(0,0,0,15,1.4,'#e6c98f');stamp(SPR.skull,0,26);g.restore();
     const dim=run.phase==='hush'&&run.hush<1.3?.62:mood.lamp>.5?.42:storm*.3;if(dim>.03){g.fillStyle=storm>.3?'rgba(40,6,8,'+dim+')':'rgba(10,14,34,'+dim+')';g.fillRect(0,L.dashY-16*u,W,H)}
     g.save();g.translate(W/2+jx,Y+jy);g.scale(u,u);
@@ -189,16 +179,21 @@ const Cockpit=(()=>{
     if(land){g.save();g.translate(L.safe*.62,top-9);g.rotate(sway*.32);stamp(SPR.cactus,0,-27);g.restore()}
     heatN+=(p.heat-heatN)*Math.min(1,dt*9);hullN+=(p.hull/p.maxHull-hullN)*Math.min(1,dt*7);roll+=(G.scrap-roll)*Math.min(1,dt*6);if(G.scrap<roll)roll=G.scrap;
     const blink=G.t%.44<.24;
-    put('speed',()=>{words(Math.round(p.speed*2.4),0,34,15,INK);needle(48,p.speed*2.4/200+(p.speed>30?rr2(.004):0)+(G.glitch>0?rr2(.12):0))});
+    put('speed',()=>{// red arc: boost. The orange marker is where your thumb has set it, the needle is what the car is doing
+      const A=v=>2.356+clamp(v*2.4/120,0,1)*4.712,cr=p.cruise||21,tp=p.top||32,b=p.lever>.8,set=p.rev>0?0:b?tp:clamp((p.lever-.06)/.62,0,1)*cr,a=A(set),hotp=p.hot&&blink;
+      g.lineCap='butt';g.lineWidth=5;g.strokeStyle=hotp?'rgba(90,40,30,.5)':K.red;g.beginPath();g.arc(0,0,41.5,A(cr)+.05,A(tp)+.06);g.stroke();if(b&&!p.hot)glow(0,0,56,'255,120,50');
+      words(Math.round(p.speed*2.4),0,30,19,INK);words(p.hot?'too hot':b?'boost':'',0,42,10.5,K.red);
+      needle(48,p.speed*2.4/120+(p.speed>18?rr2(.004):0)+(G.glitch>0?rr2(.12):0));
+      g.save();g.rotate(a);poly(INK,[43,0,60,-8.5,60,8.5]);poly(b?'#ff6a40':'#ffb23e',[46.5,0,57.5,-5.6,57.5,5.6]);g.restore()});
+    if(p.revHeld||p.rev>0){revBody(1);if(p.rev>.18)put('rev',()=>{glow(0,0,70,'255,150,90')})}
     put('heat',()=>{if(p.hot)words('too hot',0,18,9,K.red);needle(25,heatN);if(p.hot&&blink)glow(0,0,30,'255,90,40')});put('hull',()=>{needle(25,hullN);if(hullN<.3&&blink)glow(0,0,30,'255,60,40')});
     put('radio',()=>radio(G));put('scope',()=>scope(G));
     put('scrap',()=>words(String(Math.round(roll)).padStart(5,'0'),35,7.6,15.5,INK));
     put('clock',()=>{const brk=run.phase==='break',late=brk||G.time<30;words(run.phase==='hush'?'--:--':G.time>0?clock(G.time):'gone',35,7.6,15.5,late?K.red:INK);if(late&&blink)glow(35,2,34,'255,80,40')});
     put('lamps',()=>{const n=G.caches.length,w=Math.min(15,98/n);for(let i=0;i<n;i++){const x=54+w*(i+.5),on=i<G.got;disc(x,6,5.4,INK);disc(x,6,4,on?K.cyan:'#24403f');if(on){glow(x,6,10,'116,226,238')}disc(x-1.2,4.6,1.1,'rgba(255,255,255,'+(on?.9:.3)+')')}if(G.homeward&&blink){g.strokeStyle=K.green;g.lineWidth=2;g.beginPath();g.roundRect(2,-7,144,26,6);g.stroke()}});
-    if(land){const on=Weather.S.wiping;g.save();g.translate(267,-49);g.rotate(on?.95:-.6);stamp(SPR.dial);g.restore();if(on)glow(267,-65,8,'116,226,150')}
+    if(land){const on=Weather.S.wiping;g.save();g.translate(L.A.scope[0]+41,-47);g.rotate(on?.95:-.6);stamp(SPR.dial);g.restore();if(on)glow(L.A.scope[0]+41,-63,8,'116,226,150')}
     if(G.hint)put('wheel',()=>{const s=1/L.A.wheel[2];g.save();g.translate(land?66:92,land?-128:-268);g.scale(s,s);g.rotate(-.03);stamp(SPR.note);const l=wrap(G.hint,112,13.5);l.forEach((t,i)=>words(t,0,2+(i-(l.length-1)/2)*14+3,13.5,INK));g.restore()});
-    put('lever',()=>{const ky=-22-p.lever*78+(p.rev>0?6:0);if(p.rev>.18){disc(-1,14,3,'#ffd9a0');glow(-1,14,26,'255,170,80')}line(3,-4,3,ky,11,INK);line(3,-4,3,ky,7.5,K.steel);line(1.4,-4,1.4,ky,1.8,'#e8dcc4');stamp(SPR.knob[p.lever>.8&&!p.hot?1:0],4,ky);hand(7,ky+5,land?92+L.pad/u*.8:86)});
-    put('wheel',()=>{const turn=p.steer*1.05,Q=104;g.save();g.rotate(turn);stamp(SPR.wheel);g.restore();const a=3.5+turn;hand(Math.cos(a)*Q,Math.sin(a)*Q,-128-L.pad/u*.8)});
+    put('wheel',()=>{const turn=p.steer*1.05;g.save();g.rotate(turn);stamp(SPR.wheel);g.restore()});
     g.restore();
     // light spilling into the cabin
     if(G.white>0){g.fillStyle='rgba(244,255,248,'+Math.min(1,G.white)+')';g.fillRect(0,0,W,H);return}

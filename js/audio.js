@@ -1,6 +1,6 @@
 // All sound is synthesised: engine, weather, the forest and its silences, and a soundtrack that only wakes when things go wrong.
 const Sound=(()=>{
-  let ax,master,sfx,mus,noise,eng=[],engGain,engF,wind,windF,skid,rainG,roofG,pine,pineF,hum,humO,stat,wet,amb,cricket,step=0,next=0,muted=false,mode='off',heat=0;
+  let ax,master,sfx,mus,noise,eng=[],engGain,engF,wind,windF,skid,rainG,roofG,washG,pine,pineF,hum,humO,stat,wet,amb,cricket,step=0,next=0,muted=false,mode='off',heat=0;
   try{muted=localStorage.getItem('ash.mute')==='1'}catch(e){}
   const gainNode=(v,to)=>{const g=ax.createGain();g.gain.value=v;g.connect(to);return g};
   // iPhones mute web audio when the ringer switch is off. Declaring playback, or on older
@@ -27,7 +27,9 @@ const Sound=(()=>{
       engGain=gainNode(0,sfx);engF=ax.createBiquadFilter();engF.type='lowpass';engF.frequency.value=400;engF.Q.value=2;engF.connect(engGain);
       for(const[t,m,v]of[['sawtooth',1,.5],['square',.5,.35],['sawtooth',1.503,.22]]){const o=ax.createOscillator();o.type=t;o.connect(gainNode(v,engF));o.start();eng.push([o,m])}
       const loop=(type,f,q)=>{const s=ax.createBufferSource();s.buffer=noise;s.loop=true;const b=ax.createBiquadFilter();b.type=type;b.frequency.value=f;b.Q.value=q;const g=gainNode(0,sfx);s.connect(b);b.connect(g);s.start();return[g,b]};
-      [wind,windF]=loop('bandpass',500,.6);[skid]=loop('bandpass',1700,3);[rainG]=loop('highpass',2600,.4);[roofG]=loop('bandpass',820,1.4);
+      [wind,windF]=loop('bandpass',500,.6);[skid]=loop('bandpass',1700,3);[washG]=loop('lowpass',300,.3);
+      const drops=(secs,rate,big,cut)=>{const s=ax.createBufferSource(),b=ax.createBiquadFilter(),g=gainNode(0,sfx);s.buffer=patter(ax,secs,rate,big);s.loop=true;b.type='lowpass';b.frequency.value=cut;b.Q.value=.4;s.connect(b);b.connect(g);s.start();return g};
+      rainG=drops(7.3,34,1,1500);roofG=drops(5.9,95,.45,950);
       // a long, dark room for the forest to ring in
       const ir=ax.createBuffer(2,ax.sampleRate*2.6,ax.sampleRate);for(let c=0;c<2;c++){const d=ir.getChannelData(c);let lp=0;for(let i=0;i<d.length;i++){lp+=((Math.random()*2-1)-lp)*.35;d[i]=lp*Math.pow(1-i/d.length,2.6)}}
       wet=ax.createConvolver();wet.buffer=ir;wet.connect(gainNode(1.5,master));amb=gainNode(1,master);amb.connect(wet);
@@ -37,6 +39,14 @@ const Sound=(()=>{
       ax.resume();
     }catch(e){ax=null}
   }
+  // a loop of separate raindrops: each one is a short, dull knock on the roof panel, no two alike
+  function patter(ctx,secs,rate,big){
+    const sr=ctx.sampleRate,n=secs*sr|0,buf=ctx.createBuffer(2,n,sr),L=buf.getChannelData(0),R=buf.getChannelData(1);
+    for(let k=secs*rate|0;k>0;k--){
+      const at=Math.random()*n|0,size=Math.pow(Math.random(),3.2),v=(.1+.9*size)*big,f=(size>.45?250:430)+Math.random()*(size>.45?230:520),d=(.009+.022*Math.random()+.02*size)*sr,pan=.2+.6*Math.random(),w=6.283*f/sr,w2=w*(1.52+Math.random()*.2),len=d*5|0;let tick=0;
+      for(let i=0;i<len;i++){const e=Math.exp(-i/d)*Math.min(1,i/(sr*.0012));tick+=((Math.random()*2-1)-tick)*.3;const y=v*e*(Math.sin(w*i*(1-.08*i/len))*.7+Math.sin(w2*i)*.28+tick*.7*Math.exp(-i/(sr*.003))),j=(at+i)%n;L[j]+=y*(1-pan);R[j]+=y*pan}
+    }
+    return buf}
   const set=(p,v,t=.06)=>p.setTargetAtTime(v,ax.currentTime,t);
   function drive(s){// s: {speed,throttle,boost,slip,storm,on}
     if(!ax)return;
@@ -45,7 +55,7 @@ const Sound=(()=>{
     for(const[o,m]of eng)set(o.frequency,(34+rpm*78+s.boost*20)*m);
     set(engF.frequency,220+rpm*700+s.throttle*500+s.boost*1500);set(engGain.gain,s.on?.1+.07*s.throttle+.07*s.boost:0,.1);
     set(wind.gain,s.on?.03+Math.pow(s.speed/75,2)*.22+s.storm*.3:s.storm*.1+.015,.2);set(windF.frequency,300+s.speed*9+s.boost*500);
-    const rn=s.rain||0;set(rainG.gain,s.on?rn*(.045+s.speed*.0006):0,.3);set(roofG.gain,s.on?rn*(.05+Math.random()*.03):0,.04);
+    const rn=s.rain||0;set(rainG.gain,s.on?Math.min(1,rn*1.6)*.34:0,.5);set(roofG.gain,s.on?rn*rn*.34:0,.6);set(washG.gain,s.on?rn*.035:0,.6);
     set(skid.gain,s.on?Math.min(.13,Math.max(0,s.slip-5)*.014):0);
   }
   function hit(dur,f0,f1,vol,type='lowpass',q=1){
@@ -95,7 +105,7 @@ const Sound=(()=>{
     set(pine.gain,W.on?(.05+.03*Math.sin(t*.31)+.02*Math.sin(t*.83))*(.25+.75*W.calm):.02,.5);set(pineF.frequency,380+120*Math.sin(t*.23),.5);
     set(cricket.gain,W.night*quiet*(1-W.rain*.8)*.035*(Math.sin(t*1.9)>-.4?1:0),.2);
     set(hum.gain,W.on?W.threat*W.threat*.13:0,.15);set(humO.frequency,50+W.threat*16+Math.sin(t*9)*3*W.threat,.1);
-    set(stat.gain,W.on?W.stat*.07*(.5+Math.random()*.5):0,.03)}
+    set(stat.gain,W.on?W.stat*.04*(.5+Math.random()*.5):0,.03)}
   function voice(f0,f1,d,v,at,pan,type='sine'){const t=ax.currentTime+at,o=ax.createOscillator(),g=ax.createGain(),q=ax.createStereoPanner?ax.createStereoPanner():null;o.type=type;o.frequency.setValueAtTime(f0,t);o.frequency.exponentialRampToValueAtTime(f1,t+d);g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(v,t+d*.25);g.gain.exponentialRampToValueAtTime(.0008,t+d);o.connect(g);if(q){q.pan.value=pan;g.connect(q);q.connect(amb)}else g.connect(amb);o.start(t);o.stop(t+d+.02)}
   const CALLS=[// each bird has its own phrase
     (v,q)=>{const f=2900+Math.random()*700;for(let i=0;i<3+Math.random()*4;i++)voice(f,f*1.28,.09,v,i*.16,q)},
@@ -134,6 +144,6 @@ const Sound=(()=>{
     }
   }
   setInterval(music,50);
-  return{init,drive,play,world,setMode(m){mode=m},setHeat(h){heat=h},isMuted:()=>muted,toggle(){muted=!muted;if(ax)master.gain.value=muted?0:.9;try{localStorage.setItem('ash.mute',muted?'1':'0')}catch(e){}return muted},
+  return{patter,init,drive,play,world,setMode(m){mode=m},setHeat(h){heat=h},isMuted:()=>muted,toggle(){muted=!muted;if(ax)master.gain.value=muted?0:.9;try{localStorage.setItem('ash.mute',muted?'1':'0')}catch(e){}return muted},
     suspend(){if(ax)ax.suspend();if(quiet)quiet.pause()},resume(){if(ax){ax.resume();if(quiet)quiet.play().catch(()=>{})}},state:()=>ax?ax.state:'none'};
 })();

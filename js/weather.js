@@ -45,9 +45,9 @@ const Weather=(()=>{
   function glass(g2,L,dt,p,jx,jy){
     const W=Math.round(L.W),H=Math.round(L.dashY)+4,r=S.rain;
     if(fw!==W||fh!==H){fw=film.width=W;fh=film.height=H;drops.length=0}
-    const area=W*H/170000,fast=clamp(p.speed/45,0,1);
+    const area=W*H/170000,fast=clamp(p.speed/27,0,1);
     // fine spray builds up on the film until a blade clears it
-    if(r>.03){let n=r*(95+p.speed*3.5)*area*dt;while(n>Math.random()){n--;const s=1.6+Math.random()*Math.random()*6;f.globalAlpha=.55+Math.random()*.4;f.drawImage(SP[Math.random()*3|0],Math.random()*W-s,Math.random()*H-s,s*2,s*2)}f.globalAlpha=1;
+    if(r>.03){let n=r*(95+p.speed*6)*area*dt;while(n>Math.random()){n--;const s=1.6+Math.random()*Math.random()*6;f.globalAlpha=.55+Math.random()*.4;f.drawImage(SP[Math.random()*3|0],Math.random()*W-s,Math.random()*H-s,s*2,s*2)}f.globalAlpha=1;
       if(drops.length<70*area&&Math.random()<r*dt*26*area)drops.push({x:Math.random()*W,y:Math.random()*H*.9,r:4+Math.random()*5.5,s:Math.random()*3|0,v:0,h:.15+Math.random()*.9,w:Math.random()*9})}
     // beads hang, then run: down when slow, up and outward in the airflow
     for(let i=drops.length;i--;){const d=drops[i];if((d.h-=dt)<0){d.v=Math.min(1,d.v+dt*2.2);const up=fast*fast,vx=(d.x-W/2)/W*330*up+Math.sin(d.y*.06+d.w)*12,vy=lerp(46+d.r*9,-190,up)*d.v,ox=d.x,oy=d.y;d.x+=vx*dt;d.y+=vy*dt;d.r-=dt*.7;
