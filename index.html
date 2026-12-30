@@ -123,19 +123,21 @@ body.boxed .screen{z-index:1}
 </div></section>
 </div>
 <script>addEventListener("error",()=>{const l=document.getElementById("load");if(l)l.textContent="This device could not start 3D graphics. Close other tabs and reload, or try another browser."})</script>
-<script src="js/three.min.js?v=15"></script>
-<script src="js/world.js?v=15"></script>
-<script src="js/audio.js?v=15"></script>
-<script src="js/fx.js?v=15"></script>
-<script src="js/weather.js?v=15"></script>
-<script src="js/cockpit.js?v=15"></script>
-<script src="js/map.js?v=15"></script>
-<script src="js/quests.js?v=15"></script>
-<script src="js/life.js?v=15"></script>
-<script src="js/game.js?v=15"></script>
+<script src="js/three.min.js?v=16"></script>
+<script src="js/world.js?v=16"></script>
+<script src="js/audio.js?v=16"></script>
+<script src="js/car.js?v=16"></script>
+<script src="js/fx.js?v=16"></script>
+<script src="js/weather.js?v=16"></script>
+<script src="js/cockpit.js?v=16"></script>
+<script src="js/cabin.js?v=16"></script>
+<script src="js/map.js?v=16"></script>
+<script src="js/quests.js?v=16"></script>
+<script src="js/life.js?v=16"></script>
+<script src="js/game.js?v=16"></script>
 <script>
 // Updates: compare this page's version with version.json, skipping every cache, and reload when it is behind.
-{const BUILD=15,v=document.getElementById('ver');let busy=false;v.textContent='Version '+BUILD;
+{const BUILD=16,v=document.getElementById('ver');let busy=false;v.textContent='Version '+BUILD;
 async function check(tapped){
   if(busy||G.mode==='run'||G.mode==='pause')return;busy=true;if(tapped)v.textContent='Checking';
   try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'}),n=(await r.json()).build;

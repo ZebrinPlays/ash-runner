@@ -17,31 +17,16 @@ const CAR={
   hauler:build([[B(2.6,1.3,3),'#4c5447',0,1.6,3.6],[B(2.5,1.4,1.7),'#3a4238',0,2.8,3.2],[B(2.2,.6,.1),'#ffb04a',0,3,4.08],[B(2.8,.4,9),'#241613',0,1.1,-1],[B(3,2.6,6.4),'#56713f',0,2.7,-2.1],[B(3.1,.3,6.5),'#3a4c2c',0,3.6,-2.1],[B(3.1,.3,6.5),'#3a4c2c',0,2,-2.1],[B(1.3,1.3,.1),'#e0b04a',0,2.8,-5.34],[B(3,1.1,.5),'#8a7764',0,1.2,5.3,-.2],...spikes(6,2.6,1.1,5.8),[C(.16,.16,2.4,7),'#b8a893',-1.4,3.4,2.2],[C(.16,.16,2.4,7),'#b8a893',1.4,3.4,2.2],...[4,-.6,-3.6].flatMap(z=>[...wheel(-1.45,z,.72,.5),...wheel(1.45,z,.72,.5)])]),
   rig:build([[B(3.4,1.6,6),'#3a1a13',0,1.9,6],[B(3.2,2.2,2.6),'#5a2417',0,3.6,5],[B(2.9,.7,.1),'#ff7a2c',0,3.9,6.33],[B(4.4,2,.7),'#8a7764',0,1.5,9.4,-.22],...spikes(9,4,1.5,10),[C(1.9,1.9,12,12),'#7d6a58',0,3.3,-4.4,1.57],[C(1.95,1.95,.5,12),'#a8321c',0,3.3,-1,1.57],[C(1.95,1.95,.5,12),'#a8321c',0,3.3,-7,1.57],[B(3,.5,14),'#241613',0,1.3,-4],[C(.25,.25,3.6,7),'#b8a893',-1.8,5,3.2],[C(.25,.25,3.6,7),'#b8a893',1.8,5,3.2],[B(1.6,.8,1.6),'#2b1d18',0,5.5,-4],[C(.13,.13,2.4,6),'#15100f',.3,5.7,-2.4,1.57],[C(.13,.13,2.4,6),'#15100f',-.3,5.7,-2.4,1.57],[B(1.2,.6,1.2),'#2b1d18',0,5.4,-8],[C(.1,.1,2,6),'#15100f',0,5.6,-9.4,1.57],...[7.6,4.2,-1.6,-6.4,-8.6].flatMap(z=>[...wheel(-1.9,z,.95,.7),...wheel(1.9,z,.95,.7)])]),
 };
-// paint jobs: body, darker body, stripe
-const PAINT={rust:['#a5562c','#8a4522','#e2b04a'],teal:['#3f7f7a','#2f625f','#f0dfb6'],bone:['#d9c9a4','#b5a37c','#a8321c'],night:['#2b2f3a','#1d2029','#e0793a'],blood:['#8f2418','#6d190f','#f0dfb6'],moss:['#5f7340','#475830','#e2b04a'],sky:['#5d8fb0','#46718e','#f3e6c8'],hazard:['#d99a22','#b07a16','#1d1614'],ghost:['#c9d4d2','#9fb0ae','#3fb6c8'],gold:['#e8bb45','#c2932a','#fff3d0']};
-const paintJob=()=>PAINT[typeof save==='undefined'?'rust':save.paint]||PAINT.rust;
-function heroGeo(u){// the player's car; upgrades show on the body
-  const[A_,B_,S_]=paintJob();const p=[[B(1.9,.55,4.5),A_,0,.78],[B(1.7,.12,1.7),B_,0,1.08,1.35],[B(1.6,.62,1.9),'#2a201d',0,1.35,-.45],[B(1.66,.1,1.6),A_,0,1.7,-.5],[B(1.45,.45,.08),'#86a6a8',0,1.38,.53,-.45],[B(1.95,.3,.25),'#5b5048',0,.68,2.3],[B(.32,.16,.08),'#ffe2a8',-.65,.88,2.27],[B(.32,.16,.08),'#ffe2a8',.65,.88,2.27],[B(1.92,.12,1),S_,0,1.02,-1.7],[B(.3,.08,1.72),S_,0,1.12,1.35]];
-  const t=u.tires,r=.44+t*.025,w=.32+t*.05;for(const x of[-1,1])for(const z of[1.42,-1.42])p.push(...wheel(x*(.95+t*.02),z,r,w));
-  if(u.engine>0)p.push([B(.6,.35,.7),'#a8988a',0,1.3,1.3],[B(.4,.2,.3),'#1d1614',0,1.5,1.5]);if(u.engine>2)for(const x of[-1,1])for(let i=0;i<3;i++)p.push([C(.06,.06,.7,6),'#b8a893',x*.98,1,.9+i*.25,0,0,x*-.7]);
-  if(u.armor>0)p.push([B(2.2,.5,.16),'#6d6058',0,.75,2.5,-.2]);if(u.armor>1)p.push([B(.1,.5,2),'#6d6058',-1,1.25,-.4],[B(.1,.5,2),'#6d6058',1,1.25,-.4]);if(u.armor>3)p.push(...spikes(6,1.9,.75,2.8));
-  if(u.cooling>0)p.push([C(.2,.2,1.1,8),'#4f8a94',-.45,1.28,-1.75,1.57]);if(u.cooling>2)p.push([C(.2,.2,1.1,8),'#4f8a94',.45,1.28,-1.75,1.57]);
-  for(const x of[-.66,.66]){p.push([B(.2,.2,.6),'#2b2420',x,1.2,1.35]);for(const o of u.guns>2?[-.06,.06]:[0])p.push([C(.035+u.guns*.004,.04,1.25,6),'#1a1514',x+o,1.25,2.1,1.57])}
-  return build(p,.06);
-}
 const rotorGeo=build([[B(8.4,.06,.3),'#2b2420'],[B(.3,.06,8.4),'#2b2420'],[C(.18,.18,.3,7),'#8a7764']],0);
 const carMesh=type=>{const m=new T.Mesh(CAR[type],MAT);if(type==='gyro'){m.rotor=new T.Mesh(rotorGeo,MAT);m.rotor.position.y=1.5;m.add(m.rotor)}m.castShadow=true;m.rotation.order='YXZ';m.visible=false;scene.add(m);return m};
-const hero=new T.Mesh(new T.BufferGeometry(),MAT);hero.castShadow=hero.receiveShadow=true;hero.rotation.order='YXZ';scene.add(hero);
+const hero=new T.Mesh(new T.BufferGeometry(),Car.BODY);hero.castShadow=hero.receiveShadow=true;hero.rotation.order='YXZ';scene.add(hero);
 // bonnet seen through the windscreen
-const hoodGeo=()=>{const[A_,B_,S_]=paintJob();return build([[B(1.75,.1,1.5),A_,0,-.05,1.6,.04],[B(.26,.02,1.5),S_,0,.01,1.6,.04],[B(1.85,.16,.14),'#5b5048',0,-.02,2.36],[B(.1,.2,1.5),B_,-.86,-.03,1.6,.04],[B(.1,.2,1.5),B_,.86,-.03,1.6,.04],[C(.025,.04,.2,6),'#c9b49a',0,.1,2.28],[new T.IcosahedronGeometry(.055,1),'#d8c7ae',0,.21,2.28]],.05)};
-const hood=new T.Group(),hoodMesh=new T.Mesh(new T.BufferGeometry(),MAT);hood.add(hoodMesh);const paintHood=()=>{hoodMesh.geometry.dispose();hoodMesh.geometry=hoodGeo()};hood.rotation.order='YXZ';scene.add(hood);
+const hood=new T.Group(),hoodMesh=new T.Mesh(new T.BufferGeometry(),Car.BODY);hood.add(hoodMesh);const paintHood=()=>{hoodMesh.geometry.dispose();hoodMesh.geometry=Car.hoodGeo(save.up)};hood.rotation.order='YXZ';scene.add(hood);
 // wing guns: low and wide so the road stays clear; each pivots at its mount
 const FLASH=new T.MeshBasicMaterial({color:0xffc765,transparent:true,blending:T.AdditiveBlending,depthWrite:false,side:T.DoubleSide});
 const flashGeo=(()=>{const v=[];for(let i=0;i<7;i++){const a=i/7*6.283,l=i%2?.17:.27;v.push(Math.cos(a-.22)*.04,Math.sin(a-.22)*.04,0,Math.cos(a)*l,Math.sin(a)*l,.06,Math.cos(a+.22)*.04,Math.sin(a+.22)*.04,0);v.push(-.05,0,0,.05,0,0,0,0,.6)}const q=new T.BufferGeometry();q.setAttribute('position',new T.Float32BufferAttribute(v,3));return q})();
-const GUN_LEN=1.02,wingGuns=[-1,1].map(s=>{const g=new T.Group(),body=new T.Mesh(new T.BufferGeometry(),MAT),fl=new T.Mesh(flashGeo,FLASH);fl.position.z=GUN_LEN+.05;fl.visible=false;g.add(body);body.add(fl);g.position.set(-s*.66,.1,1.62);hood.add(g);return{g,body,fl,kick:0}});// [0] left, [1] right as the driver sees them
-function buildGuns(l){const P=[[B(.15,.14,.44),'#3a302b',0,0,0],[B(.17,.03,.3),'#7a4a2c',0,.08,-.02],[B(.05,.12,.12),'#241b17',0,-.1,.05]],r=.024+l*.002;
-  for(const o of l>2?[-.042,.042]:[0])P.push([C(r,r,.86,7),'#4a423d',o,.01,.58,1.57],[C(r*1.7,r*1.7,.14,7),'#2a2320',o,.01,.95,1.57],[C(r*1.5,r*1.5,.3,7),'#2a2320',o,.01,.36,1.57]);
-  if(l>0)P.push([B(.1,.12,.2),'#b08a3e',.12,-.02,-.05]);for(const w of wingGuns){w.body.geometry.dispose();w.body.geometry=build(P,.06)}}
+const GUN_LEN=1.02,wingGuns=[-1,1].map(s=>{const g=new T.Group(),body=new T.Mesh(new T.BufferGeometry(),Car.BODY),fl=new T.Mesh(flashGeo,FLASH);fl.position.z=GUN_LEN+.05;fl.visible=false;g.add(body);body.add(fl);g.position.set(-s*.66,.075,1.62);hood.add(g);return{g,body,fl,kick:0}});// [0] left, [1] right as the driver sees them
+function buildGuns(l){for(const w of wingGuns){w.body.geometry.dispose();w.body.geometry=Car.gunGeo(l)}}
 buildGuns(0);
 const lamp=new T.SpotLight(0xffe2b0,0,150,.5,.8,.62);scene.add(lamp,lamp.target);
 const blast=new T.PointLight(0xff8a3a,0,70,1.3);scene.add(blast);

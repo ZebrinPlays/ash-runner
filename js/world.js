@@ -446,7 +446,7 @@ function lodOf(m,x,z){const d=Math.hypot(m.cx-x,m.cz-z),l=d<330?0:d<640?1:2;if(m
 
 // ---- sky, light, moods ----
 const SKYU={uTop:{value:new T.Color()},uMid:{value:new T.Color()},uDisc:{value:new T.Color()},uStars:{value:0},uStorm:{value:0}};
-const sky=new T.Mesh(new T.SphereGeometry(1000,32,20),new T.ShaderMaterial({side:T.BackSide,depthWrite:false,depthTest:false,uniforms:{...U,...SKYU},vertexShader:'varying vec3 d;void main(){d=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+const sky=new T.Mesh(new T.SphereGeometry(1000,32,20),new T.ShaderMaterial({side:T.BackSide,depthWrite:false,uniforms:{...U,...SKYU},vertexShader:'varying vec3 d;void main(){d=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
 fragmentShader:FOGFN+`varying vec3 d;uniform vec3 uTop,uMid,uDisc;uniform float uTime,uStars,uStorm;
 float h(vec2 p){p=fract(p*vec2(.1031,.1030));p+=dot(p,p.yx+33.33);return fract((p.x+p.y)*p.x);}
 float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
