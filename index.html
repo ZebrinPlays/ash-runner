@@ -3,7 +3,11 @@
 <head>
 <meta charset="utf-8">
 <title>Ash Runner</title>
-<meta name="description" content="Post-apocalyptic 3D driving and vehicle combat. Recover the caches, beat the storm home.">
+<meta name="description" content="Drive out, fight for scrap, beat the storm home. A hand-drawn wasteland driving game that runs in your browser.">
+<link rel="canonical" href="https://zebrinplays.github.io/ash-runner/">
+<meta property="og:title" content="Ash Runner"><meta property="og:type" content="website"><meta property="og:url" content="https://zebrinplays.github.io/ash-runner/">
+<meta property="og:description" content="Drive out, fight for scrap, beat the storm home. A hand-drawn wasteland driving game that runs in your browser.">
+<meta property="og:image" content="https://zebrinplays.github.io/ash-runner/share.jpg"><meta name="twitter:card" content="summary_large_image">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -43,6 +47,7 @@ button:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
 #title .text{color:var(--paper);text-shadow:0 0 5px var(--ink),0 0 5px var(--ink)}
 .panel{align-items:center;justify-content:flex-end;pointer-events:none}
 .card{pointer-events:auto;width:100%;max-width:400px;max-height:100%;overflow-y:auto;-webkit-overflow-scrolling:touch;display:flex;flex-direction:column;gap:8px;padding:14px 16px 10px;color:var(--ink);background:radial-gradient(90px 60px at 88% 12%,#c79a5a3d,#0000 70%),radial-gradient(130px 80px at 8% 92%,#b984473d,#0000 70%),var(--paper);border:3px solid var(--ink);border-radius:20px 11px 24px 9px/11px 22px 10px 19px;box-shadow:inset 0 0 0 3px #f0dfb6,inset 0 0 0 4px #8f563666,4px 5px 0 #2b1a1788}
+#optRows{display:flex;flex-direction:column}#optRows button{display:flex;justify-content:space-between;align-items:center;min-height:40px;padding:2px;border-bottom:1px dashed #8f563688}#optRows b{font-weight:400;color:var(--red)}
 #haven nav{display:flex;gap:4px;border-bottom:2px solid var(--ink);flex:none}#haven nav button{flex:1;font-size:22px;color:var(--soft);border-radius:10px 10px 0 0}#haven nav .on{background:var(--teal);color:#fff3d6}
 #haven .card{height:min(100%,560px)}#bookBody{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;display:flex;flex-direction:column}#bookBody.paint{display:grid;grid-template-columns:1fr 1fr;gap:6px;align-content:start}
 .who,.paint button{display:grid;grid-template-columns:30px 1fr;column-gap:10px;padding:5px 2px;border-bottom:1px dashed #8f563688;text-align:left;align-items:center}.who i,.paint i{grid-row:1/3;width:28px;height:28px;border:2px solid var(--ink);border-radius:50% 46% 52% 48%;font-style:normal}.who .star{border:0;font-size:27px;line-height:26px;text-align:center;color:var(--red)}.who b,.paint b{font-weight:400;font-size:19px;line-height:1.05}.who span,.paint span{font-size:15px;line-height:1.1;color:var(--soft)}.who.off b{color:var(--soft)}.off .star{color:var(--soft)}
@@ -84,7 +89,7 @@ body.boxed .screen{z-index:1}
 <section id="title" class="screen" hidden>
   <h1>Ash<br>Runner</h1><p id="best"></p><p id="turn">Turn your phone sideways for the best view.</p>
   <div class="acts"><button id="go" class="main">Start driving</button><button id="fresh" class="text" hidden>New game</button>
-  <div id="sure" hidden><span>Erase your progress?</span><button id="wipe" class="text">Erase</button><button id="keep" class="text">Keep it</button></div><button class="text mute">Sound on</button><button class="text full" hidden>Full screen</button><button id="ver" class="text"></button></div>
+  <div id="sure" hidden><span>Erase your progress?</span><button id="wipe" class="text">Erase</button><button id="keep" class="text">Keep it</button></div><button class="text opts">Settings</button><button id="ver" class="text"></button></div>
 </section>
 <section id="garage" class="screen panel" hidden><div class="card">
   <header><h2>Garage</h2><p class="scrap"><b id="bank">0</b> scrap</p></header>
@@ -105,27 +110,32 @@ body.boxed .screen{z-index:1}
   <div id="fixes" class="rows"></div><div id="shopUps" class="rows" hidden></div>
   <div class="acts"><button id="leave" class="main">Drive on</button><button id="fixAll" class="main alt"></button><button id="toUps" class="text">Upgrades</button></div>
 </div></section>
+<section id="options" class="screen panel" hidden><div class="card">
+  <header><h2>Settings</h2></header><div id="optRows"></div>
+  <div class="acts"><button id="optBack" class="main">Done</button><button class="text full" hidden>Full screen</button></div>
+</div></section>
 <section id="paused" class="screen" hidden><div class="card">
   <canvas id="chart" aria-label="Map"></canvas>
-  <div class="side"><h2>Paused</h2>
-  <ul><li><b>Left thumb</b> steers. <b>Right</b> slides up for speed, down to brake.</li><li><b>Tap the glass</b> to fire a rocket.</li><li><b>Orange squares</b> are repair shops. Stop under the roof.</li></ul>
-  <div class="acts"><button id="resume" class="main">Keep driving</button><button class="text mute">Sound on</button><button class="text full" hidden>Full screen</button><button id="quit" class="text">Abandon run</button></div>
+  <div class="side"><h2 id="pTitle">Paused</h2>
+  <ul><li><b>Left thumb</b> steers. <b>Right</b> slides up for speed, down to brake.</li><li><b>Tap the glass</b> to fire a missile.</li><li><b>Orange</b> is a repair shop, <b>yellow</b> is a job, <b>red</b> is a stronghold.</li></ul>
+  <div class="acts"><button id="resume" class="main">Keep driving</button><button class="text opts">Settings</button><button id="quit" class="text">Abandon run</button></div>
   <p id="fit"></p></div>
 </div></section>
 </div>
 <script>addEventListener("error",()=>{const l=document.getElementById("load");if(l)l.textContent="This device could not start 3D graphics. Close other tabs and reload, or try another browser."})</script>
-<script src="js/three.min.js?v=14"></script>
-<script src="js/world.js?v=14"></script>
-<script src="js/audio.js?v=14"></script>
-<script src="js/fx.js?v=14"></script>
-<script src="js/weather.js?v=14"></script>
-<script src="js/cockpit.js?v=14"></script>
-<script src="js/map.js?v=14"></script>
-<script src="js/quests.js?v=14"></script>
-<script src="js/game.js?v=14"></script>
+<script src="js/three.min.js?v=15"></script>
+<script src="js/world.js?v=15"></script>
+<script src="js/audio.js?v=15"></script>
+<script src="js/fx.js?v=15"></script>
+<script src="js/weather.js?v=15"></script>
+<script src="js/cockpit.js?v=15"></script>
+<script src="js/map.js?v=15"></script>
+<script src="js/quests.js?v=15"></script>
+<script src="js/life.js?v=15"></script>
+<script src="js/game.js?v=15"></script>
 <script>
 // Updates: compare this page's version with version.json, skipping every cache, and reload when it is behind.
-{const BUILD=14,v=document.getElementById('ver');let busy=false;v.textContent='Version '+BUILD;
+{const BUILD=15,v=document.getElementById('ver');let busy=false;v.textContent='Version '+BUILD;
 async function check(tapped){
   if(busy||G.mode==='run'||G.mode==='pause')return;busy=true;if(tapped)v.textContent='Checking';
   try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'}),n=(await r.json()).build;
@@ -133,6 +143,7 @@ async function check(tapped){
     v.textContent='Version '+BUILD+(tapped?', up to date':'')}
   catch(e){v.textContent='Version '+BUILD+(tapped?', offline':'')}
   busy=false}
+if('serviceWorker'in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).catch(()=>{});
 v.onclick=()=>check(true);document.addEventListener('visibilitychange',()=>{if(!document.hidden)check(false)});check(false)}
 </script>
 </body>

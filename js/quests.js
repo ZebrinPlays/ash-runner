@@ -3,12 +3,12 @@ const YEL='#ffd84a';
 const CREW=[
   {id:'wrench',n:'Nan Wrench',d:'Repairs cost a quarter less',c:'#4c7f7a',say:'Get me to a workshop and I will fix anything with wheels.'},
   {id:'guns',n:'Dutch',d:'Your guns hit 20% harder',c:'#7a3a28',say:'Your guns are timed all wrong. I can hear it from here.'},
-  {id:'fuel',n:'Juno',d:'You burn a fifth less fuel',c:'#c98a2c',say:'I can make fuel out of boot leather. Nearly.'},
+  {id:'fuel',n:'Juno',d:'Your boost refills a third faster',c:'#c98a2c',say:'I can make fuel out of boot leather. Nearly.'},
   {id:'medic',n:'Doc Marrow',d:'Repair kits mend half as much again',c:'#d9d0bf',say:'I patch people. Cars are easier, they complain less.'},
   {id:'tread',n:'Old Mose',d:'Tyres last twice as long',c:'#4a3a30',say:'Drive on the smooth bits, child. That is the whole secret.'},
   {id:'radio',n:'Sparks',d:'Radio jobs come twice as often',c:'#5d8fb0',say:'I hear everything out here. Everything.'},
-  {id:'rocket',n:'Bishop',d:'Rockets reload a third faster',c:'#8f2418',say:'Bless this tube and all who are in front of it.'},
-  {id:'boost',n:'Kit',d:'Boosting makes a quarter less heat',c:'#e0793a',say:'You lift too early. I would never lift that early.'},
+  {id:'rocket',n:'Bishop',d:'Missiles reload a third faster',c:'#8f2418',say:'Bless this tube and all who are in front of it.'},
+  {id:'boost',n:'Kit',d:'Your boost lasts a quarter longer',c:'#e0793a',say:'You lift too early. I would never lift that early.'},
   {id:'trade',n:'Ada Coin',d:'Everything you bank is worth 15% more',c:'#5f7340',say:'You have been selling scrap at what price? Oh, darling.'},
 ];
 const has=id=>save.crew.includes(id);
@@ -49,7 +49,7 @@ const Quests=(()=>{
       return{...s,title:'Bounty: '+n,t:170,step(){const d=Math.hypot(this.x-p.x,this.z-p.z);if(!e&&d<290){e=this.e=spawn(type,s.x,s.z,true);e.hp=e.max*=2.6;e.name=n;e.m.scale.setScalar(1.28);for(let i=0;i<Math.min(3,save.day/2|0);i++)spawn(ground(),s.x+rr2(16),s.z+rr2(16),true)}
         if(e){this.x=e.x;this.z=e.z;if(!e.guard&&!this.seen){this.seen=1;toast(n,YEL,28,2.2);Sound.play.horn()}if(!e.alive){save.st.bounty++;reward(150+save.day*22,'Bounty paid');for(let i=0;i<5;i++)drop(e.x+rr2(5),e.z+rr2(5),false);drop(e.x,e.z,'ammo');over()}}}}},
     convoy(){const i=clamp(Math.round(p.x/S)+pick([-1,1]),3-RN,RN-3),j=clamp(Math.round(p.z/S)+pick([-1,1]),3-RN,RN-3);if(Math.abs(i)+Math.abs(j)<2)return;say('Supply truck on the road near you, stuffed full of somebody else\'s scrap. Go and make it ours.');const e=spawn('hauler',0,0);Object.assign(e,{ci:i,cj:j,axis:1,k:i,s:j*S+36,dir:-1,last:0});e.x=roadV(i,e.s);e.z=e.s;e.h=Math.PI;let met=false;
-      return{e,x:e.x,z:e.z,title:'Supply truck',t:170,step(){this.x=e.x;this.z=e.z;const d=Math.hypot(e.x-p.x,e.z-p.z);if(!met&&d<130){met=true;if(run.wave<=0&&!run.fight){run.pack=muster(Math.min(5,1+save.day*.5));run.wave=run.pack.length;run.size=run.wave;run.stag=0;toast('Escort!','#ff7a4a',26)}}if(!e.alive){save.st.convoy++;reward(130+save.day*20,'Truck emptied');for(let i=0;i<9;i++)drop(e.x+rr2(6),e.z+rr2(6),false);drop(e.x+2,e.z,'fuel');drop(e.x-2,e.z,'ammo');over()}},end(){if(e.alive){e.alive=false;e.m.visible=false}}}},
+      return{e,x:e.x,z:e.z,title:'Supply truck',t:170,step(){this.x=e.x;this.z=e.z;const d=Math.hypot(e.x-p.x,e.z-p.z);if(!met&&d<130){met=true;if(run.wave<=0&&!run.fight){run.pack=muster(Math.min(5,1+save.day*.5));run.wave=run.pack.length;run.size=run.wave;run.stag=0;toast('Escort!','#ff7a4a',26)}}if(!e.alive){save.st.convoy++;reward(130+save.day*20,'Truck emptied');for(let i=0;i<9;i++)drop(e.x+rr2(6),e.z+rr2(6),false);drop(e.x+2,e.z,'boost');drop(e.x-2,e.z,'ammo');over()}},end(){if(e.alive){e.alive=false;e.m.visible=false}}}},
     magpie(){const q=sideSpot(46);if(!q||run.fight||run.wave>0)return;const e=spawn('magpie',q[0],q[1]),v=p.speed+10;e.h=run.fh;e.vx=Math.sin(e.h)*v;e.vz=Math.cos(e.h)*v;Sound.play.pickup();say('Magpie! That gold one steals from everybody. Shake it loose before it gets away!');toast('Magpie!',YEL,28,2);
       return{e,x:e.x,z:e.z,title:'Catch the Magpie',t:36,step(){this.x=e.x;this.z=e.z;if(!e.alive){reward(90+save.day*12,'Magpie plucked');for(let i=0;i<9;i++)drop(e.x+rr2(6),e.z+rr2(6),false);drop(e.x,e.z,true);over()}}}},
     race(){const s=roadSpot(140,380,0);if(!s)return;const n=7,gap=120,dir=(s.v?p.z-s.t:p.x-s.t)>0?-1:1,G_=[];for(let i=0;i<n;i++){const t=s.t+dir*gap*i;if(Math.abs(t)>HALF-260)return;const[x,z,h]=roadAt(s.v,s.k,t,0);G_.push({x,z,h})}let i=0,limit=0;
@@ -69,12 +69,12 @@ const Quests=(()=>{
       if(!F.q&&b&&bd<330&&!save.forts.includes(b.n)){F.q=b;F.said=false;F.foes=[];for(let s=0;s<4;s++){const c=local(b.x,b.z,s*Math.PI/2,FORT_R-1,FORT_R-1),e=spawn('turret',c[0],c[1]);e.y=terrain(c[0],c[1])+7.1;e.shoot=1+s*.7;F.foes.push(e)}F.foes.push(spawn('depot',b.x,b.z));for(let i=0;i<Math.min(4,1+save.day/3|0);i++){const a=Math.random()*6.28;spawn(ground(),b.x+Math.cos(a)*20,b.z+Math.sin(a)*20,true)}}
       if(F.q&&bd<115){run.spawn=Math.max(run.spawn,6);if(!F.said){F.said=true;if(!save.st.fortSeen){save.st.fortSeen=1;say('That is a raider stronghold. Four gun towers and a fuel dump. Burn all five and it is ours.')}}}}
     if(F.q&&F.foes.length){const left=F.foes.filter(e=>e.alive).length;if(F.left!==undefined&&left<F.left&&left)toast(left+(left===1?' target left':' targets left'),'#ffe2b8',20,1.4);F.left=left;
-      if(!left){const q=F.q,n=170+save.day*28;save.forts.push(q.n);F.q=null;F.foes=[];F.left=undefined;G.scrap+=n;run.style+=n;Sound.play.win();toast('Stronghold taken  +'+n,'#9be886',24,3.2);say('Our flag is over '+q.name+'. I never thought I would say that.');if(!G.free&&!G.homeward)G.time+=30;for(const m of special)if(m.name==='flag'&&Math.hypot(m.position.x-q.x,m.position.z-q.z)<30)m.geometry=flagGeo(true);for(let i=0;i<8;i++)drop(p.x+rr2(12)+Math.sin(p.h)*14,p.z+rr2(12)+Math.cos(p.h)*14,i===0?true:i===1?'fuel':i<4?'ammo':false);store()}}
+      if(!left){const q=F.q,n=170+save.day*28;save.forts.push(q.n);F.q=null;F.foes=[];F.left=undefined;G.scrap+=n;run.style+=n;Sound.play.win();toast('Stronghold taken  +'+n,'#9be886',24,3.2);say('Our flag is over '+q.name+'. I never thought I would say that.');if(!G.free&&!G.homeward)G.time+=30;for(const m of special)if(m.name==='flag'&&Math.hypot(m.position.x-q.x,m.position.z-q.z)<30)m.geometry=flagGeo(true);for(let i=0;i<8;i++)drop(p.x+rr2(12)+Math.sin(p.h)*14,p.z+rr2(12)+Math.cos(p.h)*14,i===0?true:i===1?'boost':i<4?'ammo':false);store()}}
   }
   // ---- harpoon ----
   function hook(e,dt,dist){
     if(e.guard||p.dead)return;e.hk=(e.hk??3+Math.random()*3)-dt;const al=(e.x-p.x)*Math.sin(p.h)+(e.z-p.z)*Math.cos(p.h);
-    if(e.wind>0){e.wind-=dt;if(Math.random()<dt*40)sparks(e.x-Math.sin(e.h)*2,e.y+2.2,e.z-Math.cos(e.h)*2,1,.4);if(e.wind<=0&&!G.hook&&dist<44&&al>2){G.hook={e,t:7,b:0};Sound.play.rocket();Sound.play.crash(.4);p.shake=Math.max(p.shake,.35);toast('Harpooned!','#ff7a4a',26,1.6);if(navigator.vibrate)navigator.vibrate(80)}return}
+    if(e.wind>0){e.wind-=dt;if(Math.random()<dt*40)sparks(e.x-Math.sin(e.h)*2,e.y+2.2,e.z-Math.cos(e.h)*2,1,.4);if(e.wind<=0&&!G.hook&&dist<44&&al>2){G.hook={e,t:7,b:0};Sound.play.rocket();Sound.play.crash(.4);p.shake=Math.max(p.shake,.35);toast('Harpooned!','#ff7a4a',26,1.6);buzz(80)}return}
     if(e.hk<0&&dist<36&&al>7&&!G.hook){e.hk=9+Math.random()*4;e.wind=.8;Sound.play.alarm()}
   }
   function stepHook(dt){const h=G.hook;if(!h){cable.visible=false;return}const e=h.e,dx=e.x-p.x,dz=e.z-p.z,d=Math.hypot(dx,dz)||1;h.t-=dt;

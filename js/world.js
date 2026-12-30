@@ -48,7 +48,7 @@ function roadDist(x,z){
 }
 // Regions, far from home: white salt, black cinders, red canyon country. The ground shader uses the same sums.
 const regionAt=(x,z)=>{const f=smooth(1100,2000,Math.hypot(x,z)),a=Math.sin(x*.00105+2)*Math.sin(z*.0009+1),b=Math.sin(x*.0008-1.3)*Math.cos(z*.0012+.5);return[f*smooth(.3,.55,a),f*smooth(.3,.55,b),f*smooth(.3,.55,-b)]};
-const regionName=(x,z)=>{const[a,b,c]=regionAt(x,z);return a>.5?'The Salt Pan':b>.5?'The Cinders':c>.5?'Red Maze':'The Open Waste'};
+const regionName=(x,z)=>{const[a,b,c]=regionAt(x,z);return a>.5?'The Salt Pan':b>.5?'The Cinders':c>.5?'The Red Hills':'The Open Waste'};
 // Long swells everywhere, roads included. Landmarks, shops and Haven stand on levelled ground so nothing floats or sinks.
 const swell=(x,z)=>11*Math.sin(x*.0043+1)*Math.cos(z*.0037)+6*Math.sin(x*.009+z*.007)+4.5*Math.sin(x*.0172+2)*Math.cos(z*.0157+1);
 // repair shops beside the crossroads: a few near home, then scattered over the whole map
@@ -63,12 +63,12 @@ const mesa=(x,z,g=regionAt(x,z))=>smooth(.22-.2*g[2],.5-.22*g[2],Math.sin(x*.006
 function rawHeight(x,z,pads){
   let h=swell(x,z);const rd=roadDist(x,z),g=regionAt(x,z);let w=1;for(const q of pads){const dx=x-q.x,dz=z-q.z;if(dx*dx+dz*dz<q.b*q.b)w*=smooth(q.a,q.b,Math.hypot(dx,dz))}
   const m=smooth(9,55,rd)*w*(1-.85*g[0]);
-  h+=m*(3.4*Math.sin(x*.035+1.8*Math.sin(z*.014))+2.5*Math.sin(z*.041+1.2*Math.sin(x*.019))+.7*Math.sin(x*.11)*Math.sin(z*.09));
+  h+=m*(2.2*Math.sin(x*.029+1.5*Math.sin(z*.012))+1.7*Math.sin(z*.033+Math.sin(x*.016))+.35*Math.sin(x*.1)*Math.sin(z*.08));
   const M=mesa(x,z,g);
-  h+=m*(1-M)*smooth(.1,.5,Math.sin(x*.0036+4)*Math.cos(z*.0041+1))*8*(1-Math.abs(Math.sin(x*.021+z*.013+1.3*Math.sin(z*.017))));// dunes with sharp crests
-  if(M>0)h+=w*M*(24+12*g[2]+4*Math.sin(x*.03)*Math.sin(z*.027))*smooth(14,37,rd+3*Math.sin(x*.07)+3*Math.sin(z*.08));// canyon walls
+  h+=m*(1-M)*smooth(.1,.5,Math.sin(x*.0036+4)*Math.cos(z*.0041+1))*4*(1-Math.abs(Math.sin(x*.021+z*.013+1.3*Math.sin(z*.017))));// dunes with crests to hop over
+  if(M>0)h+=w*M*(8+4*g[2]+1.5*Math.sin(x*.03)*Math.sin(z*.027))*smooth(12,88,rd+3*Math.sin(x*.05)+3*Math.sin(z*.06));// broad hills you can drive straight over
   const rx=riverX(z),rz=.465*Math.cos(z*.0031+.5)+.418*Math.cos(z*.011),rv=Math.abs(x-rx-Math.round((x-rx)/RIVER)*RIVER)/Math.sqrt(1+rz*rz);
-  if(rv<24)h-=w*(1-M)*8.5*(1-smooth(9,24,rv))*smooth(11,34,rd);// dry river
+  if(rv<34)h-=w*(1-M)*2.6*(1-smooth(5,34,rv))*smooth(11,40,rd);// a shallow dry river bed, no banks to fall off
   for(const q of pads){const d=Math.hypot(x-q.x,z-q.z);if(d<q.b)h=lerp(q.y,h,smooth(q.a,q.b,d))}
   const d=Math.max(Math.abs(x),Math.abs(z))+12*Math.sin(x*.02+z*.017);
   return d>HALF-196?h+smooth(HALF-196,HALF,d)*(120+45*Math.sin(x*.013)*Math.cos(z*.011)+20*Math.sin((x+z)*.05)):h;

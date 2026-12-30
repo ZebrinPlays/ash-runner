@@ -1,6 +1,6 @@
 // All sound is synthesised: engine, wind, tyres, guns, impacts and a small sequenced soundtrack.
 const Sound=(()=>{
-  let ax,master,sfx,mus,noise,eng=[],engGain,engF,wind,windF,skid,rainG,roofG,washG,step=0,next=0,muted=false,mode='off',heat=0;
+  let ax,master,sfx,mus,echo,musV=.5,noise,eng=[],engGain,engF,wind,windF,skid,rainG,roofG,washG,step=0,next=0,muted=false,mode='off',heat=0;
   try{muted=localStorage.getItem('ash.mute')==='1'}catch(e){}
   const gainNode=(v,to)=>{const g=ax.createGain();g.gain.value=v;g.connect(to);return g};
   // iPhones mute web audio when the ringer switch is off. Declaring playback, or on older
@@ -22,7 +22,7 @@ const Sound=(()=>{
     try{
       ax=new(window.AudioContext||window.webkitAudioContext)();
       const comp=ax.createDynamicsCompressor();comp.connect(ax.destination);
-      master=gainNode(muted?0:.9,comp);sfx=gainNode(1,master);mus=gainNode(.5,master);
+      master=gainNode(muted?0:.9,comp);sfx=gainNode(1,master);mus=gainNode(musV,master);echo=gainNode(1,mus);{const d=ax.createDelay(1),fb=gainNode(.34,d),w=gainNode(.45,mus);d.delayTime.value=.37;echo.connect(d);d.connect(fb);d.connect(w)}
       noise=ax.createBuffer(1,ax.sampleRate*2,ax.sampleRate);const a=noise.getChannelData(0);for(let i=0;i<a.length;i++)a[i]=Math.random()*2-1;
       engGain=gainNode(0,sfx);engF=ax.createBiquadFilter();engF.type='lowpass';engF.frequency.value=400;engF.Q.value=2;engF.connect(engGain);
       for(const[t,m,v]of[['sawtooth',1,.5],['square',.5,.35],['sawtooth',1.503,.22]]){const o=ax.createOscillator();o.type=t;o.connect(gainNode(v,engF));o.start();eng.push([o,m])}
@@ -91,26 +91,33 @@ const Sound=(()=>{
     lose(){[220,207,165,110].forEach((f,i)=>tone(f,f*.97,.8,.11,'sawtooth',i*.22))},
   };
   // soundtrack: E phrygian, thickens as danger rises
-  const BASS=[0,0,12,0,0,1,0,0,0,0,12,0,3,0,1,-2],ROOT=[41.2,41.2,49,43.65],LEAD=[0,null,7,null,8,7,null,3,null,1,null,0,null,null,-2,null];
+  const BASS_=[[0,0,12,0,0,1,0,0,0,0,12,0,3,0,1,-2],[0,null,0,12,0,null,1,0,0,null,0,12,-2,null,3,1],[0,0,0,0,7,0,0,8,0,0,0,0,7,0,12,10]],ROOT=[41.2,41.2,49,43.65],LEAD=[0,null,7,null,8,7,null,3,null,1,null,0,null,null,-2,null];
   function kick(t,v){const o=ax.createOscillator(),g=ax.createGain();o.frequency.setValueAtTime(130,t);o.frequency.exponentialRampToValueAtTime(38,t+.12);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+.22);o.connect(g);g.connect(mus);o.start(t);o.stop(t+.25)}
   function tick(t,v,f,d){const s=ax.createBufferSource(),b=ax.createBiquadFilter(),g=ax.createGain();s.buffer=noise;b.type='highpass';b.frequency.value=f;g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+d);s.connect(b);b.connect(g);g.connect(mus);s.start(t,Math.random());s.stop(t+d)}
   function note(t,f,d,v,cut,type='sawtooth'){const o=ax.createOscillator(),b=ax.createBiquadFilter(),g=ax.createGain();o.type=type;o.frequency.value=f;b.type='lowpass';b.Q.value=5;b.frequency.setValueAtTime(cut,t);b.frequency.exponentialRampToValueAtTime(cut*.3+40,t+d);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(b);b.connect(g);g.connect(mus);o.start(t);o.stop(t+d)}
+  // a plucked steel string, a little out of tune, for the quiet miles
+  function pluck(t,f,v,d=1.6){const o=ax.createOscillator(),o2=ax.createOscillator(),b=ax.createBiquadFilter(),g=ax.createGain();o.type='sawtooth';o2.type='triangle';o.frequency.setValueAtTime(f*1.012,t);o.frequency.exponentialRampToValueAtTime(f,t+.09);o2.frequency.value=f*2.004;b.type='lowpass';b.Q.value=2;b.frequency.setValueAtTime(2600,t);b.frequency.exponentialRampToValueAtTime(320,t+d*.6);g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(v,t+.004);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(b);o2.connect(b);b.connect(g);g.connect(echo);o.start(t);o2.start(t);o.stop(t+d);o2.stop(t+d)}
+  function pad(t,f,d,v){for(const k of[1,1.498,2.003]){const o=ax.createOscillator(),b=ax.createBiquadFilter(),g=ax.createGain();o.type='sawtooth';o.frequency.value=f*k;b.type='lowpass';b.frequency.value=260;b.Q.value=1;g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(v/k,t+d*.4);g.gain.linearRampToValueAtTime(.0001,t+d);o.connect(b);b.connect(g);g.connect(mus);o.start(t);o.stop(t+d+.05)}}
+  const SCALE=[0,1,4,5,7,8,10,12,13,16,17,19];let deg=4,tune=0,warm=0;
   function music(){
     if(!ax||mode==='off'||ax.state!=='running')return;
     if(next<ax.currentTime-.3)next=ax.currentTime+.05;
     while(next<ax.currentTime+.15){
-      const s=step%16,bar=step>>4,r=ROOT[(bar>>1)%4],calm=mode==='menu',L=calm?0:heat;
-      if(calm){if(s%8===0)note(next,r*2,1.8,.16,500);if(s===4||s===11)note(next,r*(s===4?6:5.34),1.3,.045,1500,'triangle')}
+      warm+=(heat-warm)*.06;const s=step%16,bar=step>>4,r=ROOT[(bar>>1)%4],calm=mode==='menu',L=calm?0:warm,BASS=BASS_[tune%3];
+      if(calm||L<.24){// open road: a low drone, a slow pulse and a wandering guitar
+        if(s===0&&bar%2===0)pad(next,r*2,60/(calm?84:104)*8,.075);if(s===0||s===10)note(next,r*2,1.2,calm?.12:.17,420);
+        if(!calm&&s%4===0)kick(next,.16);if(!calm&&s%4===2)tick(next,.03,8200,.04);
+        const on=[0,3,6,8,11,14].includes(s)&&Math.random()<(bar%4===3?.25:.62);if(on){deg=Math.max(0,Math.min(SCALE.length-1,deg+(Math.random()*5|0)-2));pluck(next,82.4*Math.pow(2,SCALE[deg]/12)*(Math.random()<.12?2:1),.085+Math.random()*.05,1.2+Math.random())}}
       else{
-        note(next,r*Math.pow(2,BASS[s]/12),.2,.3,300+L*900+(s%4?0:250));
+        if(BASS[s]!==null)note(next,r*Math.pow(2,BASS[s]/12),.2,.3,300+L*900+(s%4?0:250));if(L>.6&&(s===6||s===14))kick(next,.4);if(s===0&&bar%2===0)pad(next,r*4,2.2,.03*L);
         if(s%4===0)kick(next,.55+.3*L);if(s%8===4&&L>.2)tick(next,.3,1500,.16);
         if(s%2===0||L>.5)tick(next,s%4===2?.12:.05,7500,.05);
         const l=LEAD[(s+(bar%2)*3)%16];if(L>.45&&l!==null&&bar%4>1)note(next,r*8*Math.pow(2,l/12),.24,.07,2200,'square');
       }
-      step++;next+=60/(calm?84:124)/4;
+      step++;next+=60/(calm?84:104+22*Math.min(1,Math.max(0,(L-.15)*2.5)))/4;
     }
   }
   setInterval(music,50);
-  return{patter,init,drive,play,setMode(m){mode=m},setHeat(h){heat=h},isMuted:()=>muted,toggle(){muted=!muted;if(ax)master.gain.value=muted?0:.9;try{localStorage.setItem('ash.mute',muted?'1':'0')}catch(e){}return muted},
+  return{patter,init,drive,play,setMusic(k){musV=[0,.25,.5,.8][k];if(mus)mus.gain.value=musV},setTune(k){tune=k},setMode(m){mode=m},setHeat(h){heat=h},isMuted:()=>muted,toggle(){muted=!muted;if(ax)master.gain.value=muted?0:.9;try{localStorage.setItem('ash.mute',muted?'1':'0')}catch(e){}return muted},
     suspend(){if(ax)ax.suspend();if(quiet)quiet.pause()},resume(){if(ax){ax.resume();if(quiet)quiet.play().catch(()=>{})}},state:()=>ax?ax.state:'none'};
 })();
