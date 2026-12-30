@@ -45,7 +45,7 @@ function terrain(x,z){
 }
 
 // ---- materials: every surface shares one fog that warms toward the sun ----
-const U={uSun:{value:new T.Vector3(0,.2,1)},uFogA:{value:new T.Color()},uFogB:{value:new T.Color()},uDens:{value:.0021},uTime:{value:0},uFlash:{value:0}};
+const U={uSun:{value:new T.Vector3(0,.2,1)},uFogA:{value:new T.Color()},uFogB:{value:new T.Color()},uDens:{value:.0021},uTime:{value:0},uFlash:{value:0},uWet:{value:0}};
 const FOGFN=`uniform vec3 uSun,uFogA,uFogB;uniform float uDens,uFlash;
 vec3 fogTint(vec3 d){float s=max(dot(d,uSun),0.);return mix(uFogA,uFogB,s*s*s*.85+.15*s)*(1.+uFlash);}`;
 function patch(m,extra){
@@ -53,6 +53,7 @@ function patch(m,extra){
     Object.assign(s.uniforms,U);
     s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vRel;').replace('#include <project_vertex>','#include <project_vertex>\nvRel=transpose(mat3(viewMatrix))*mvPosition.xyz;');
     s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vRel;\n'+FOGFN+(extra?extra.head:'')).replace('#include <color_fragment>','#include <color_fragment>\n'+(extra?extra.color:''))
+      .replace('#include <opaque_fragment>',(extra?extra.wet:'')+'#include <opaque_fragment>')
       .replace('#include <opaque_fragment>','#include <opaque_fragment>\n{float fd=length(vRel);float ff=1.-exp(-pow(fd*uDens,1.5));gl_FragColor.rgb=mix(gl_FragColor.rgb,fogTint(vRel/fd),ff);}');
   };
   m.customProgramCacheKey=()=>extra?'ground':'std';
@@ -61,10 +62,11 @@ function patch(m,extra){
 const MAT=patch(new T.MeshLambertMaterial({vertexColors:true}));
 const GLOW=new T.MeshBasicMaterial({vertexColors:true});
 const GROUND=patch(new T.MeshLambertMaterial({color:0xffffff}),{head:`
-uniform float uTime;
+uniform float uTime,uWet;
 float h2(vec2 p){p=fract(p*vec2(.1031,.1030));p+=dot(p,p.yx+33.33);return fract((p.x+p.y)*p.x);}
 float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h2(i),h2(i+vec2(1,0)),f.x),mix(h2(i+vec2(0,1)),h2(i+vec2(1,1)),f.x),f.y);}
 `,color:`
+float wetK=0.;
 { vec3 w=vRel+cameraPosition;vec2 p=w.xz;float dist=length(vRel);
   float n1=vn(p*.018),n2=vn(p*.13),n3=vn(p*1.7);float near=1.-smoothstep(20.,90.,dist);
   vec3 sand=mix(vec3(.30,.155,.085),vec3(.48,.27,.145),n1*.65+n2*.35);
@@ -90,7 +92,12 @@ float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h2(i)
   asp=mix(asp,sand*.9,drift*.85);
   float rut=(1.-smoothstep(.1,.5,abs(abs(off)-9.2)))*.25*near;sand*=1.-rut;
   diffuseColor.rgb=mix(sand*(1.-.25*(1.-smoothstep(edge,edge+3.,rd))),asp,road);
-}`});
+  if(uWet>.01){ // soaked ground darkens; puddles and the road pick up the sky
+    vec3 vd=vRel/dist;float pud=smoothstep(.56,.66,vn(p*.11+17.))*(1.-smoothstep(120.,220.,dist));float gl=pow(1.-min(1.,abs(vd.y)*1.6),3.);
+    diffuseColor.rgb*=1.-uWet*(.34+.3*max(pud,road*.6));wetK=uWet*max(pud*.85,road*.45)*(.18+.82*gl);
+    wetK*=.8+.4*vn(p*.9+uTime*.7)*near+.2*(1.-near);}
+}`,wet:`{vec3 rd2=reflect(vRel/length(vRel),vec3(0.,1.,0.));outgoingLight=mix(outgoingLight,fogTint(rd2)*1.05,clamp(wetK,0.,.8));}
+`});
 
 // ---- geometry kit ----
 const _c=new T.Color(),_m=new T.Matrix4(),_q=new T.Quaternion(),_e=new T.Euler(),_v=new T.Vector3(),_s=new T.Vector3();
@@ -279,9 +286,9 @@ const MOODS=[
   {name:'Cold moon',sun:[-.35,.4,.75],top:'#0a1220',mid:'#1d2f45',a:'#1c2b3b',b:'#4b6a82',disc:'#cfe4f2',light:'#9dc0dc',li:1.5,sky:'#5d7c9c',ground:'#2a2530',hi:1.25,dens:.0024,stars:1,lamp:1},
 ];
 let mood=MOODS[0];
-function setMood(m,storm=0){
+function setMood(m,storm=0,rain=0){
   mood=m;U.uSun.value.set(...m.sun).normalize();
-  const dust=_c.set(m.lamp>.8?'#1a1b20':'#5a3320');U.uFogA.value.set(m.a).lerp(dust,storm*.8);U.uFogB.value.set(m.b).lerp(dust,storm*.85);U.uDens.value=m.dens*(1+storm*5.5);
-  SKYU.uTop.value.set(m.top);SKYU.uMid.value.set(m.mid);SKYU.uDisc.value.set(m.disc);SKYU.uStars.value=m.stars;SKYU.uStorm.value=storm;
-  sun.color.set(m.light);sun.intensity=m.li*(1-storm*.7);hemi.color.set(m.sky);hemi.groundColor.set(m.ground);hemi.intensity=m.hi*1.55*(1-storm*.25);
+  const dust=_c.set(m.lamp>.8?'#1a1b20':'#5a3320');U.uFogA.value.set(m.a).lerp(dust,storm*.8);U.uFogB.value.set(m.b).lerp(dust,storm*.85);U.uDens.value=m.dens*(1+storm*5.5+rain*.75);if(rain){const w=_c.set(m.lamp>.8?'#1b2530':'#5d5f63');U.uFogA.value.lerp(w,rain*.72);U.uFogB.value.lerp(w,rain*.6)}
+  SKYU.uTop.value.set(m.top);SKYU.uMid.value.set(m.mid);SKYU.uDisc.value.set(m.disc);SKYU.uStars.value=m.stars;SKYU.uStorm.value=Math.max(storm,rain*.5);if(rain){_c.set(m.lamp>.8?'#0e151d':'#3a3b42');SKYU.uTop.value.lerp(_c,rain*.6);SKYU.uMid.value.lerp(_c,rain*.6);SKYU.uDisc.value.multiplyScalar(1-rain*.75)}
+  sun.color.set(m.light);sun.intensity=m.li*(1-storm*.7)*(1-rain*.45);hemi.color.set(m.sky);hemi.groundColor.set(m.ground);hemi.intensity=m.hi*1.55*(1-storm*.25);if(rain){_c.set(m.lamp>.8?'#8fa6b8':'#c9c6c2');sun.color.lerp(_c,rain*.6);hemi.color.lerp(_c,rain*.5);hemi.intensity*=1+rain*.25}
 }

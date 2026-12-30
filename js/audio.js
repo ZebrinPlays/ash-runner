@@ -1,6 +1,6 @@
 // All sound is synthesised: engine, wind, tyres, guns, impacts and a small sequenced soundtrack.
 const Sound=(()=>{
-  let ax,master,sfx,mus,noise,eng=[],engGain,engF,wind,windF,skid,step=0,next=0,muted=false,mode='off',heat=0;
+  let ax,master,sfx,mus,noise,eng=[],engGain,engF,wind,windF,skid,rainG,roofG,step=0,next=0,muted=false,mode='off',heat=0;
   try{muted=localStorage.getItem('ash.mute')==='1'}catch(e){}
   const gainNode=(v,to)=>{const g=ax.createGain();g.gain.value=v;g.connect(to);return g};
   // iPhones mute web audio when the ringer switch is off. Declaring playback, or on older
@@ -27,7 +27,7 @@ const Sound=(()=>{
       engGain=gainNode(0,sfx);engF=ax.createBiquadFilter();engF.type='lowpass';engF.frequency.value=400;engF.Q.value=2;engF.connect(engGain);
       for(const[t,m,v]of[['sawtooth',1,.5],['square',.5,.35],['sawtooth',1.503,.22]]){const o=ax.createOscillator();o.type=t;o.connect(gainNode(v,engF));o.start();eng.push([o,m])}
       const loop=(type,f,q)=>{const s=ax.createBufferSource();s.buffer=noise;s.loop=true;const b=ax.createBiquadFilter();b.type=type;b.frequency.value=f;b.Q.value=q;const g=gainNode(0,sfx);s.connect(b);b.connect(g);s.start();return[g,b]};
-      [wind,windF]=loop('bandpass',500,.6);[skid]=loop('bandpass',1700,3);
+      [wind,windF]=loop('bandpass',500,.6);[skid]=loop('bandpass',1700,3);[rainG]=loop('highpass',2600,.4);[roofG]=loop('bandpass',820,1.4);
       ax.resume();
     }catch(e){ax=null}
   }
@@ -39,6 +39,7 @@ const Sound=(()=>{
     for(const[o,m]of eng)set(o.frequency,(34+rpm*78+s.boost*20)*m);
     set(engF.frequency,220+rpm*700+s.throttle*500+s.boost*1500);set(engGain.gain,s.on?.1+.07*s.throttle+.07*s.boost:0,.1);
     set(wind.gain,s.on?.03+Math.pow(s.speed/75,2)*.22+s.storm*.3:s.storm*.1+.015,.2);set(windF.frequency,300+s.speed*9+s.boost*500);
+    const rn=s.rain||0;set(rainG.gain,s.on?rn*(.045+s.speed*.0006):0,.3);set(roofG.gain,s.on?rn*(.05+Math.random()*.03):0,.04);
     set(skid.gain,s.on?Math.min(.13,Math.max(0,s.slip-5)*.014):0);
   }
   function hit(dur,f0,f1,vol,type='lowpass',q=1){
@@ -60,6 +61,8 @@ const Sound=(()=>{
     pickup(){[523,784,1047,1568].forEach((f,i)=>tone(f,f,.22,.11,'triangle',i*.06))},
     scrap(){tone(1150,1500,.07,.05,'triangle')},
     repair(){tone(420,840,.25,.12,'triangle');tone(630,1260,.25,.08,'triangle',.1)},
+    squelch(){hit(.12,2600,1500,.05,'bandpass',2);tone(1250,1250,.05,.035,'square',.1)},
+    wiper(){hit(.32,300,640,.05,'bandpass',3);tone(92,70,.07,.05,'triangle')},
     click(){tone(330,220,.06,.12,'square')},
     buy(){tone(196,196,.08,.14,'square');tone(392,392,.16,.12,'square',.08);hit(.12,5000,1500,.12)},
     deny(){tone(130,110,.18,.14,'square')},

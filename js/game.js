@@ -2,9 +2,6 @@
 const renderer=new T.WebGLRenderer({canvas:document.getElementById('gl'),antialias:true,powerPreference:'high-performance'});
 renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.15;renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFShadowMap;
 const camera=new T.PerspectiveCamera(60,1,.3,1150);camera.rotation.order='YXZ';
-const mirCam=new T.PerspectiveCamera(20,3.45,2.8,1150);mirCam.rotation.order='YXZ';
-const mirRT=new T.WebGLRenderTarget(360,104),mirScene=new T.Scene(),flat=new T.OrthographicCamera(0,1,1,0,-1,1);
-{const q=new T.PlaneGeometry(1,1);q.translate(.5,.5,0);const uv=q.attributes.uv;for(let i=0;i<4;i++)uv.setX(i,1-uv.getX(i));mirScene.add(new T.Mesh(q,new T.MeshBasicMaterial({map:mirRT.texture,fog:false})))}
 let quality=2,avg=16,driveAvg=16.67;try{const q=+localStorage.getItem('ash.q');if(q>=1&&q<=2)quality=Math.min(2,q+.25)}catch(e){}// start near what this phone settled on last time
 
 // ---- save ----
@@ -24,7 +21,7 @@ const store=()=>{try{localStorage.setItem('ash.save',JSON.stringify(save))}catch
 const G={mode:'title',cabin:false,moving:false,t:0,foes:[],caches:[],marks:[],toasts:[],radio:null,lock:null,scrap:0,got:0,time:99,combo:0,comboT:0,homeward:false,hint:'',p:{x:0,z:0,y:0,h:0,speed:0,steer:0,lever:0,heat:0,hot:false,b:0,shake:0,flash:0,hull:100,maxHull:100}};
 const p=G.p,keys={};let touches={},storm=0,run={},queue=[],slow=1,bolt=0;
 const toast=(t,c='#ffe2b8',size=20,life=1.7)=>{G.toasts=G.toasts.filter(q=>q.t!==t);G.toasts.unshift({t,c,size,life,max:life});G.toasts.length=Math.min(4,G.toasts.length)};
-const say=(t,who='HAVEN RADIO')=>queue.push({t,who,life:2.2+t.length*.045});
+const say=(t,who='HAVEN RADIO')=>queue.push({t,who,life:2.6+t.length*.06});
 const pick=a=>a[Math.random()*a.length|0];
 function award(n,label){G.combo=G.comboT>0?Math.min(9,G.combo+1):1;G.comboT=4;n=Math.round(n*(1+(G.combo-1)*.15));G.scrap+=n;run.style+=n;if(label)toast(label+'  +'+n,'#f0b64a',17,1.3)}
 
@@ -37,18 +34,18 @@ function plan(day){// which caches, how long
 }
 function startRun(){
   Sound.init();const D=plan(save.day),u=save.up;
-  restoreItems();G.goal=null;mk.side=mk.y=0;for(const e of G.foes)e.m.visible=false;G.foes=[];for(const k of pickups){k.visible=false;k.on=false}
+  restoreItems();G.goal=null;for(const e of G.foes)e.m.visible=false;G.foes=[];for(const k of pickups){k.visible=false;k.on=false}
   Object.assign(p,{x:roadV(0,6),z:6,h:.12,vx:0,vz:0,vy:0,speed:0,steer:0,lever:0,heat:0,hot:false,b:0,shake:0,flash:0,maxHull:100+u.armor*35,air:0,air0:false,slip:0,gun:0,recoil:0,w:0,loose:0,hop:0,slide:0,drift:false,back:0,jam:0,rev:0,pitch:0,roll:0,susp:0,suspV:0,dead:0,inv:0});
   p.y=terrain(p.x,p.z);p.hull=p.maxHull;touches={};
   G.caches=D.caches.map(c=>({...c,got:false}));if(isBoss(save.day))G.caches.push({x:0,z:0,got:false,boss:true,place:'War Rig'});
   Object.assign(G,{mode:'run',cabin:true,moving:true,scrap:0,got:0,time:D.time,combo:0,comboT:0,homeward:false,toasts:[],radio:null,lock:null,hint:''});queue=[];
   run={style:0,kills:0,seen:{},spawn:16,caches:0,total:D.time,D,driven:0,teach:save.taught?9:0,warned:false};storm=0;slow=1;
   cacheMeshes.forEach((m,i)=>{const c=G.caches[i];m.visible=m.beam.visible=!!c&&!c.boss;if(c&&!c.boss){m.position.set(c.x,terrain(c.x,c.z),c.z);m.rotation.y=i;m.beam.position.copy(m.position);c.m=m}});
-  setMood(D.mood);hero.visible=false;hood.visible=true;buildGuns(u.guns);show(null);Sound.setMode('run');
+  setMood(D.mood);Weather.start(save.day);hero.visible=false;hood.visible=true;buildGuns(u.guns);show(null);Sound.setMode('run');
   if(isBoss(save.day))spawnRig();else for(const c of G.caches)if(save.day>1&&Math.random()<Math.min(.9,.2+save.day*.12))spawn(kind(),c.x+rr2(25),c.z+rr2(25),true);
   toast('Day '+save.day,'#ffe2b8',34,2.6);
   if(isBoss(save.day))say('A war rig is on the roads and it has one of our caches. Break it open.');
-  else if(save.day===1)say('Caches show as blue light. Grab them all, then bring it home to the green light.');
+  else if(save.day===1)say('Blue mark on the compass is your next cache. Get them all, then follow green home.');
   else say(pick(['Clear road out. It never lasts.','Scouts marked '+G.caches.length+' caches. Get back before the sky turns.','Raiders are up early. So are you. Good.','Keep the gun pointed at them and it does the rest.']));
 }
 
@@ -125,6 +122,7 @@ const groundAt=(x,z,y)=>{const t=terrain(x,z),q=rampAt(x,z);return q&&q.h>t&&q.h
 const _a=new T.Vector3(),_b=new T.Vector3();
 
 function stepFoe(e,dt){
+  {const f=e.hp/e.max;if(f<.66&&Math.random()<dt*(f<.33?26:11))puff(e.x+rr2(.5),e.y+1.5,e.z+rr2(.5),{life:1.1,vx:e.vx*.4,vz:e.vz*.4,vy:3,s:.6,s1:2.8,a:f<.33?.5:.32,c:f<.33?'#2a2220':'#8a7a6c'});if(f<.33&&Math.random()<dt*14)puff(e.x+rr2(.4),e.y+1.4,e.z+rr2(.4),{life:.35,vx:e.vx*.8,vz:e.vz*.8,vy:3,s:.5,s1:1,a:.7,add:.6,c:'#ff7a2a',k:1.6})}
   const K=e.K,dx=p.x-e.x,dz=p.z-e.z,dist=Math.hypot(dx,dz);e.cd-=dt;e.hop-=dt;e.loose-=dt;let airborne=false;
   if(e.type==='rig'){// follows the roads, turning at crossings
     if(e.hit>0)e.hit-=dt;e.s+=e.dir*K.top*dt;e.last-=dt;const o=e.axis?roadV(e.k,e.s):roadH(e.k,e.s),x=e.axis?o:e.s,z=e.axis?e.s:o;
@@ -274,11 +272,11 @@ function stepRules(dt){
   else{const at=c=>c.boss?G.foes.find(f=>f.type==='rig'):c,D=c=>{const e=!c.got&&at(c);return e?Math.hypot(e.x-p.x,e.z-p.z):1e9};let b=null,bd=1e9;for(const c of G.caches){const d=D(c);if(d<bd){bd=d;b=c}}
     if(b&&(!run.goal||D(run.goal)*.7>bd))run.goal=b;const g=b&&run.goal,e=g&&at(g);G.goal=e?{x:e.x,z:e.z,c:g.boss?'#ff7a4a':'#6fe3f2'}:null}
   for(const t of G.toasts)t.life-=dt;G.toasts=G.toasts.filter(t=>t.life>0);
-  if(G.radio){G.radio.life-=dt;if(G.radio.life<=0)G.radio=null}else if(queue.length){G.radio=queue.shift();G.radio.right=!!G.marks[0]&&G.marks[0].x<Cockpit.L.W*.45}
+  if(G.toasts.length);else if(G.radio){G.radio.life-=dt;if(G.radio.life<=0)G.radio=null}else if(queue.length){G.radio=queue.shift();G.radio.max=G.radio.life;Sound.play.squelch()}
   let near_=0;for(const e of G.foes)if(!e.guard&&Math.hypot(e.x-p.x,e.z-p.z)<110)near_++;Sound.setHeat(clamp(near_*.35+(G.homeward?.4:0)+(storm>.1?.3:0),.1,1));
 }
 function step(dt){
-  dt*=slow;G.t+=dt;U.uTime.value+=dt;stepPlayer(dt);for(const e of G.foes)if(e.alive)stepFoe(e,dt);stepGun(dt);poseGuns(dt);stepRules(dt);stepFx(dt);
+  dt*=slow;G.t+=dt;U.uTime.value+=dt;stepPlayer(dt);for(const e of G.foes)if(e.alive)stepFoe(e,dt);stepGun(dt);poseGuns(dt);stepRules(dt);Weather.step(dt,p,storm);stepFx(dt);
   if(p.dead&&G.mode==='run'){p.dead+=dt/slow;if(p.dead>2.6)finish(false)}
 }
 
@@ -297,11 +295,11 @@ function finish(ok){
 }
 // ---- menus ----
 function show(id){for(const s of document.querySelectorAll('.screen'))s.hidden=s.id!==id;$('pauseBtn').hidden=!!id;document.body.dataset.screen=id||'run'}
-function hub(){G.cabin=false;hood.visible=false;hero.visible=true;for(const e of G.foes)e.m.visible=false;G.foes=[];for(const m of cacheMeshes)m.visible=m.beam.visible=false;for(const m of pickups)m.on=m.visible=false;storm=0;hero.geometry.dispose();hero.geometry=heroGeo(save.up)}
+function hub(){G.cabin=false;Weather.calm();hood.visible=false;hero.visible=true;for(const e of G.foes)e.m.visible=false;G.foes=[];for(const m of cacheMeshes)m.visible=m.beam.visible=false;for(const m of pickups)m.on=m.visible=false;storm=0;hero.geometry.dispose();hero.geometry=heroGeo(save.up)}
 function title(){G.mode='title';hub();setMood(MOODS[0]);Sound.setMode('menu');$('go').textContent=save.day>1||save.bank?'Continue, day '+save.day:'Start driving';$('fresh').hidden=!(save.day>1||save.bank);$('best').textContent=save.best?'Best: '+save.best+(save.best>1?' days':' day')+' survived, '+save.kills+' raiders wrecked':'Ten days. Two war rigs. One way out.';show('title')}
 function garage(){
   G.mode='garage';hub();const D=plan(save.day);setMood(D.mood);Sound.setMode('menu');$('bank').textContent=save.bank;
-  $('brief').innerHTML='<b>Day '+save.day+'</b> '+D.mood.name+'. '+(D.caches.length+(isBoss(save.day)?1:0))+' caches, storm in '+Cockpit.clock(D.time)+(isBoss(save.day)?'. <em>War rig on the roads.</em>':'.');
+  $('brief').innerHTML='<b>Day '+save.day+'</b> '+D.mood.name+', '+Weather.at(save.day).name.toLowerCase()+'. '+(D.caches.length+(isBoss(save.day)?1:0))+' caches, storm in '+Cockpit.clock(D.time)+(isBoss(save.day)?'. <em>War rig on the roads.</em>':'.');
   $('ups').innerHTML=Object.entries(UP).map(([k,v])=>{const l=save.up[k],c=COST[l];return`<button class="up" data-k="${k}" ${l>4?'disabled':''} ${c>save.bank?'data-poor':''}><span class="n">${v.name}</span><span class="d">${v.d}</span><span class="pips">${[0,1,2,3,4].map(i=>`<i${i<l?' class="on"':''}></i>`).join('')}</span><span class="c">${l>4?'Max':c}</span></button>`}).join('');
   show('garage');
 }
@@ -343,23 +341,11 @@ for(const ev of['touchmove','gesturestart'])document.addEventListener(ev,e=>{if(
 // ---- camera and drawing ----
 function lens(cx,hor,f,W,H){const w=2*Math.max(cx,W-cx),h=2*Math.max(hor,H-hor);camera.fov=2*Math.atan(h/2/f)*57.2958;camera.aspect=w/h;camera.setViewOffset(w,h,w/2-cx,h/2-hor,W,H);PU.uPx.value=f*renderer.getPixelRatio()}
 const TURN=new T.Quaternion(0,1,0,0);// half turn about y
-// place the goal marker and gun sight with this frame's camera, so they stay glued to the world
-const mk={side:0,y:0};
-function placeMarks(dt){
-  const q=G.goal;G.marks=[];
-  if(q){const L=Cockpit.L,W=L.W,s=project(q.x,terrain(q.x,q.z)+5,q.z);let a=Math.atan2(q.x-p.x,q.z-p.z)-p.h;a=Math.atan2(Math.sin(a),Math.cos(a));
-    const m=mk.side?.13:.1,out=s.behind||s.x<W*m||s.x>W*(1-m);
-    // right behind the car either way round is as good: stay on the side already shown
-    if(!out)mk.side=0;else if(!mk.side||Math.abs(a)<2.5)mk.side=s.behind||Math.abs(a)>1.3?(a>0?-1:1):(s.x<W/2?-1:1);
-    const y=out?L.hor:s.y;mk.y=mk.y?mk.y+(y-mk.y)*Math.min(1,(out?8:20)*dt):y;
-    G.marks.push({x:s.x,y:mk.y,edge:mk.side,c:q.c,t:Math.round(Math.hypot(q.x-p.x,q.z-p.z))+' m'})}
-  if(G.lock&&G.lock.w){const s=project(...G.lock.w);G.lock.x=s.x;G.lock.y=s.y}
-}
 let look=0,frame=0,sizeKey='',shown=0,slowAt=0,locked=false;renderer.shadowMap.autoUpdate=false;
 function draw(dt){
   const W=hud.clientWidth,H=hud.clientHeight;if(!W||!H)return;const L=Cockpit.measure(W,H);if(L.flip)touches={};
-  const inCar=G.cabin,h=inCar?L.glH:H,pr=Math.min(devicePixelRatio||1,quality),sk=[W,h,pr].join();if(sk!==sizeKey){sizeKey=sk;renderer.setPixelRatio(pr);renderer.setSize(W,h,false);const s=renderer.domElement.style;s.width=W+'px';s.height=h+'px'}
-  setMood(mood,storm);hemi.intensity*=(1+U.uFlash.value)*(inCar?1:1.25+mood.lamp*1.3);
+  const inCar=G.cabin,h=inCar?L.glH:H,pr=Math.min(devicePixelRatio||1,quality),sk=[W,h,pr].join();if(sk!==sizeKey){sizeKey=sk;renderer.setPixelRatio(pr);renderer.setSize(W,h,false);const s=renderer.domElement.style;s.width=W+'px';s.height=h+'px';const b=$('pauseBtn').style,q=L.pause;b.left=q.x-q.r+'px';b.top=q.y-q.r+'px';b.width=b.height=q.r*2+'px'}
+  setMood(mood,Math.max(storm,inCar?Weather.S.dust*.3:0),inCar?Weather.S.rain:0);hemi.intensity*=(1+U.uFlash.value)*(inCar?1:1.25+mood.lamp*1.3);
   let fx=p.x,fz=p.z;
   if(inCar){
     const fast=clamp((p.speed-40)/35,0,1),sh=p.shake*.13+fast*.004+p.b*.006,ex=p.x,ez=p.z,si=Math.sin(p.h),co=Math.cos(p.h),dead=p.dead?Math.min(1,p.dead*1.2):0;
@@ -375,15 +361,12 @@ function draw(dt){
     hero.position.set(x,y,z);hero.rotation.set(0,.12,0);camera.position.set(x+Math.sin(a)*r,y+1.55,z+Math.cos(a)*r);camera.position.y=Math.max(camera.position.y,terrain(camera.position.x,camera.position.z)+.8);camera.lookAt(x,y+.95,z);
     land?lens(W*(G.mode==='title'?.68:.27),H*.56,H*1.05,W,h):lens(W/2,H*(G.mode==='title'?.5:.2),W*(G.mode==='title'?1.15:1),W,h);lamp.intensity=0;
   }
-  camera.updateMatrixWorld();sky.position.copy(camera.position);if(inCar)placeMarks(dt);
+  camera.updateMatrixWorld();sky.position.copy(camera.position);
   const bl=special.find(m=>m.name==='beacon');if(bl)bl.visible=U.uTime.value%1.6<.9;
   for(const b of[havenBeam,...cacheMeshes.map(m=>m.beam)])if(b!==havenBeam?b.visible:true){const o=b===havenBeam?HAVEN:b.position,d=Math.hypot(o.x-camera.position.x,o.z-camera.position.z);if(b===havenBeam){b.visible=inCar&&G.homeward;b.position.set(HAVEN.x,terrain(HAVEN.x,HAVEN.z),HAVEN.z)}b.scale.set(Math.max(1.1,d*.006),110,Math.max(1.1,d*.006))}
   const s=U.uSun.value,q=6;sun.target.position.set(Math.round((fx+Math.sin(p.h)*(inCar?45:0))/q)*q,terrain(fx,fz),Math.round((fz+Math.cos(p.h)*(inCar?45:0))/q)*q);sun.position.copy(sun.target.position).addScaledVector(s,200);
-  frame++;const mir=inCar&&frame%2===0;if(frame%8===1){const c=camera.position;cull(c.x,c.z,quality<1.5?.75:1)}
-  if(mir){mirCam.position.set(p.x,p.y+2.1,p.z);mirCam.rotation.set(-p.pitch*.85-.03,p.h,p.roll);sky.position.copy(mirCam.position);hood.visible=false;const px=PU.uPx.value;PU.uPx.value=110;const hid=[];for(const m of culled)if(m.visible&&Math.hypot(m.cx-p.x,m.cz-p.z)-m.cr>m.reach*.3){m.visible=false;hid.push(m)}renderer.setRenderTarget(mirRT);renderer.render(scene,mirCam);renderer.setRenderTarget(null);for(const m of hid)m.visible=true;PU.uPx.value=px;hood.visible=true;sky.position.copy(camera.position);camera.updateMatrixWorld()}
-  renderer.shadowMap.needsUpdate=!inCar||frame%2===1||frame<4;// shadows and mirror take turns
+  frame++;if(frame%8===1){const c=camera.position;cull(c.x,c.z,quality<1.5?.75:1)}renderer.shadowMap.needsUpdate=true;
   renderer.setViewport(0,0,W,h);renderer.autoClear=true;renderer.render(scene,camera);
-  if(inCar){const[ox,oy]=Cockpit.jolt,m={...L.mir,x:L.mir.x+ox,y:L.mir.y+oy};renderer.autoClear=false;renderer.setViewport(m.x,h-m.y-m.h,m.w,m.h);renderer.setScissor(m.x,h-m.y-m.h,m.w,m.h);renderer.setScissorTest(true);renderer.clearDepth();renderer.render(mirScene,flat);renderer.setScissorTest(false);renderer.setViewport(0,0,W,h)}
   Cockpit.draw(G,dt);
 }
 let last=0,beat=16.67,owed=0;
@@ -400,7 +383,7 @@ function loop(now){
     if(quality===1.5&&avg>slowAt-2.5&&avg<36){quality=2;locked=true}// sharpness was not the cause (30 fps power saving): keep the good picture
     else if(quality>1.5)quality-=.25;else if(sun.castShadow)sun.castShadow=false;else if(quality>1)quality-=.25;else locked=true;frame=60;avg=18;try{localStorage.setItem('ash.q',quality)}catch(e){}}}}
   if(!window.__test){if(G.mode==='run'){const n=dt>.026?2:1;for(let i=0;i<n;i++)if(G.mode==='run')step(dt/n)}else if(G.mode!=='pause'){U.uTime.value+=dt;stepFx(dt)}}
-  Sound.drive({speed:p.speed,throttle:p.lever,boost:p.b,slip:p.slip||0,storm,on:G.mode==='run'&&!p.dead});
+  Sound.drive({speed:p.speed,throttle:p.lever,boost:p.b,slip:p.slip||0,storm,rain:Weather.S.rain,on:G.mode==='run'&&!p.dead});
   draw(dt);
 }
 title();$('load').remove();requestAnimationFrame(loop);

@@ -53,8 +53,8 @@ function explode(x,y,z,k=1){
 }
 // ash on the wind
 const AN=260,ag=new T.BufferGeometry();{const a=new Float32Array(AN*3);for(let i=0;i<a.length;i++)a[i]=Math.random()*40;ag.setAttribute('position',new T.BufferAttribute(a,3))}
-const AU={uTime:U.uTime,uPx:PU.uPx,uCol:{value:new T.Color('#d8b89a')},uStorm:SKYU.uStorm};
-const ash=new T.Points(ag,new T.ShaderMaterial({uniforms:AU,transparent:true,depthWrite:false,vertexShader:`uniform float uTime,uPx,uStorm;varying float a;void main(){vec3 p=position+vec3(uTime*(1.5+uStorm*16.),-uTime*.9+sin(uTime+position.x)*.5,uTime*.7);p=mod(p-cameraPosition,40.)-20.;float l=length(p);a=(1.-smoothstep(12.,20.,l))*smoothstep(1.,3.,l);vec4 q=viewMatrix*vec4(p+cameraPosition,1.);gl_Position=projectionMatrix*q;gl_PointSize=clamp(.05*uPx/max(-q.z,1.),1.,9.);}`,
+const ashOff=new T.Vector3(),AU={uOff:{value:ashOff},uTime:U.uTime,uPx:PU.uPx,uCol:{value:new T.Color('#d8b89a')},uStorm:SKYU.uStorm};
+const ash=new T.Points(ag,new T.ShaderMaterial({uniforms:AU,transparent:true,depthWrite:false,vertexShader:`uniform vec3 uOff;uniform float uTime,uPx;varying float a;void main(){vec3 p=position+uOff+vec3(0.,sin(uTime+position.x)*.5,0.);p=mod(p-cameraPosition,40.)-20.;float l=length(p);a=(1.-smoothstep(12.,20.,l))*smoothstep(1.,3.,l);vec4 q=viewMatrix*vec4(p+cameraPosition,1.);gl_Position=projectionMatrix*q;gl_PointSize=clamp(.05*uPx/max(-q.z,1.),1.,9.);}`,
   fragmentShader:'varying float a;uniform vec3 uCol;void main(){float r=length(gl_PointCoord-.5)*2.;gl_FragColor=vec4(uCol,a*.6*(1.-smoothstep(.2,1.,r)));}'}));ash.frustumCulled=false;ash.renderOrder=6;scene.add(ash);
 
 // ---- tracers and debris ----
