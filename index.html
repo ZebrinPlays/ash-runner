@@ -81,22 +81,22 @@ body.boxed .screen{z-index:1}
   <div class="acts row"><button id="next" class="main">To the garage</button><button id="again" class="text">Straight back out</button></div>
 </section>
 <section id="paused" class="screen" hidden>
-  <h2>Paused</h2><p>The compass on the roof shows the way: blue for a cache, green for home, red for raiders. Left thumb steers. Slide your right thumb up for speed, into the red to boost, down to brake. The orange marker on the speed gauge is what you asked for. Hold REVERSE to back up. Steer hard at speed to drift. Brake while steering to swing the car round.</p>
+  <h2>Paused</h2><p>The compass on the roof shows the way: blue for a cache, green for home, red for raiders. Left thumb steers. Slide your right thumb up for speed, into the red to boost, down to brake. The orange marker on the speed gauge is what you asked for. Hold REVERSE to back up. Your guns fire by themselves at raiders in front of you. Tap the windscreen, or the middle of the wheel, to fire a rocket when the ring on the wheel is lit. Boost into a raider that brakes in front of you to crush it. Steer hard at speed to drift. Brake while steering to swing the car round.</p>
   <div class="acts"><button id="resume" class="main">Keep driving</button><button class="text mute">Sound on</button><button class="text full" hidden>Full screen</button><button id="quit" class="text">Abandon run, lose its scrap</button></div>
   <p id="fit"></p>
 </section>
 </div>
 <script>addEventListener("error",()=>{const l=document.getElementById("load");if(l)l.textContent="This device could not start 3D graphics. Close other tabs and reload, or try another browser."})</script>
-<script src="js/three.min.js?v=9"></script>
-<script src="js/world.js?v=9"></script>
-<script src="js/audio.js?v=9"></script>
-<script src="js/fx.js?v=9"></script>
-<script src="js/weather.js?v=9"></script>
-<script src="js/cockpit.js?v=9"></script>
-<script src="js/game.js?v=9"></script>
+<script src="js/three.min.js?v=10"></script>
+<script src="js/world.js?v=10"></script>
+<script src="js/audio.js?v=10"></script>
+<script src="js/fx.js?v=10"></script>
+<script src="js/weather.js?v=10"></script>
+<script src="js/cockpit.js?v=10"></script>
+<script src="js/game.js?v=10"></script>
 <script>
 // Updates: compare this page's version with version.json, skipping every cache, and reload when it is behind.
-{const BUILD=9,v=document.getElementById('ver');let busy=false;v.textContent='Version '+BUILD;
+{const BUILD=10,v=document.getElementById('ver');let busy=false;v.textContent='Version '+BUILD;
 async function check(tapped){
   if(busy||G.mode==='run'||G.mode==='pause')return;busy=true;if(tapped)v.textContent='Checking';
   try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'}),n=(await r.json()).build;

@@ -64,6 +64,10 @@ const Sound=(()=>{
   const play={
     gun(){hit(.09,3800,500,.2);tone(190,60,.07,.16,'square')},
     shot(v=1){hit(.1,1800,300,.16*v)},
+    rocket(){hit(.9,2600,220,.42,'bandpass',.8);tone(160,55,.35,.25,'sawtooth')},
+    thunk(){hit(.05,2600,900,.16,'bandpass',2);tone(420,210,.04,.07,'square')},
+    honk(v=1){tone(392,388,.32,.1*v,'sawtooth');tone(311,308,.32,.1*v,'sawtooth')},
+    ready(){tone(660,660,.07,.07,'triangle');tone(990,990,.12,.07,'triangle',.08)},
     ping(){tone(1900+Math.random()*1400,900,.08,.05,'triangle')},
     crash(f=1){hit(.45,1400,90,.35+.4*f);tone(110,32,.3,.4*f,'triangle');hit(.2,5200,1800,.14*f,'bandpass',2)},
     smash(){hit(.2,2600,300,.28);hit(.1,5000,2500,.1,'highpass')},

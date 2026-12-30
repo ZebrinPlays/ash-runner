@@ -153,7 +153,7 @@ const Cockpit=(()=>{
   }
 
   const CRACKS=(()=>{const r=seeded(5),l=[];for(let k=0;k<4;k++){const cx=[.78,.22,.6,.4][k],cy=[.4,.62,.75,.3][k];for(let i=0;i<9;i++){let a=i*.7+r()*.4,x=cx,y=cy;const p=[[x,y]];for(let s=0;s<4;s++){a+=(r()-.5)*.7;x+=Math.cos(a)*(.03+r()*.05);y+=Math.sin(a)*(.03+r()*.05);p.push([x,y])}l.push({k,p})}}return l})();
-  let sway=0,swayV=0,heatN=0,hullN=1,roll=0;
+  const sight={e:null,r:0};let sway=0,swayV=0,heatN=0,hullN=1,roll=0;
   const shakeAmp=G=>Math.min(24,(G.p.shake*13+clamp((G.p.speed-40)/35,0,1)*1.1+G.p.b*2)*(G.moving?1:0));
   // one shake per frame, shared by the dash and the bonnet so they move as one piece
   function shake(G){const a=shakeAmp(G);jx=rr2(.5)*a;jy=rr2(.5)*a;return[jx,jy]}
@@ -169,6 +169,10 @@ const Cockpit=(()=>{
     // damage: cracks in the glass, then the weather on it
     const dm=1-p.hull/p.maxHull,ck=dm>.8?4:dm>.6?3:dm>.4?2:dm>.22?1:0;g.lineWidth=1.1;for(const l of CRACKS)if(l.k<ck){g.strokeStyle='rgba(255,240,220,.42)';g.beginPath();l.p.forEach(([x,y],i)=>g[i?'lineTo':'moveTo'](x*W,y*L.dashY));g.stroke()}
     Weather.glass(g,L,live,p,jx,jy);
+    // a gunsight painted on the glass: closes round whatever the guns have found, and fills as it breaks up
+    if(G.mode==='run'&&G.lock&&!p.dead&&!G.lock.gone){const k=G.lock,r=clamp(k.r*1.35,13*u,H*.2),new_=sight.e!==k.e;if(new_){sight.e=k.e;sight.r=r*2.2}sight.r+=(r-sight.r)*Math.min(1,dt*14);const R=sight.r,on=run.rk>=1,col=on?'255,96,56':'255,214,140',x=k.x+jx,y=k.y+jy;
+      if(y<L.dashY+10){g.lineCap='round';g.lineWidth=2.4*u;g.strokeStyle='rgba(30,14,8,.35)';for(let i=0;i<4;i++){const a=.785+i*1.571;g.beginPath();g.arc(x+1,y+1,R,a-.3,a+.3);g.stroke()}g.strokeStyle='rgba('+col+',.9)';for(let i=0;i<4;i++){const a=.785+i*1.571;g.beginPath();g.arc(x,y,R,a-.3,a+.3);g.stroke()}
+        g.lineWidth=3*u;g.strokeStyle='rgba('+col+',.55)';g.beginPath();g.arc(x,y,R+5*u,-1.571,-1.571+6.283*k.f);g.stroke()}}else sight.e=null;
     g.drawImage(still,0,0,still.width,still.height,jx-M,jy-M,still.width/d,still.height/d);
     compass(G,dt);
     const acc=clamp(-p.steer*Math.min(1,p.speed/20)*1.1,-1,1);swayV+=((acc-sway)*32-swayV*2.6)*dt+rr2(amp*.05);sway=clamp(sway+swayV*dt,-1.3,1.3);
@@ -193,7 +197,7 @@ const Cockpit=(()=>{
     put('lamps',()=>{const n=G.caches.length,w=Math.min(15,98/n);for(let i=0;i<n;i++){const x=54+w*(i+.5),on=i<G.got;disc(x,6,5.4,INK);disc(x,6,4,on?K.cyan:'#24403f');if(on){glow(x,6,10,'116,226,238')}disc(x-1.2,4.6,1.1,'rgba(255,255,255,'+(on?.9:.3)+')')}if(G.homeward&&blink){g.strokeStyle=K.green;g.lineWidth=2;g.beginPath();g.roundRect(2,-7,144,26,6);g.stroke()}});
     if(land){const on=Weather.S.wiping;g.save();g.translate(L.A.scope[0]+41,-47);g.rotate(on?.95:-.6);stamp(SPR.dial);g.restore();if(on)glow(L.A.scope[0]+41,-63,8,'116,226,150')}
     if(G.hint)put('wheel',()=>{const s=1/L.A.wheel[2];g.save();g.translate(land?66:92,land?-128:-268);g.scale(s,s);g.rotate(-.03);stamp(SPR.note);const l=wrap(G.hint,112,13.5);l.forEach((t,i)=>words(t,0,2+(i-(l.length-1)/2)*14+3,13.5,INK));g.restore()});
-    put('wheel',()=>{const turn=p.steer*1.05;g.save();g.rotate(turn);stamp(SPR.wheel);g.restore()});
+    put('wheel',()=>{const turn=p.steer*1.05;g.save();g.rotate(turn);stamp(SPR.wheel);const k=clamp(run.rk||0,0,1);if(G.cabin){if(k<1){disc(0,3,27.5,'rgba(38,16,12,'+(.62-.3*k)+')')}g.lineCap='butt';g.lineWidth=5;g.strokeStyle='#2b1a17';g.beginPath();g.arc(0,3,31,0,6.283);g.stroke();g.strokeStyle=k<1?K.amber:'#ff6a40';g.beginPath();g.arc(0,3,31,-1.571,-1.571+6.283*k);g.stroke();if(k>=1)glow(0,3,46,'255,110,60')}g.restore()});
     g.restore();
     // light spilling into the cabin
     if(U.uFlash.value>.15){g.fillStyle='rgba(214,228,255,'+Math.min(.22,U.uFlash.value*.13)+')';g.fillRect(0,0,W,H)}
