@@ -45,22 +45,25 @@ button:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
 .card{pointer-events:auto;width:100%;max-width:400px;max-height:100%;overflow-y:auto;-webkit-overflow-scrolling:touch;display:flex;flex-direction:column;gap:8px;padding:14px 16px 10px;color:var(--ink);background:radial-gradient(90px 60px at 88% 12%,#c79a5a3d,#0000 70%),radial-gradient(130px 80px at 8% 92%,#b984473d,#0000 70%),var(--paper);border:3px solid var(--ink);border-radius:20px 11px 24px 9px/11px 22px 10px 19px;box-shadow:inset 0 0 0 3px #f0dfb6,inset 0 0 0 4px #8f563666,4px 5px 0 #2b1a1788}
 .card header{display:flex;justify-content:space-between;align-items:center}.scrap{color:var(--soft)}.scrap b{font-size:28px;font-weight:400;line-height:1;color:var(--red)}
 #brief{font-size:17px;line-height:1.15;color:var(--soft)}#brief b{color:var(--ink);font-weight:400}#brief em{color:#a93620;font-style:normal}
-#ups{display:flex;flex-direction:column;border-top:2px solid var(--ink)}
+.rows{display:flex;flex-direction:column;border-top:2px solid var(--ink)}
 .up{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:2px 4px;border-bottom:1.5px dashed #8f5636aa}
 .up .n{flex:1;min-width:0;font-size:21px;line-height:1}.up .d{display:block;font-size:15px;line-height:1.05;color:var(--soft)}
 .up .pips{flex:none;display:flex;gap:4px}.up i{width:13px;height:17px;border:2px solid var(--ink);border-radius:5px 3px 6px 3px/3px 6px 3px 5px;transform:rotate(-4deg)}.up i:nth-child(even){transform:rotate(3deg)}.up i.on{background:#e0803a}
 .up .c{flex:none;min-width:50px;text-align:center;font-size:20px;line-height:1;padding:4px 6px;background:var(--brass);border:2px solid var(--ink);border-radius:9px 5px 10px 5px/5px 10px 5px 9px}
 .up[data-poor] .c,.up:disabled .c{background:none;border-color:#8f563688;color:var(--soft)}.up:active{background:var(--paperD)}.up.yes{animation:yes .5s}.up.no{animation:no .3s}
+.main.alt{background:var(--teal);box-shadow:inset 0 3px 0 #79a89c,inset 0 -4px 0 #2f5550,3px 4px 0 #2b1a1766}
+.gauge{flex:none;width:104px;height:17px;border:2px solid var(--ink);border-radius:6px 4px 7px 4px/4px 7px 4px 6px;background:#dcc391;overflow:hidden;transform:rotate(-.6deg)}.gauge i{display:block;height:100%;width:auto;border:0;border-radius:0;transform:none;background:#6f9a55}.gauge.mid i{background:#d99a2b}.gauge.bad i{background:var(--red)}
 @keyframes yes{0%{background:var(--brass)}}@keyframes no{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
 #rRows div{display:flex;justify-content:space-between;padding:4px 0;border-bottom:1.5px dashed #8f5636aa}#rRows b{font-weight:400}#rRows .sum{font-size:25px;color:#a93620;border:0}
 #paused{background:#160d0a99;align-items:center;justify-content:center}#paused ul{padding:0;list-style:none;font-size:18px;line-height:1.2}#paused li{padding:3px 0;border-bottom:1.5px dashed #8f563666}#paused li b{font-weight:400;color:#a93620}
+#chart{flex:none;display:block;position:static;align-self:center;width:min(100%,300px);aspect-ratio:1;border:2.5px solid var(--ink);border-radius:9px 14px 8px 12px/13px 8px 12px 9px;touch-action:manipulation}.side{flex:1;min-width:0;display:flex;flex-direction:column;gap:6px;justify-content:center}
 @media(min-aspect-ratio:5/4){
   .panel{align-items:flex-end;justify-content:center}.card{width:min(48%,400px);min-width:310px}
-  #paused .card{width:auto;max-width:480px}
+  #paused .card{width:auto;max-width:660px;flex-direction:row;gap:16px;align-items:stretch}#chart{width:min(44vw,calc(100dvh - 76px),320px)}
 }
 @media(max-height:470px){
   .card{gap:5px;padding:10px 14px 6px}h2{font-size:30px}.main{font-size:22px;padding:6px 20px 8px}
-  .up{min-height:40px;padding:1px 4px}.up .d{display:none}#paused li{padding:1px 0}#title{gap:6px}#title h1{font-size:96px}
+  .up{min-height:40px;padding:1px 4px}.up .d{display:none}#paused li{padding:1px 0}.card .text{padding:6px 7px}.card .acts{gap:4px 6px}#title{gap:6px}#title h1{font-size:96px}
 }
 @media(prefers-reduced-motion:reduce){.up{animation:none!important}}
 /* boxed in by the app's bar: melt the top edge into the strip around the page */
@@ -81,31 +84,38 @@ body.boxed .screen{z-index:1}
 </section>
 <section id="garage" class="screen panel" hidden><div class="card">
   <header><h2>Garage</h2><p class="scrap"><b id="bank">0</b> scrap</p></header>
-  <p id="brief"></p><div id="ups"></div>
-  <div class="acts"><button id="drive" class="main">Drive out</button><button id="back" class="text">Title</button></div>
+  <p id="brief"></p><div id="ups" class="rows"></div>
+  <div class="acts"><button id="drive" class="main">Drive out</button><button id="roam" class="text">Free roam</button><button id="back" class="text">Title</button></div>
 </div></section>
 <section id="result" class="screen panel" hidden><div class="card">
   <h2 id="rTitle"></h2><p id="rNote"></p><div id="rRows"></div>
   <div class="acts"><button id="next" class="main">To the garage</button><button id="again" class="text">Straight back out</button></div>
 </div></section>
+<section id="shop" class="screen panel" hidden><div class="card">
+  <header><h2>Repair shop</h2><p class="scrap"><b id="till">0</b> scrap</p></header>
+  <div id="fixes" class="rows"></div><div id="shopUps" class="rows" hidden></div>
+  <div class="acts"><button id="leave" class="main">Drive on</button><button id="fixAll" class="main alt"></button><button id="toUps" class="text">Upgrades</button></div>
+</div></section>
 <section id="paused" class="screen" hidden><div class="card">
-  <h2>Paused</h2>
-  <ul><li><b>Left thumb</b> steers. <b>Right thumb</b> slides up for speed, down to brake.</li><li><b>Into the red</b> is boost. Ram raiders with it.</li><li><b>Tap the glass</b> to fire a rocket when the wheel ring is lit.</li><li><b>Compass:</b> blue cache, green home, red raiders.</li></ul>
-  <div class="acts"><button id="resume" class="main">Keep driving</button><button class="text mute">Sound on</button><button class="text full" hidden>Full screen</button><button id="quit" class="text">Abandon run, lose its scrap</button></div>
-  <p id="fit"></p>
+  <canvas id="chart" aria-label="Map"></canvas>
+  <div class="side"><h2>Paused</h2>
+  <ul><li><b>Left thumb</b> steers. <b>Right</b> slides up for speed, down to brake.</li><li><b>Tap the glass</b> to fire a rocket.</li><li><b>Orange squares</b> are repair shops. Stop under the roof.</li></ul>
+  <div class="acts"><button id="resume" class="main">Keep driving</button><button class="text mute">Sound on</button><button class="text full" hidden>Full screen</button><button id="quit" class="text">Abandon run</button></div>
+  <p id="fit"></p></div>
 </div></section>
 </div>
 <script>addEventListener("error",()=>{const l=document.getElementById("load");if(l)l.textContent="This device could not start 3D graphics. Close other tabs and reload, or try another browser."})</script>
-<script src="js/three.min.js?v=12"></script>
-<script src="js/world.js?v=12"></script>
-<script src="js/audio.js?v=12"></script>
-<script src="js/fx.js?v=12"></script>
-<script src="js/weather.js?v=12"></script>
-<script src="js/cockpit.js?v=12"></script>
-<script src="js/game.js?v=12"></script>
+<script src="js/three.min.js?v=13"></script>
+<script src="js/world.js?v=13"></script>
+<script src="js/audio.js?v=13"></script>
+<script src="js/fx.js?v=13"></script>
+<script src="js/weather.js?v=13"></script>
+<script src="js/cockpit.js?v=13"></script>
+<script src="js/map.js?v=13"></script>
+<script src="js/game.js?v=13"></script>
 <script>
 // Updates: compare this page's version with version.json, skipping every cache, and reload when it is behind.
-{const BUILD=12,v=document.getElementById('ver');let busy=false;v.textContent='Version '+BUILD;
+{const BUILD=13,v=document.getElementById('ver');let busy=false;v.textContent='Version '+BUILD;
 async function check(tapped){
   if(busy||G.mode==='run'||G.mode==='pause')return;busy=true;if(tapped)v.textContent='Checking';
   try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'}),n=(await r.json()).build;

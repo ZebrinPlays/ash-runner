@@ -1,0 +1,31 @@
+// The paper map: only what you have driven past is drawn in. Tap it to switch between the area around you and the whole waste.
+const Chart=(()=>{
+  const INK='#2b1a17',HAND='"Patrick Hand SC",cursive';let wide=false;
+  const seen=new Set();let last=NaN;
+  function load(){seen.clear();for(const k of save.tiles||[])seen.add(k);last=NaN}
+  // remember the tile the car is in, and its neighbours by road
+  function visit(x,z){const i=Math.round(x/S),j=Math.round(z/S),k=tk(i,j);if(k===last)return;last=k;let n=0;for(const[a,b]of[[0,0],[1,0],[-1,0],[0,1],[0,-1]])if(Math.abs(i+a)<=RN&&Math.abs(j+b)<=RN&&!seen.has(tk(i+a,j+b))){seen.add(tk(i+a,j+b));n++}if(n)save.tiles=[...seen]}
+  const share=()=>seen.size/((2*RN+1)**2);
+  function draw(cv){
+    const w=cv.clientWidth,h=cv.clientHeight,d=Math.min(devicePixelRatio||1,2);if(!w)return;cv.width=w*d;cv.height=h*d;const g=cv.getContext('2d');g.scale(d,d);
+    const span=wide?HALF*1.02:1500,cx=wide?0:clamp(p.x,-HALF+span,HALF-span),cz=wide?0:clamp(p.z,-HALF+span,HALF-span),k=Math.min(w,h)/2/span,X=x=>w/2-(x-cx)*k,Y=z=>h/2-(z-cz)*k;// north (+z) is up, and east is to the right
+    const r=seeded(7);g.fillStyle='#e3cf9f';g.fillRect(0,0,w,h);
+    // unexplored paper is hatched, explored tiles are washed with the colour of the land
+    g.strokeStyle='rgba(110,75,45,.2)';g.lineWidth=1;for(let q=-h;q<w;q+=7){g.beginPath();g.moveTo(q,h);g.lineTo(q+h,0);g.stroke()}
+    const i0=Math.max(-RN,Math.floor((cx-w/2/k)/S)),i1=Math.min(RN,Math.ceil((cx+w/2/k)/S)),j0=Math.max(-RN,Math.floor((cz-h/2/k)/S)),j1=Math.min(RN,Math.ceil((cz+h/2/k)/S));
+    for(let i=i0;i<=i1;i++)for(let j=j0;j<=j1;j++)if(seen.has(tk(i,j))){const[a,b,c]=regionAt(i*S,j*S);g.fillStyle=a>.4?'#f5ecd6':b>.4?'#a99b8c':c>.4?'#e0a27a':'#f0dfb6';const q=S*k;g.fillRect(X(i*S)-q/2-.5,Y(j*S)-q/2-.5,q+1,q+1);
+      if(!wide){const e=seeded(hash2(i,j,3));g.strokeStyle='rgba(120,66,40,.75)';g.lineWidth=1.3;for(let a=0;a<16;a++){const x=(i+((a%4)+.2+e()*.6)/4-.5)*S,z=(j+((a>>2)+.2+e()*.6)/4-.5)*S;if(mesa(x,z)>.4&&roadDist(x,z)>38){const u=X(x),v=Y(z),s=3+e()*1.6;g.beginPath();g.moveTo(u-s,v+s*.7);g.lineTo(u,v-s*.7);g.lineTo(u+s,v+s*.7);g.moveTo(u+s*.2,v-s*.3);g.lineTo(u+s*.3,v+s*.5);g.stroke()}}}}
+    g.lineCap='round';
+    const road=(v,n,m)=>{g.beginPath();for(let s=0;s<=6;s++){const t=(m-.5+s/6)*S,o=v?roadV(n,t):roadH(n,t),x=X(v?o:t),y=Y(v?t:o);s?g.lineTo(x,y):g.moveTo(x,y)}g.stroke()};
+    for(const[c,l]of[[INK,wide?1.6:4.6],['#a58a66',wide?0:2.4]])if(l){g.strokeStyle=c;g.lineWidth=l;for(let i=i0;i<=i1;i++)for(let j=j0;j<=j1;j++)if(seen.has(tk(i,j))){road(1,i,j);road(0,j,i)}}
+    const dot=(x,y,q,c)=>{g.fillStyle=INK;g.beginPath();g.arc(x,y,q+1.4,0,7);g.fill();g.fillStyle=c;g.beginPath();g.arc(x,y,q,0,7);g.fill()},label=(t,x,y,s=11)=>{g.font=s+'px '+HAND;g.textAlign='center';g.lineWidth=3;g.strokeStyle='#f0dfb6';g.lineJoin='round';g.strokeText(t,x,y);g.fillStyle=INK;g.fillText(t,x,y)};
+    const on=(x,y)=>x>-9&&y>-9&&x<w+9&&y<h+9,found=new Set(save.found);
+    for(const q of SHOPS){const x=X(q.x),y=Y(q.z);if(!on(x,y)||!(seen.has(tk(q.i,q.j))||found.has('s'+q.n)))continue;const s=wide?1.7:4;g.fillStyle=INK;g.fillRect(x-s-1.2,y-s-1.2,s*2+2.4,s*2+2.4);g.fillStyle='#ff9a3c';g.fillRect(x-s,y-s,s*2,s*2)}
+    for(const q of PLACES){const x=X(q.x),y=Y(q.z);if(!on(x,y))continue;if(found.has(q.n)){dot(x,y,wide?1.9:4,'#8f5636');if(!wide)label(q.name,clamp(x,38,w-38),y-8)}else if(!wide&&seen.has(tk(Math.round(q.x/S),Math.round(q.z/S))))label('?',x,y+4,16)}
+    for(const c of G.caches)if(!c.got&&!c.boss){let x=X(c.x),y=Y(c.z);x=clamp(x,8,w-8);y=clamp(y,8,h-8);dot(x,y,wide?3:5,'#3fb6c8')}
+    {const x=clamp(X(HAVEN.x),9,w-9),y=clamp(Y(HAVEN.z),9,h-9);g.fillStyle=INK;g.beginPath();g.moveTo(x,y-9);g.lineTo(x+8,y-1);g.lineTo(x+6,y+7);g.lineTo(x-6,y+7);g.lineTo(x-8,y-1);g.fill();g.fillStyle='#7fae58';g.beginPath();g.moveTo(x,y-6);g.lineTo(x+5.4,y-.6);g.lineTo(x+4,y+5);g.lineTo(x-4,y+5);g.lineTo(x-5.4,y-.6);g.fill()}
+    g.save();g.translate(X(p.x),Y(p.z));g.rotate(-p.h);g.fillStyle='#fff3d6';g.strokeStyle=INK;g.lineWidth=2.4;g.beginPath();g.moveTo(0,-10);g.lineTo(7,8);g.lineTo(0,4);g.lineTo(-7,8);g.closePath();g.stroke();g.fillStyle='#c2452d';g.fill();g.restore();
+    g.font='12px '+HAND;g.textAlign='left';label((share()*100).toFixed(share()<.1?1:0)+'% explored',46,h-7,12);label(wide?'tap to zoom in':'tap for all',w-40,h-7,12);
+  }
+  return{draw,visit,load,share,flip(cv){wide=!wide;draw(cv)}};
+})();

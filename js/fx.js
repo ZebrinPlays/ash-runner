@@ -82,4 +82,5 @@ const cacheGeo=build([[B(2.2,1.1,1.5),'#3f5a5c',0,.55],[B(2.3,.16,1.6),'#2a3c3d'
 const cacheMeshes=Array.from({length:9},()=>{const g=new T.Group(),b=new T.Mesh(cacheGeo,MAT);b.castShadow=true;g.add(b);scene.add(g);g.visible=false;g.beam=beam('#4fd8ee');return g});
 const havenBeam=beam('#8fe07a');
 const wrenchGeo=build([[B(1,.7,1),'#d9d0bf',0,0],[B(.7,.2,1.04),'#c23a22'],[B(.2,.55,1.04),'#c23a22']],0),gearGeo=build([[C(.45,.45,.22,8),'#e2a83c',0,0,0,1.57],[B(1.15,.24,.2),'#c98a2c'],[B(.24,1.15,.2),'#c98a2c']],0);
+const fuelGeo=build([[B(.95,1.15,.5),'#c2452d',0,0],[B(.5,.16,.3),'#3a1d16',-.1,.68],[C(.1,.1,.34,6),'#e0b04a',.36,.7],[B(.6,.12,.54),'#f0dfb6',0,.05]],0),ammoGeo=build([[B(1.15,.7,.7),'#56713f',0,0],[B(1.2,.14,.74),'#3a4c2c',0,.36],[B(.5,.22,.76),'#e0b04a',0,0]],0);
 const pickups=Array.from({length:40},()=>{const m=new T.Mesh(gearGeo,GLOW);m.visible=false;scene.add(m);return m});

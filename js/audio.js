@@ -81,6 +81,7 @@ const Sound=(()=>{
     wiper(){hit(.32,300,640,.05,'bandpass',3);tone(92,70,.07,.05,'triangle')},
     click(){tone(330,220,.06,.12,'square')},
     buy(){tone(196,196,.08,.14,'square');tone(392,392,.16,.12,'square',.08);hit(.12,5000,1500,.12)},
+    dry(){hit(.03,3200,1800,.16,'highpass')},
     deny(){tone(130,110,.18,.14,'square')},
     alarm(){tone(620,620,.14,.08,'square');tone(465,465,.14,.08,'square',.16)},
     boost(){hit(.6,300,2600,.22,'bandpass',1.2)},
