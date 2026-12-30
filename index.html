@@ -67,7 +67,7 @@ body.boxed .screen{z-index:1}
 <section id="title" class="screen" hidden>
   <h1>Ash<br>Runner</h1><p id="best"></p>
   <div class="acts"><button id="go" class="main">Start driving</button><button id="fresh" class="text" hidden>New game</button>
-  <div id="sure" hidden><span>Erase your progress?</span><button id="wipe" class="text">Erase</button><button id="keep" class="text">Keep it</button></div><div class="acts row"><button class="text mute">Sound on</button><button class="text full" hidden>Full screen</button></div></div>
+  <div id="sure" hidden><span>Erase your progress?</span><button id="wipe" class="text">Erase</button><button id="keep" class="text">Keep it</button></div><div class="acts row"><button class="text mute">Sound on</button><button class="text full" hidden>Full screen</button><button id="ver" class="text"></button></div></div>
 </section>
 <section id="garage" class="screen panel" hidden>
   <header><h2>Garage</h2><p class="scrap"><b id="bank">0</b> scrap</p></header>
@@ -85,11 +85,23 @@ body.boxed .screen{z-index:1}
 </section>
 </div>
 <script>addEventListener("error",()=>{const l=document.getElementById("load");if(l)l.textContent="This device could not start 3D graphics. Close other tabs and reload, or try another browser."})</script>
-<script src="js/three.min.js?v=2"></script>
-<script src="js/world.js?v=2"></script>
-<script src="js/audio.js?v=2"></script>
-<script src="js/fx.js?v=2"></script>
-<script src="js/cockpit.js?v=2"></script>
-<script src="js/game.js?v=2"></script>
+<script src="js/three.min.js?v=3"></script>
+<script src="js/world.js?v=3"></script>
+<script src="js/audio.js?v=3"></script>
+<script src="js/fx.js?v=3"></script>
+<script src="js/cockpit.js?v=3"></script>
+<script src="js/game.js?v=3"></script>
+<script>
+// Updates: compare this page's version with version.json, skipping every cache, and reload when it is behind.
+{const BUILD=3,v=document.getElementById('ver');let busy=false;v.textContent='Version '+BUILD;
+async function check(tapped){
+  if(busy||G.mode==='run'||G.mode==='pause')return;busy=true;if(tapped)v.textContent='Checking';
+  try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'}),n=(await r.json()).build;
+    if(n>BUILD&&G.mode!=='run'&&G.mode!=='pause'){const tried=new URLSearchParams(location.search).get('b')===String(n);if(!tried||tapped){v.textContent='Updating';location.replace('./?b='+n+(tapped?'&t='+Date.now():''));return}}
+    v.textContent='Version '+BUILD+(tapped?', up to date':'')}
+  catch(e){v.textContent='Version '+BUILD+(tapped?', offline':'')}
+  busy=false}
+v.onclick=()=>check(true);document.addEventListener('visibilitychange',()=>{if(!document.hidden)check(false)});check(false)}
+</script>
 </body>
 </html>
