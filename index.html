@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8">
 <title>Ash Runner</title>
-<meta name="description" content="Drive out, fight for scrap, beat the storm home. A hand-drawn wasteland driving game that runs in your browser.">
+<meta name="description" content="Drive out, fight for scrap, beat the storm home. A wasteland driving game that runs in your browser.">
 <link rel="canonical" href="https://zebrinplays.github.io/ash-runner/">
 <meta property="og:title" content="Ash Runner"><meta property="og:type" content="website"><meta property="og:url" content="https://zebrinplays.github.io/ash-runner/">
-<meta property="og:description" content="Drive out, fight for scrap, beat the storm home. A hand-drawn wasteland driving game that runs in your browser.">
+<meta property="og:description" content="Drive out, fight for scrap, beat the storm home. A wasteland driving game that runs in your browser.">
 <meta property="og:image" content="https://zebrinplays.github.io/ash-runner/share.jpg"><meta name="twitter:card" content="summary_large_image">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -73,11 +73,13 @@ button:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
 @media(max-height:470px){
   .card{gap:5px;padding:10px 14px 6px}h2{font-size:30px}.main{font-size:22px;padding:6px 20px 8px}
   .up{min-height:40px;padding:1px 4px}.up .d{display:none}#paused li{padding:1px 0}.card .text{padding:6px 7px}.card .acts{gap:4px 6px}#title{gap:6px}#title h1{font-size:96px}
+  #install .card{width:min(66%,470px)}#insSteps{font-size:18px}#insSteps li{padding:1px 0}#install .acts{position:sticky;bottom:-6px;margin:0;padding:4px 0;background:#efdfb8}
 }
 @media(prefers-reduced-motion:reduce){.up{animation:none!important}}
 /* boxed in by the app's bar: melt the top edge into the strip around the page */
 body.boxed:not([data-screen=run]) #wrap::after{content:"";position:absolute;inset:0 0 auto;height:22%;background:linear-gradient(var(--soot),#160d0a00);pointer-events:none}
 body.boxed .screen{z-index:1}
+#insNote{font-size:17px;line-height:1.15;color:var(--soft)}#insSteps{margin:0;padding:0 0 0 26px;border-top:2px solid var(--ink);font-size:19px;line-height:1.15}#insSteps li{padding:5px 0;border-bottom:1px dashed #8f563688}#insSteps b{font-weight:400;color:#a93620}
 #fit{font-size:13px;line-height:1.1;color:var(--soft)}
 </style>
 </head>
@@ -89,7 +91,7 @@ body.boxed .screen{z-index:1}
 <section id="title" class="screen" hidden>
   <h1>Ash<br>Runner</h1><p id="best"></p><p id="turn">Turn your phone sideways for the best view.</p>
   <div class="acts"><button id="go" class="main">Start driving</button><button id="fresh" class="text" hidden>New game</button>
-  <div id="sure" hidden><span>Erase your progress?</span><button id="wipe" class="text">Erase</button><button id="keep" class="text">Keep it</button></div><button class="text opts">Settings</button><button id="ver" class="text"></button></div>
+  <div id="sure" hidden><span>Erase your progress?</span><button id="wipe" class="text">Erase</button><button id="keep" class="text">Keep it</button></div><button class="text opts">Settings</button><button id="unbar" class="text" hidden>Hide the bar</button><button id="ver" class="text"></button></div>
 </section>
 <section id="garage" class="screen panel" hidden><div class="card">
   <header><h2>Garage</h2><p class="scrap"><b id="bank">0</b> scrap</p></header>
@@ -114,6 +116,10 @@ body.boxed .screen{z-index:1}
   <header><h2>Settings</h2></header><div id="optRows"></div>
   <div class="acts"><button id="optBack" class="main">Done</button><button class="text full" hidden>Full screen</button></div>
 </div></section>
+<section id="install" class="screen panel" hidden><div class="card">
+  <header><h2>Hide the browser bar</h2></header><p id="insNote"></p><ol id="insSteps"></ol>
+  <div class="acts"><button id="insGo" class="main alt" hidden>Install it</button><button id="insDone" class="main">Play here for now</button></div>
+</div></section>
 <section id="paused" class="screen" hidden><div class="card">
   <canvas id="chart" aria-label="Map"></canvas>
   <div class="side"><h2 id="pTitle">Paused</h2>
@@ -123,21 +129,21 @@ body.boxed .screen{z-index:1}
 </div></section>
 </div>
 <script>addEventListener("error",()=>{const l=document.getElementById("load");if(l)l.textContent="This device could not start 3D graphics. Close other tabs and reload, or try another browser."})</script>
-<script src="js/three.min.js?v=16"></script>
-<script src="js/world.js?v=16"></script>
-<script src="js/audio.js?v=16"></script>
-<script src="js/car.js?v=16"></script>
-<script src="js/fx.js?v=16"></script>
-<script src="js/weather.js?v=16"></script>
-<script src="js/cockpit.js?v=16"></script>
-<script src="js/cabin.js?v=16"></script>
-<script src="js/map.js?v=16"></script>
-<script src="js/quests.js?v=16"></script>
-<script src="js/life.js?v=16"></script>
-<script src="js/game.js?v=16"></script>
+<script src="js/three.min.js?v=17"></script>
+<script src="js/world.js?v=17"></script>
+<script src="js/audio.js?v=17"></script>
+<script src="js/car.js?v=17"></script>
+<script src="js/fx.js?v=17"></script>
+<script src="js/weather.js?v=17"></script>
+<script src="js/cockpit.js?v=17"></script>
+<script src="js/cabin.js?v=17"></script>
+<script src="js/map.js?v=17"></script>
+<script src="js/quests.js?v=17"></script>
+<script src="js/life.js?v=17"></script>
+<script src="js/game.js?v=17"></script>
 <script>
 // Updates: compare this page's version with version.json, skipping every cache, and reload when it is behind.
-{const BUILD=16,v=document.getElementById('ver');let busy=false;v.textContent='Version '+BUILD;
+{const BUILD=17,v=document.getElementById('ver');let busy=false;v.textContent='Version '+BUILD;
 async function check(tapped){
   if(busy||G.mode==='run'||G.mode==='pause')return;busy=true;if(tapped)v.textContent='Checking';
   try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'}),n=(await r.json()).build;
@@ -147,6 +153,16 @@ async function check(tapped){
   busy=false}
 if('serviceWorker'in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).catch(()=>{});
 v.onclick=()=>check(true);document.addEventListener('visibilitychange',()=>{if(!document.hidden)check(false)});check(false)}
+// Opened from a shared link in a phone browser: show how to put it on the home screen, which is what gets rid of the bar.
+{const ua=navigator.userAgent,ios=/iPhone|iPad|iPod/.test(ua)||/Macintosh/.test(ua)&&navigator.maxTouchPoints>1,droid=/Android/.test(ua),app=navigator.standalone===true||['standalone','fullscreen'].some(m=>matchMedia('(display-mode:'+m+')').matches),inside=ios&&!/Safari\//.test(ua)||/Instagram|FBAN|FBAV|TikTok|Snapchat|; wv\)/.test(ua);let ask=null;
+if((ios||droid)&&!app){
+  const steps=inside?['Open this page in <b>'+(ios?'Safari':'Chrome')+'</b>. Look for that in this app\'s menu, or copy the link across.','Follow the steps shown there.']
+    :ios?['Tap <b>Share</b>, the square with an arrow. It may be under the <b>three dots</b>.','Scroll down and tap <b>Add to Home Screen</b>.','If it shows <b>Open as Web App</b>, leave that on. Tap <b>Add</b>.','Open <b>Ash Runner</b> from your home screen and turn your phone sideways.']
+    :['Tap the <b>three dots</b> in the corner of your browser.','Tap <b>Add to Home screen</b> or <b>Install app</b>.','Open <b>Ash Runner</b> from your home screen and turn your phone sideways.'];
+  $('insNote').textContent='Do this first. Progress made here may not carry over.';$('insSteps').innerHTML=steps.map(t=>'<li>'+t+'</li>').join('');$('unbar').hidden=false;
+  tap('unbar',()=>show('install'));tap('insDone',()=>title());
+  addEventListener('beforeinstallprompt',e=>{e.preventDefault();ask=e;$('insGo').hidden=false});tap('insGo',()=>{if(ask){ask.prompt();ask=null;$('insGo').hidden=true}});
+  let seen=0;try{seen=localStorage.getItem('ash.bar');localStorage.setItem('ash.bar',1)}catch(e){}if(!seen&&G.mode==='title')show('install')}}
 </script>
 </body>
 </html>
