@@ -67,7 +67,7 @@ function startRun(roam,lesson,o,from){
   Object.assign(G,{mode:'run',cabin:true,moving:true,scrap:0,got:0,time:D.time,combo:0,comboT:0,homeward:false,radio:null,lock:null,hint:''});queue=[];
   run={fh:0,rk:1,atk:3,wave:0,stag:0,slo:0,style:0,kills:0,seen:{},spawn:16,caches:0,total:D.time,D,driven:0,teach:save.taught?9:0,warned:false};storm=0;slow=1;
   cacheMeshes.forEach((m,i)=>{const c=G.caches[i];m.visible=!!c&&!c.boss&&!c.task;m.beam.visible=!!c&&!c.boss;if(c&&!c.boss){m.position.set(c.x,terrain(c.x,c.z),c.z);m.rotation.y=i;m.beam.position.copy(m.position);c.m=m}});
-  Biomes.begin();G.L=danger(p.x,p.z);Quests.begin();Hits.clear();Chase.reset();Life.clear();setMood(D.mood);Weather.start(lesson?2:roam?1+Math.random()*9|0:save.day);hero.visible=false;hood.visible=true;buildGuns(u.guns);show(null);Sound.setMode('run');Sound.setTune(save.day);
+  Biomes.begin();G.L=danger(p.x,p.z);Quests.begin();Hits.clear();Chase.reset();Life.clear();setMood(D.mood);Weather.start(lesson?1:roam?1+Math.random()*9|0:save.day);hero.visible=false;hood.visible=true;buildGuns(u.guns);show(null);Sound.setMode('run');Sound.setTune(save.day);
   Patrols.begin();Finds.begin();Craft.begin();Regions.begin();run.from=from;Missions.ready();if(big)spawnRig();else for(const c of G.caches)if(!c.task)if(Math.random()<Math.min(.9,danger(c.x,c.z)*.2-.1))spawn(kind({gyro:9}),c.x+rr2(25),c.z+rr2(25),true);
   if(lesson)return;
   if(roam)say(from?'No storm out here. Stop at the outpost to bank scrap.':'No storm. Stop at the gate to bank scrap.');else say(Missions.opening(),big?WARN:AMBER);
@@ -201,7 +201,7 @@ function stepFoe(e,dt){
     let go=null;
     if(e.flee){go=[e.x-dx,e.z-dz];ta=al;tl=lat;want=K.top*.92;if(dist>210){e.alive=false;e.m.visible=false;return}}
     else if(e.guard&&e.pat){go=Patrols.aim(e);ta=al;tl=lat;want=go[2]}
-    else if(e.guard){if(dist<115&&!(e.rest>G.t&&dist>40)){for(const o of G.foes)if(o.guard&&Math.hypot(o.x-e.x,o.z-e.z)<60)o.guard=false;run.met=true}ta=al;tl=lat;want=0}
+    else if(e.guard){if(dist<115*(1-.45*Weather.S.haze)&&!(e.rest>G.t&&dist>40)){for(const o of G.foes)if(o.guard&&Math.hypot(o.x-e.x,o.z-e.z)<60)o.guard=false;run.met=true}ta=al;tl=lat;want=0}
     else if(e.type==='magpie'){ta=al+24;tl=Math.sin(e.ph*1.3)*13;want=Math.min(62,cruise+clamp((36-al)*.7,-9,17)+(al<4?14:0))}
     else if(e.duck>0&&run.idle>20){e.duck-=dt;ta=tl=0;want=Math.max(26,p.speed+13);if(e.cd>0)e.duck=0}
     else if(e.atk>0&&e.type==='bomber'){// runs straight at you, ticking faster as it closes
@@ -559,7 +559,7 @@ function draw(dt){
   const inCar=G.cabin,h=inCar?L.glH:H,pr=Math.min(devicePixelRatio||1,quality),pz=L.pause,pb=pz.box||[pz.x-pz.r-6,pz.y-pz.r-6,pz.r*2+12,pz.r*2+12],sk=[W,H,L.Y,pr,inCar&&OPT.view,...pb].join();if(sk!==sizeKey){sizeKey=sk;renderer.setPixelRatio(pr);renderer.setSize(W,H,false);const s=renderer.domElement.style;s.width=W+'px';s.height=H+'px';const b=$('pauseBtn').style;b.left=pb[0]+'px';b.top=pb[1]+'px';b.width=pb[2]+'px';b.height=pb[3]+'px'}
   if(!OPT.flash){U.uFlash.value=Math.min(U.uFlash.value,.14)}
   Car.env(mood);
-  setMood(mood,Math.max(storm,inCar?Weather.S.dust*.3:0),inCar?Weather.S.rain:0);hemi.intensity*=(1+U.uFlash.value)*(inCar?1:1.25+mood.lamp*1.3);
+  setMood(mood,Math.max(storm,inCar?Weather.S.dust*.3:0),inCar?Weather.S.rain:0,inCar?Weather.S.haze:0);hemi.intensity*=(1+U.uFlash.value)*(inCar?1:1.25+mood.lamp*1.3);
   let fx=p.x,fz=p.z;
   if(inCar){
     const fast=clamp((p.speed-26)/26,0,1),sh=(p.shake*.13+fast*.004+p.b*.006)*OPT.shake,ex=p.x,ez=p.z,si=Math.sin(p.h),co=Math.cos(p.h),dead=p.dead?Math.min(1,p.dead*1.2):0;
@@ -580,7 +580,7 @@ function draw(dt){
   camera.updateMatrixWorld();sky.position.copy(camera.position);
   for(const m of[null,...cacheMeshes])if(!m||m.beam.visible){const b=m?m.beam:havenBeam,o=m?m.position:HAVEN,cx=o.x-camera.position.x,cz=o.z-camera.position.z,d=Math.hypot(cx,cz),far=Math.min(1,900/d);if(b===havenBeam)b.visible=inCar&&(G.homeward||!!G.free);b.position.set(camera.position.x+cx*far,far<1?camera.position.y-30:terrain(o.x,o.z),camera.position.z+cz*far);const w=Math.max(1.1,Math.min(d,900)*.006);b.scale.set(w,110,w)}
   const s=U.uSun.value,q=6;sun.target.position.set(Math.round((fx+Math.sin(p.h)*(inCar?45:0))/q)*q,terrain(fx,fz),Math.round((fz+Math.cos(p.h)*(inCar?45:0))/q)*q);sun.position.copy(sun.target.position).addScaledVector(s,200);
-  Life.draw();frame++;{const c=camera.position,jump=Math.hypot(c.x-lastFill.x,c.z-lastFill.z)>300;stream(c.x,c.z,jump);Storm.look(inCar,dt);fill(camera,Storm.reach*(quality<1.5?.75:1),jump);for(const m of special)if(m.name==='beacon'&&U.uTime.value%1.6>.9)m.visible=false}
+  Life.draw();frame++;{const c=camera.position,jump=Math.hypot(c.x-lastFill.x,c.z-lastFill.z)>300;stream(c.x,c.z,jump);Storm.look(inCar,dt);sightCap=inCar&&Weather.S.haze>.99?330:1e9;fill(camera,Storm.reach*(quality<1.5?.75:1),jump);for(const m of special)if(m.name==='beacon'&&U.uTime.value%1.6>.9)m.visible=false}
   Light.frame(dt,inCar);
   renderer.autoClear=false;renderer.setViewport(0,0,W,H);renderer.clear();if(inCar&&!Chase.on){const[jx,jy]=Cockpit.jolt;Cabin.update(G,dt,L,camera);Cabin.solid(renderer,jx,jy,pr)}
   renderer.shadowMap.needsUpdate=Storm.shadows;renderer.setViewport(0,H-h,W,h);renderer.render(scene,camera);renderer.setViewport(0,0,W,H);if(inCar&&!Chase.on)Cabin.glass(renderer);
@@ -603,7 +603,7 @@ function loop(now){
     else if(quality===1.5&&avg>slowAt-2.5&&avg<36){quality=2;locked=true}// sharpness was not the cause (30 fps power saving): keep the good picture
     else if(quality>1.5)quality-=.25;else if(sun.castShadow)sun.castShadow=false;else if(quality>1)quality-=.25;else if(!Light.last())locked=true;frame=60;avg=18;try{localStorage.setItem('ash.q',quality)}catch(e){}}}}
   if(!window.__test){if(G.mode==='run'){const n=dt>.026?2:1;for(let i=0;i<n;i++)if(G.mode==='run')step(dt/n)}else if(G.mode!=='pause'){U.uTime.value+=dt;stepFx(dt)}}
-  Sound.drive({speed:p.speed,throttle:p.lever,boost:p.b,slip:p.slip||0,storm,rain:Weather.S.rain,on:G.mode==='run'&&!p.dead});
+  Sound.drive({speed:p.speed,throttle:p.lever,boost:p.b,slip:p.slip||0,storm:Math.max(storm,G.cabin?Weather.S.sand*.45:0),rain:Weather.S.rain,on:G.mode==='run'&&!p.dead});
   draw(dt);
 }
 applyOpt();title();$('load').remove();requestAnimationFrame(loop);

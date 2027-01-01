@@ -28,7 +28,7 @@ float shade_(vec2 p){float t=uTime*.02,a=sin(p.x*.0061+1.7*sin(p.y*.0043+t)+t)+s
       f=f.replace('uniform vec3 uSun,uFogA','uniform float uGlow;\nuniform vec3 uSun,uFogA').replace(TINT,TINT2).replace('#include <common>','#include <common>\n'+(ground?'':'varying float vLow;')+HEAD(full));
       f=f.replace('#include <opaque_fragment>',BODY(full,ground)+'#include <opaque_fragment>')
         .replace('pow(fd*uDens,1.5)','pow(fd*uDens*(uAir+uLow*exp(-max(vRel.y+1.5,0.)*.11)),1.5)')
-        .replace('fogTint(vRel/fd),ff);}','fogTint(vRel/fd),ff);float hb=max(dot(vRel/fd,uFwd),0.);hb*=hb;hb*=hb;hb*=hb;gl_FragColor.rgb+=uHead*hb*hb*(1.-exp(-fd*.035));}');
+        .replace('fogTint(vRel/fd),ff);}','fogTint(vRel/fd),ff);float hb=max(dot(vRel/fd,uFwd),0.);hb*=hb;hb*=hb;hb*=hb;gl_FragColor.rgb+=uHead*hb*hb*(1.-exp(-fd*.035))*(1.-smoothstep(120.,320.,fd));}');
       s.fragmentShader=f;if(!ground)s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nvarying float vLow;').replace('#include <project_vertex>','#include <project_vertex>\nvLow=smoothstep(-.35,1.5,position.y);')};
     m.customProgramCacheKey=()=>key.call(m)+'L'+level}
   wrap(MAT,false);wrap(GROUND,true);
@@ -67,12 +67,12 @@ vec2 az=normalize`);
   // ---- every frame, after the mood, the camera and the sun are set and before anything is drawn ----
   const dir_=V(),fw=V();
   function frame(dt,inCar){
-    if(level<1)return;const full=level>1,K=LOOK[mood.name]||PLAIN,st=Math.min(1,storm),rain_=inCar?Weather.S.rain:0,calm=1-st,clear_=calm*(1-rain_*.75),soft=!OPT.flash,flash=U.uFlash.value,mix_=(a,k)=>1+(a-1)*k,su=U.uSun.value,dark=inCar?G.dark||0:mood.lamp>.8?1:0;
+    if(level<1)return;const full=level>1,K=LOOK[mood.name]||PLAIN,st=Math.min(1,storm),rain_=inCar?Weather.S.rain:0,calm=1-st,clear_=calm*(1-rain_*.75)*(1-(inCar?Weather.S.haze:0)*.7),soft=!OPT.flash,flash=U.uFlash.value,mix_=(a,k)=>1+(a-1)*k,su=U.uSun.value,dark=inCar?G.dark||0:mood.lamp>.8?1:0;
     sun.intensity*=mix_(K[0],calm);hemi.intensity*=mix_(K[1],calm);LU.uShade.value.set(...K[2].map(a=>mix_(a,calm)));
     // lightning is a light, not just a bright sky
     if(flash>.05){const k=Math.min(1,flash);sun.intensity+=k*(soft?1.2:2.6);sun.color.lerp(_c.set('#cfdcff'),k*.8)}
     LU.uSunC.value.copy(sun.color).multiplyScalar(sun.intensity*.32*clear_);LU.uBounce.value.set(mood.ground).lerp(sun.color,.35).multiplyScalar(sun.intensity*.11*Math.max(.25,su.y+.3)*clear_);
-    LU.uLow.value=K[5]*calm;LU.uAir.value=.9+.1*st;LU.uGlow.value=.34*clear_;LU.uCl.value=K[3]*clear_;LU.uRay.value=K[4]*clear_;
+    LU.uLow.value=K[5]*calm;LU.uAir.value=.9+.1*st;LU.uGlow.value=.34*clear_*(1-(inCar?Weather.S.haze:0));LU.uCl.value=K[3]*clear_;LU.uRay.value=K[4]*clear_;
     // the eye gets used to the light: a touch darker into the sun, a touch brighter away from it and at night
     camera.getWorldDirection(fw);const into=Math.max(0,fw.dot(su));expo+=((1.03-.12*into*into*clear_+.07*dark)-expo)*Math.min(1,dt*1.5);renderer.toneMappingExposure=1.15*expo;
     // headlights: wider, and the dust in front of them lights up. A little in the storm, so it stays blinding

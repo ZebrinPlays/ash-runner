@@ -64,8 +64,9 @@ float l=b*.6+c*.4;vec3 col=mix(uC,uD,smoothstep(.35,.75,l)*(.35+.65*u.y/max(top,
   const _d=new T.Color();let told=-1;
   function look(inCar,dt){
     if(!far0)far0=camera.far;if(ready<3||storm>0&&told!==run){if(ready++>1||storm>0){collect();ready=3;told=storm>0?run:told}}
-    if(storm<=0||!inCar)K=0;const on=inCar&&storm>.005,k=on?K:0,t=G.time;api.reach=lerp(1,.16,k);api.shadows=k<.9;uVeil.value=k;
-    if(!on){if(wall.visible||sky.material!==clearSky||cones[0].visible){wall.visible=grit.visible=cones[0].visible=cones[1].visible=false;sky.material=clearSky;sky.scale.setScalar(1)}
+    if(storm<=0||!inCar)K=0;const on=inCar&&storm>.005,k=on?K:0,t=G.time;api.reach=lerp(1,.16,k);api.shadows=k<.9;uVeil.value=Math.max(k,inCar?Weather.S.haze*.85:0);
+    const plain=inCar&&Weather.S.haze>.985?ashSky:clearSky;// inside blown sand the sky is the same sand, so far hills leave no outline
+    if(!on){if(wall.visible||sky.material!==plain||cones[0].visible){wall.visible=grit.visible=cones[0].visible=cones[1].visible=false;sky.material=plain;sky.scale.setScalar(1)}
       if(camera.far!==far0){camera.far=far0;camera.updateProjectionMatrix()}for(const b of beams)b.material.uniforms.c.value.copy(b.c0);return}
     const D=DUST[mood.name]||DUST['Ember dusk'],g=.5+.5*Math.sin(gust*.9)*Math.sin(gust*1.7+1);
     // thicken: even steps in how far you can see, not in density
@@ -73,7 +74,7 @@ float l=b*.6+c*.4;vec3 col=mix(uC,uD,smoothstep(.35,.75,l)*(.35+.65*u.y/max(top,
     sun.intensity*=1-.9*k;hemi.intensity*=1-.35*k;if(k>0){hemi.color.lerp(U.uFogB.value,k*.5)}
     // daylight drains out as the wall climbs
     const dim=smooth(0,.4,storm)*.3*(1-k);sun.intensity*=1-dim;
-    if(k>.97){if(sky.material!==ashSky)sky.material=ashSky;sky.scale.setScalar(.1)}else if(sky.material!==clearSky){sky.material=clearSky;sky.scale.setScalar(1)}
+    if(k>.97){if(sky.material!==ashSky)sky.material=ashSky;sky.scale.setScalar(.1)}else if(sky.material!==plain||sky.scale.x<1){sky.material=plain;sky.scale.setScalar(1)}
     const far=k>.97?130:far0;if(camera.far!==far){camera.far=far;camera.updateProjectionMatrix()}
     // the wall
     wall.visible=seen&&k<.97;if(wall.visible){const f=clamp(t/30,0,1),R=t>0?lerp(95,900,Math.pow(f,1.25)):Math.max(14,95*(1+t/2.4)),H=t>0?lerp(300,75,Math.pow(f,1.2)):300;wall.position.set(camera.position.x,terrain(camera.position.x,camera.position.z)-26+H/2,camera.position.z);wall.scale.set(R,H,R);wall.rotation.y=wallA;
@@ -90,9 +91,9 @@ float l=b*.6+c*.4;vec3 col=mix(uC,uD,smoothstep(.35,.75,l)*(.35+.65*u.y/max(top,
   // ---- grit on the windscreen: gathers while the storm blows, kept on its own small canvas ----
   const film=document.createElement('canvas'),f=film.getContext('2d');let fw=0,fh=0,cover=0;
   function glass(g2,L,dt){
-    if(storm<=.02){if(cover){cover=0;f.clearRect(0,0,fw,fh)}return}
+    const grime=Math.max(storm,Weather.S.sand*.35);if(grime<=.02){if(cover){cover=0;f.clearRect(0,0,fw,fh)}return}
     const W=Math.round(L.W/2),H=Math.round(L.dashY/2)+2;if(fw!==W||fh!==H){fw=film.width=W;fh=film.height=H;cover=0}
-    if(dt>0){let n=dt*(storm*26+K*130)*W*H/42000;cover=Math.min(1,cover+dt*(storm*.03+K*.12));const c=U.uFogB.value;_d.copy(c);
+    if(dt>0){let n=dt*(grime*26+K*130)*W*H/42000;cover=Math.min(1,cover+dt*(grime*.03+K*.12));const c=U.uFogB.value;_d.copy(c);
       while(n>Math.random()){n--;const e=Math.random()<.55,x=e?(Math.random()<.5?Math.random()*Math.random()*W*.5:W-Math.random()*Math.random()*W*.5):Math.random()*W,y=Math.random()<.5?H-Math.random()*Math.random()*H:Math.random()*H,r=.3+Math.random()*Math.random()*1.7;f.globalAlpha=.25+Math.random()*.5;f.fillStyle=Math.random()<.6?'#2b1d17':'#b59a80';f.beginPath();f.ellipse(x,y,r,r*(.5+Math.random()*.5),Math.random()*3,0,7);f.fill()}f.globalAlpha=1;
       if(Math.random()<dt*6){f.globalCompositeOperation='destination-out';f.fillStyle='rgba(0,0,0,.045)';f.fillRect(0,0,W,H);f.globalCompositeOperation='source-over'}}
     g2.drawImage(film,0,0,W*2,H*2);

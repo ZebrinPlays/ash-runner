@@ -484,6 +484,7 @@ function kindOf(type){if(kinds[type])return kinds[type];const k=kinds[type]={n:0
 function grow(k,type,cap){const old=k.m,m=new T.InstancedMesh(G3[type],MAT,cap);if(old){m.instanceMatrix.array.set(old.instanceMatrix.array);scene.remove(old);old.dispose()}
   m.instanceMatrix.setUsage(T.DynamicDrawUsage);m.castShadow=type!=='bush'&&type!=='span'&&type!=='rails';m.receiveShadow=true;m.matrixAutoUpdate=false;m.frustumCulled=false;m.onBeforeShadow=()=>{m.count=k.near};m.onAfterShadow=()=>{m.count=k.n};scene.add(m);k.m=m;k.cap=cap}
 const lastFill={x:1e9,z:0,dx:0,dz:0,t:0};let dirty=true;
+let sightCap=1e9;// nothing past this is drawn: blown sand hides it anyway
 function fill(cam,scale,force){
   cam.getWorldDirection(_v);const x=cam.position.x,z=cam.position.z,l=Math.hypot(_v.x,_v.z)||1,dx=_v.x/l,dz=_v.z/l,F=lastFill;
   if(!force&&!dirty&&++F.t<9&&Math.hypot(x-F.x,z-F.z)<9&&dx*F.dx+dz*F.dz>.985)return;
@@ -494,11 +495,11 @@ function fill(cam,scale,force){
       if(pass&&far>90&&tx*dx+tz*dz<-272)continue;
       for(const type in t.by){const L=t.by[type],k=kinds[type]||kindOf(type);if(far>L[0].far*scale&&!(type[1]==='o'))continue;
         for(let i=0;i<L.length;i++){const o=L[i];if(!o.alive)continue;const ox=o.x-x,oz=o.z-z,d2=ox*ox+oz*oz;if(d2<15625?pass:!pass)continue;
-          if(pass){const r=o.far*scale;if(d2>r*r)continue;const al=ox*dx+oz*dz;if(al<0||al*al<d2*.075)continue}
+          if(pass){const r=Math.min(o.far*scale,sightCap);if(d2>r*r)continue;const al=ox*dx+oz*dz;if(al<0||al*al<d2*.075)continue}
           if(k.n>=k.cap)grow(k,type,k.cap*2);const a=k.m.instanceMatrix.array,e=o.m.elements,p=k.n++*16;for(let q=0;q<16;q++)a[p+q]=e[q]}}}
     if(!pass)for(const t in kinds)kinds[t].near=kinds[t].n}
   for(const t in kinds){const k=kinds[t],b=k.m.instanceMatrix;k.m.count=k.n;k.m.visible=k.n>0;if(k.n){b.clearUpdateRanges();b.addUpdateRange(0,k.n*16);b.needsUpdate=true}}
-  for(const m of special){const d=Math.hypot(m.position.x-x,m.position.z-z);m.visible=d<1050;m.castShadow=m.material===MAT&&d<190}
+  for(const m of special){const d=Math.hypot(m.position.x-x,m.position.z-z);m.visible=d<1050&&d<sightCap+60;m.castShadow=m.material===MAT&&d<190}
 }
 function breakItem(it){it.alive=false;broken.add(it.key);dirty=true}
 function restoreItems(){broken.clear();for(const t of tiles.values())for(const k in t.by)for(const o of t.by[k])o.alive=!o.dud;dirty=true}
@@ -551,7 +552,7 @@ float st=step(.9985,h(floor(v.xz/(v.y+.25)*190.)));c+=uStars*st*smoothstep(.1,.4
 vec2 q=v.xz/(y+.12);float cl=smoothstep(.45,.8,fb(q*vec2(.9,1.7)+uTime*.012))*smoothstep(.015,.14,y);
 vec3 cc=mix(uTop*.7,hz*1.25+uDisc*pow(s,6.)*.5,.35+.5*fb(q*2.3+4.));c=mix(c,cc,cl*.75);
 vec2 az=normalize(v.xz+1e-5);float m=.035+.05*n(az*4.+20.)+.022*n(az*13.+50.);if(v.y<m)c=mix(uTop*.55+hz*.18,hz,.55);
-c=mix(c,hz,uStorm*.93);gl_FragColor=vec4(c,1.);
+c=mix(c,hz,uStorm*(uStorm>.93?uStorm:.93));gl_FragColor=vec4(c,1.);
 #include <tonemapping_fragment>
 #include <colorspace_fragment>
 }`}));sky.renderOrder=-10;sky.frustumCulled=false;scene.add(sky);
@@ -568,10 +569,17 @@ let mood=MOODS[0];
 // each land tints the air, keeping the brightness of the hour. TINT.w is eased by whoever drives through
 const TINT={c:['#000','#e2dccb','#c25a34','#54403c','#8c9654'].map(c=>new T.Color(c)),w:[0,0,0,0,0],k:[0,.5,.45,.6,.6],thick:[0,.15,.1,.7,.9],t:new T.Color()},lum_=c=>c.r*.3+c.g*.59+c.b*.11;
 function tint(){for(let i=1;i<5;i++){const w=TINT.w[i];if(w<.01)continue;for(const[u,f]of[[U.uFogA,1],[U.uFogB,.75],[SKYU.uMid,.7],[SKYU.uTop,.35]]){const t=TINT.t.copy(TINT.c[i]);t.multiplyScalar(lum_(u.value)/lum_(t));u.value.lerp(t,TINT.k[i]*w*f)}U.uDens.value*=1+TINT.thick[i]*w}}
-function setMood(m,storm=0,rain=0){
+// blown sand, for each hour of the day
+const SAND={'Ember dusk':'#a5683c','Ochre noon':'#d0a468','Blood dawn':'#8d5440','Cold moon':'#2c2d30'};
+const SANDSEE=.0096;// hides 97% at 240 m
+function setMood(m,storm=0,rain=0,sand=0){
   mood=m;U.uSun.value.set(...m.sun).normalize();
   const dust=_c.set(m.lamp>.8?'#1a1b20':'#5a3320');U.uFogA.value.set(m.a).lerp(dust,storm*.8);U.uFogB.value.set(m.b).lerp(dust,storm*.85);U.uDens.value=m.dens*(1+storm*5.5+rain*.75);if(rain){const w=_c.set(m.lamp>.8?'#1b2530':'#5d5f63');U.uFogA.value.lerp(w,rain*.72);U.uFogB.value.lerp(w,rain*.6)}
+  if(sand){const w=_c.set(SAND[m.name]||'#b08050');U.uFogA.value.lerp(w,sand*.85);U.uFogB.value.lerp(w.multiplyScalar(1.18),sand*.8)}
   SKYU.uTop.value.set(m.top);SKYU.uMid.value.set(m.mid);SKYU.uDisc.value.set(m.disc);SKYU.uStars.value=m.stars;SKYU.uStorm.value=Math.max(storm,rain*.5);if(rain){_c.set(m.lamp>.8?'#0e151d':'#3a3b42');SKYU.uTop.value.lerp(_c,rain*.6);SKYU.uMid.value.lerp(_c,rain*.6);SKYU.uDisc.value.multiplyScalar(1-rain*.75)}
+  if(sand){_c.copy(U.uFogA.value);SKYU.uMid.value.lerp(_c,sand*.85);SKYU.uTop.value.lerp(_c,sand*.7);SKYU.uDisc.value.multiplyScalar(1-sand*.6);SKYU.uStars.value*=1-sand;SKYU.uStorm.value=Math.max(SKYU.uStorm.value,sand)}
   sun.color.set(m.light);sun.intensity=m.li*(1-storm*.7)*(1-rain*.45);hemi.color.set(m.sky);hemi.groundColor.set(m.ground);hemi.intensity=m.hi*1.55*(1-storm*.25);if(rain){_c.set(m.lamp>.8?'#8fa6b8':'#c9c6c2');sun.color.lerp(_c,rain*.6);hemi.color.lerp(_c,rain*.5);hemi.intensity*=1+rain*.25}
+  if(sand){sun.intensity*=1-sand*.45;hemi.color.lerp(U.uFogB.value,sand*.4)}
   tint();
+  if(sand&&U.uDens.value<SANDSEE)U.uDens.value=Math.exp(lerp(Math.log(U.uDens.value),Math.log(SANDSEE),sand));
 }
