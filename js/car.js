@@ -1,6 +1,6 @@
 // The car: one metal-and-rust material, a small modelling kit, and the bodywork. She starts as a heap and is rebuilt part by part as you upgrade.
 // paint jobs: body, darker body, stripe
-const PAINT={rust:['#a5562c','#8a4522','#e2b04a'],teal:['#3f7f7a','#2f625f','#f0dfb6'],bone:['#d9c9a4','#b5a37c','#a8321c'],night:['#2b2f3a','#1d2029','#e0793a'],blood:['#8f2418','#6d190f','#f0dfb6'],moss:['#5f7340','#475830','#e2b04a'],sky:['#5d8fb0','#46718e','#f3e6c8'],hazard:['#d99a22','#b07a16','#1d1614'],ghost:['#c9d4d2','#9fb0ae','#3fb6c8'],gold:['#e8bb45','#c2932a','#fff3d0']};
+const PAINT={rust:['#a5562c','#8a4522','#e2b04a'],teal:['#3f7f7a','#2f625f','#f0dfb6'],bone:['#d9c9a4','#b5a37c','#a8321c'],night:['#2b2f3a','#1d2029','#e0793a'],blood:['#8f2418','#6d190f','#f0dfb6'],moss:['#5f7340','#475830','#e2b04a'],sky:['#5d8fb0','#46718e','#f3e6c8'],hazard:['#d99a22','#b07a16','#1d1614'],ghost:['#c9d4d2','#9fb0ae','#3fb6c8'],gold:['#e8bb45','#c2932a','#fff3d0'],coral:['#e0705a','#b84f40','#fff0d8'],lime:['#a4b83a','#7c8c28','#2b2f3a'],plum:['#6a3f6e','#4c2b52','#e8b0c8'],milk:['#efe3c8','#7a4a2c','#c2452d'],mint:['#8fc9a8','#5f9a7e','#fff6e0'],royal:['#2f4a9a','#20346e','#e8bb45'],ember:['#e0641e','#2a201d','#ffc83a']};
 const paintJob=()=>PAINT[typeof save==='undefined'?'rust':save.paint]||PAINT.rust;
 const Car=(()=>{
   // ---- detail texture: R blotches (evenly spread 0..1, so a threshold is a coverage), G fine grain, B scratches ----

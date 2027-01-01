@@ -26,18 +26,18 @@ const Chase=(()=>{
     if(G.mode!=='run'||dt<=0)return;
     const fx=Math.sin(p.h),fz=Math.cos(p.h),dusty=roadDist(p.x,p.z)>7.5;
     if(v>7&&p.air<=0&&Math.random()<dt*(dusty?34:7))for(const s of[-1,1])puff(p.x-fx*1.8-fz*s*.9,p.y+.2,p.z-fz*1.8+fx*s*.9,{life:.9,s:.5,s1:2.8,a:dusty?.26:.1,c:mood.lamp>.5?'#4a4e58':'#a8785a',vy:1,vx:p.vx*.25,vz:p.vz*.25});
-    if(p.b>.4&&!p.dead)for(const s of[-.45,.45])if(Math.random()<dt*50)puff(p.x-fx*2.5-fz*s,p.y+.55,p.z-fz*2.5+fx*s,{life:.16,vx:p.vx-fx*7,vz:p.vz-fz*7,vy:0,s:.34,s1:.08,a:.9,add:1,c:Math.random()<.5?'#ff8a2a':'#8fd0ff',k:2.4});
+    if(p.b>.4&&!p.dead)for(const s of[-.45,.45])if(Math.random()<dt*50)puff(p.x-fx*2.5-fz*s,p.y+.55,p.z-fz*2.5+fx*s,{life:.16,vx:p.vx-fx*7,vz:p.vz-fz*7,vy:0,s:.34,s1:.08,a:.9,add:1,c:Deco.flame()[Math.random()<.5?0:1],k:2.4});
     if(p.hull<p.maxHull*.35&&Math.random()<dt*14)puff(p.x+fx*1.5+rr2(.4),p.y+1.1,p.z+fz*1.5+rr2(.4),{life:1.1,vx:p.vx*.6,vz:p.vz*.6,vy:2.2,s:.35,s1:1.9,a:.4,c:'#2a2422'})}
   // ---- where the plates go ----
   let B={};
   function layout(L){
     const{W,H,Y,st,land}=L,s=land?clamp(H/320,.9,1.4):clamp(W/393,.85,1.4),l=Math.max(land?L.pad:0,8)+4,b=Y-5,box=(x,y,w,h,round)=>({x,y,w,h,round});
-    const cw=(land?214:236)*s,top=Math.max(st,0)+6,y2=land?top:top+48*s,half=land?W/2-cw/2-10:W/2-4,pr=land?21*s:22*s;
+    const cw=(land?214:236)*s,top=Math.max(st,0)+6,y2=land?top:top+48*s,half=land?W/2-cw/2-10:W/2-4,pr=land?24*s:24*s;
     B={s,comp:box(W/2-cw/2,top,cw,24*s),radio:box(l,y2,Math.min(half-l,205*s),45*s),pause:box(W-l-pr*2,y2,pr*2,pr*2,1)};
     const tx=land?W/2+cw/2+10:W/2+4,tw=Math.min(W-l-pr*2-7-tx,150*s),c=(tw-5)/2,x0=W-l-pr*2-7-tw;B.storm=box(x0,y2,c,36*s);B.scrap=box(x0+c+5,y2,c,36*s);
     const R=30*s,sw=Math.min(W-l*2-(land?220*s:0),300*s),x1=W/2-sw/2;B.shots=box(x1,b-R*1.56,R*1.5,R*1.5,1);B.speed=box(x1+sw-R*2,b-R*2,R*2,R*2,1);const bx=x1+R*1.5+7*s,bw=sw-R*3.5-14*s;B.hull=box(bx,b-38*s,bw,19*s);B.boost=box(bx,b-16*s,bw,14*s);
     const rw=96*s,rh=34*s;B.rev=box(W-l-rw,land?b-rh:b-R*2-rh-12*s,rw,rh);B.caches=box(B.radio.x,B.radio.y+34*s,B.radio.w,13*s);
-    L.comp={x:W/2,y:top+12*s,w:cw,h:24*s};L.pause={x:B.pause.x+pr,y:B.pause.y+pr,r:Math.max(24,pr)};L.rev={x:B.rev.x-8,y:B.rev.y-8,bottom:land?1e9:B.rev.y+rh+8};L.hor=H*(land?.33:.4);L.f=land?Math.max(H*1.05,W*.5):W*.95;L.glH=H;L.dashY=H;return L}
+    L.comp={x:W/2,y:top+12*s,w:cw,h:24*s};L.pause={x:B.pause.x+pr,y:B.pause.y+pr,r:Math.max(24,pr),box:[B.pause.x-12,0,W-B.pause.x+12,B.pause.y+pr*2+22]};L.rev={x:B.rev.x-8,y:B.rev.y-8,bottom:land?1e9:B.rev.y+rh+8};L.hor=H*(land?.33:.4);L.f=land?Math.max(H*1.05,W*.5):W*.95;L.glH=H;L.dashY=H;return L}
   // ---- painting ----
   let g,A;const text=(t,x,y,z,c,al='center')=>{g.font=z+'px '+HAND;g.textAlign=al;g.fillStyle=c;g.fillText(t,x,y)},fit=(t,w,z)=>{g.font=z+'px '+HAND;const q=g.measureText(t).width;return q>w?z*w/q:z};
   const rr=(x,y,w,h,r)=>{g.beginPath();g.moveTo(x+r,y);g.arcTo(x+w,y,x+w,y+h,r);g.arcTo(x+w,y+h,x,y+h,r);g.arcTo(x,y+h,x,y,r);g.arcTo(x,y,x+w,y,r);g.closePath()};
@@ -50,7 +50,7 @@ const Chase=(()=>{
     plate(b,PAPER,INK);g.save();rr(b.x+2,b.y+2,b.w-4,b.h-4,4*s);g.clip();const mx=b.x+b.w/2,my=b.y+b.h/2,K=b.w/2.5,rel=(x,z)=>{const a=Math.atan2(x-p.x,z-p.z)-p.h;return-Math.atan2(Math.sin(a),Math.cos(a))};
     for(let i=0;i<24;i++){let a=i*Math.PI/12+p.h;a=Math.atan2(Math.sin(a),Math.cos(a));if(Math.abs(a)>1.35)continue;const x=mx+a*K,n={0:'N',6:'E',12:'S',18:'W'}[i];if(n)text(n,x,my+5.5*s,16*s,n==='N'?'#c2452d':'#6a4a3a');else{g.fillStyle='rgba(106,74,58,.55)';g.fillRect(x-.6,b.y+b.h-(i%3?6:10)*s,1.3,(i%3?4:8)*s)}}
     const put=(o,c,k,r,always)=>{let a=rel(o.x,o.z),side=Math.abs(a)>1.16;if(side&&!always)return;a=clamp(a,-1.16,1.16);const x=mx+a*K;if(side){g.fillStyle=c;g.strokeStyle=INK;g.lineWidth=1.4;g.beginPath();const d=Math.sign(a);g.moveTo(x+d*7*s,my);g.lineTo(x-d*4*s,my-8*s);g.lineTo(x-d*4*s,my+8*s);g.closePath();g.fill();g.stroke()}else mark(x,my,r*s,c,k)};
-    const ore=Biomes.found;if(ore&&!G.lesson)put(ore,Biomes.COL[+ore.type[3]],'job',4);if(!G.lesson)for(const[o,c]of Finds.marks())put(o,c,'job',5);if(G.shop)put(G.shop,'#ff9a3c','shop',5);if(G.job)put(G.job,'#ffd84a','job',7);if(G.free)put(HAVEN,'#7fd070','job',7);for(const P of Patrols.marks())put(P,P.aware>.05?'#ffb84a':'#b9a48c','foe',5);let l=0,r=0;for(const e of G.foes)if(e.alive&&!e.flee&&!e.guard&&Math.hypot(e.x-p.x,e.z-p.z)<190){const a=rel(e.x,e.z);if(Math.abs(a)>1.16)a<0?l=1:r=1;else put(e,'#e8482c','foe',e.type==='rig'?8:5.5)}
+    const ore=Biomes.found;if(ore&&!G.lesson)put(ore,Biomes.COL[+ore.type[3]],'job',4);if(!G.lesson)for(const[o,c]of[...Finds.marks(),...Regions.marks()])put(o,c,'job',5);if(G.shop)put(G.shop,'#ff9a3c','shop',5);if(G.job)put(G.job,'#ffd84a','job',7);if(G.free)put(HAVEN,'#7fd070','job',7);for(const P of Patrols.marks())put(P,P.aware>.05?'#ffb84a':'#b9a48c','foe',5);let l=0,r=0;for(const e of G.foes)if(e.alive&&!e.flee&&!e.guard&&Math.hypot(e.x-p.x,e.z-p.z)<190){const a=rel(e.x,e.z);if(Math.abs(a)>1.16)a<0?l=1:r=1;else put(e,'#e8482c','foe',e.type==='rig'?8:5.5)}
     if(G.goal)put(G.goal,G.goal.c,'goal',8,true);g.restore();
     if(G.t%.5<.3){if(l)mark(b.x-7*s,my,4*s,'#ff5a34','job');if(r)mark(b.x+b.w+7*s,my,4*s,'#ff5a34','job')}
     if(G.goal){const t=metres(Math.hypot(G.goal.x-p.x,G.goal.z-p.z)),w=(G.goal.pass?84:52)*s;plate({x:mx-w/2,y:b.y+b.h+2*s,w,h:16*s});text(G.goal.pass?'pass '+t:t,mx,b.y+b.h+14.5*s,14*s,'#fff1cc')}}

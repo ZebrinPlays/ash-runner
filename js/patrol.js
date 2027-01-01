@@ -19,8 +19,8 @@ const Patrols=(()=>{
   // ---- from the start of a run ----
   function begin(){clear();wait=0;if(G.lesson)return;for(let i=0;i<7;i++)add(520,1500)}
   function clear(){for(const P of L)if(P.flag)P.flag.visible=false;L=[]}
-  const want=()=>G.lesson||save.day===1&&!G.free&&G.got<1?0:G.L<1.5?2:3;
-  function add(lo,hi){for(let i=0;i<12;i++){const a=Math.random()*TAU,d=lo+Math.random()*(hi-lo),x=p.x+Math.sin(a)*d,z=p.z+Math.cos(a)*d;if(Math.max(Math.abs(x),Math.abs(z))>HALF-500||landAt(x,z)!==landAt(p.x,p.z)||L.some(P=>Math.hypot(P.x-x,P.z-z)<430))continue;const P=fresh_();if(!seat(P,x,z)||Math.hypot(P.x-p.x,P.z-p.z)<lo*.9||Math.hypot(P.x,P.z)<480)continue;const l=G.L;G.L=danger(P.x,P.z);P.kinds=muster(size(G.L)).slice(0,5);G.L=l;if(save.day===1)P.kinds=['buggy','buggy'];P.kinds=P.kinds.map(k=>k==='gyro'?'gunner':k);L.push(P);return P}}
+  const want=()=>G.lesson||save.day===1&&!G.free&&G.got<1?0:Regions.calm(p.x,p.z)?1:G.L<1.5?2:3;// finished regions are quieter
+  function add(lo,hi){for(let i=0;i<12;i++){const a=Math.random()*TAU,d=lo+Math.random()*(hi-lo),x=p.x+Math.sin(a)*d,z=p.z+Math.cos(a)*d;if(Math.max(Math.abs(x),Math.abs(z))>HALF-500||landAt(x,z)!==landAt(p.x,p.z)||Regions.calm(x,z)&&Math.random()<.7||L.some(P=>Math.hypot(P.x-x,P.z-z)<430))continue;const P=fresh_();if(!seat(P,x,z)||Math.hypot(P.x-p.x,P.z-p.z)<lo*.9||Math.hypot(P.x,P.z)<480)continue;const l=G.L;G.L=danger(P.x,P.z);P.kinds=muster(size(G.L)).slice(0,5);G.L=l;if(save.day===1)P.kinds=['buggy','buggy'];P.kinds=P.kinds.map(k=>k==='gyro'?'gunner':k);L.push(P);return P}}
   // cars that keep a supply truck company
   function escort(truck,n){const P=fresh_();P.truck=truck;P.x=truck.x;P.z=truck.z;const d=truck.dir||1,v=truck.axis;for(let i=0;i<40;i++){const u=truck.s-d*i*3.2;P.tr.push(v?[roadV(truck.k,u),u]:[u,roadH(truck.k,u)])}P.kinds=muster(n).slice(0,5).map(k=>k==='gyro'?'gunner':k);L.push(P);return P}
   const flagG=()=>{const m=new T.Mesh(shapeOf('leadFlag',()=>build([[C(.05,.06,3.6,5),'#2b1f1a',0,1.8],[B(.06,.95,1.5),'#d8341c',0,3.1,.8],[B(.07,.3,.5),'#f0dfb6',0,3.1,.8]],.04)),MAT);m.castShadow=false;scene.add(m);return m},flags=[];

@@ -121,10 +121,12 @@ body.boxed .screen{z-index:1}
 #town .new span::after{content:"";position:absolute;right:-7px;top:-7px;width:13px;height:13px;border:2px solid var(--ink);border-radius:50%;background:#ffd84a}
 .plate{display:flex;align-items:baseline;gap:calc(12px*var(--k));padding:calc(3px*var(--k)) calc(13px*var(--k)) calc(5px*var(--k));color:var(--ink);background:var(--paper);border:2.5px solid var(--ink);border-radius:12px 7px 14px 6px/7px 13px 6px 11px;font-size:calc(18px*var(--k));line-height:1.1;box-shadow:2px 3px 0 #2b1a1766}.plate>b{font-weight:400;font-size:calc(25px*var(--k))}.plate .scrap b{font-size:calc(25px*var(--k))}
 #town .acts .text{color:var(--paper);font-size:calc(21px*var(--k));text-shadow:0 0 5px var(--ink),0 0 5px var(--ink),0 0 3px var(--ink)}
-#bigChart{position:static;width:100%;flex:1 1 auto;height:min(62vh,420px);min-height:0;border:2px solid var(--ink);border-radius:9px 12px 8px 13px;touch-action:manipulation}#maproom .card{max-width:480px;overflow:hidden}#mapNote{list-style:none;padding:0;display:flex;flex-wrap:wrap;gap:0 14px;font-size:17px;color:var(--soft)}#mapNote b{font-weight:400;color:var(--red)}
-@media(min-aspect-ratio:5/4){#maproom .card{width:min(56%,480px)}#bigChart{height:calc(100dvh/var(--k) - 150px)}}
+#bigChart{position:static;width:100%;flex:1 1 auto;height:min(62vh,420px);min-height:0;border:2px solid var(--ink);border-radius:9px 12px 8px 13px;touch-action:manipulation}#maproom .card{max-width:480px;overflow:hidden}
+@media(min-aspect-ratio:5/4){#maproom .card{width:min(92%,680px);max-width:680px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,.95fr);gap:14px;padding-bottom:12px}#bigChart{height:calc(100dvh/var(--k) - 70px);max-height:none}#mapSide .acts{margin-top:auto}}
 #garage header{align-items:flex-end;gap:10px}#garage .scrap{padding-bottom:3px}#garage nav{display:flex;gap:2px;flex:1}#garage nav button{position:relative;flex:auto;padding:0 5px;font-size:19px;white-space:nowrap;color:var(--soft);border-radius:10px 10px 0 0}@media(max-aspect-ratio:5/4){#garage header{gap:5px}#garage nav{gap:0}#garage nav button{padding:0 4px;font-size:18px}#garage .scrap{font-size:15px}#garage .scrap b{font-size:24px}}#garage nav .on{background:var(--teal);color:#fff3d6}#garage nav .new::after{content:"";position:absolute;right:0;top:3px;width:10px;height:10px;border:2px solid var(--ink);border-radius:50%;background:#ffd84a}#ups.long .up{flex:none;min-height:max-content}#ups .bp .t{display:block;font-size:15px;line-height:1.05;color:#a93620}#ups .bp.sel{background:#e2b04a40}#ups .bp.sel .c{background:#c2452d;color:#fff3d6}#ups .bp.lost .n{opacity:.8}#ups .bp.lost .c{background:none;border-color:#8f563688;color:var(--soft);font-size:17px}#ups .cap{padding:6px 4px;flex:none}
-#haven:not([data-b=badges]) nav{display:none}.set{display:grid;grid-template-columns:1fr auto;padding:9px 2px 2px;border-bottom:2px solid var(--ink)}.set b{font-weight:400;font-size:22px;line-height:1;color:var(--red)}.set em{font-style:normal;font-size:18px}.set span{grid-column:1/3;font-size:16px;color:var(--soft)}
+#haven nav button{display:none}#haven[data-b=badges] nav button:nth-child(-n+3),#haven[data-b=paint] nav button:nth-child(n+4){display:block}#haven:not([data-b=badges]):not([data-b=paint]) nav{display:none}
+#outs .card,#post .card{max-width:440px}#outRows,#outs .up,#post .up{flex:none}@media(min-aspect-ratio:5/4){#outs .card,#post .card{width:min(56%,440px)}}
+#maproom ul{list-style:none;margin:0;padding:0;font-size:19px;line-height:1.3}#mapNote li{display:flex;align-items:center;gap:7px}#mapNote i{flex:none;width:17px;height:17px;border:2px solid var(--ink);border-radius:5px 4px 6px 4px;font-style:normal;font-size:15px;line-height:13px;text-align:center}#mapNote .y{color:var(--soft)}#mapNote .y i{background:#8fae6d;color:#fff}#mapName{line-height:1}#mapPrize{font-size:19px;line-height:1.15}#mapPrize b{font-weight:400;color:var(--red)}#mapSide{display:flex;flex-direction:column;gap:5px;min-width:0}.set{display:grid;grid-template-columns:1fr auto;padding:9px 2px 2px;border-bottom:2px solid var(--ink)}.set b{font-weight:400;font-size:22px;line-height:1;color:var(--red)}.set em{font-style:normal;font-size:18px}.set span{grid-column:1/3;font-size:16px;color:var(--soft)}
 #bookBody.photos{display:grid;grid-template-columns:1fr 1fr 1fr;gap:7px;align-content:start;padding-top:7px}#bookBody figure{margin:0;padding:4px 4px 3px;background:#fffaf0;border:1.5px solid #8f563688;box-shadow:1px 2px 0 #2b1a1744}#bookBody figure img,#bookBody figure i{display:block;width:100%;aspect-ratio:3/2}#bookBody figure i{background:#d9c89f}#bookBody figcaption{font-size:14px;line-height:1.05;padding-top:3px;text-align:center}#bookBody .off figcaption{color:var(--soft)}
 #snap{position:absolute;z-index:4;left:50%;top:50%;width:min(300px,46vw);margin:0 0 0 calc(min(300px,46vw)/-2);padding:8px 8px 5px;background:#fffaf0;color:var(--ink);text-align:center;box-shadow:3px 5px 14px #0009;pointer-events:none;transform:translateY(-50%)}#snap[hidden]{display:none}#snap img{display:block;width:100%;aspect-ratio:3/2}#snap b{font-weight:400;font-size:20px;line-height:1.2}#snap.go{animation:snap 3.6s ease-out forwards}#snap.soft::before{display:none}#snap::before{content:"";position:fixed;inset:-100vmax;background:#fff;opacity:0;animation:flash .5s ease-out}
 @keyframes snap{0%{opacity:0;transform:translateY(-50%) scale(1.25)}8%{opacity:1;transform:translateY(-50%) rotate(-3deg)}82%{opacity:1;transform:translateY(-52%) rotate(-3deg)}100%{opacity:0;transform:translateY(-90%) rotate(-6deg)}}@keyframes flash{0%{opacity:.75}100%{opacity:0}}
@@ -148,8 +150,8 @@ body.boxed .screen{z-index:1}
   <div class="acts"><button id="back" class="text">Title</button><button class="text opts">Settings</button></div>
 </section>
 <section id="maproom" class="screen panel" hidden><div class="card">
-  <header><h2>Map room</h2></header><canvas id="bigChart" aria-label="Map"></canvas><ul id="mapNote"></ul>
-  <div class="acts"><button id="mapBack" class="main">Back to town</button></div>
+  <canvas id="bigChart" aria-label="Map"></canvas><div id="mapSide"><p id="mapTotal" class="cap"></p><h2 id="mapName"></h2><p id="mapLand" class="cap"></p><ul id="mapNote"></ul><p id="mapPrize"></p>
+  <div class="acts"><button id="mapGo" class="main">Go here</button><button id="mapZoom" class="text">Zoom in</button><button id="mapBack" class="text">Back</button></div></div>
 </div></section>
 <section id="garage" class="screen panel" hidden><div class="card">
   <header><nav><button data-bay="ups">Upgrades</button><button data-bay="gear">Travel gear</button><button data-bay="plans">Blueprints</button></nav><p id="brief" hidden></p><p class="scrap"><b id="bank">0</b> scrap</p></header>
@@ -166,8 +168,17 @@ body.boxed .screen{z-index:1}
   <div id="lotRows"></div>
   <div class="acts"><button id="lotBack" class="main">Back to town</button></div>
 </div></section>
+<section id="outs" class="screen panel" hidden><div class="card">
+  <header><h2>Drive out from</h2></header><div id="outRows" class="rows"></div>
+  <div class="acts"><button id="outBack" class="text">Back to town</button></div>
+</div></section>
+<section id="post" class="screen panel" hidden><div class="card">
+  <header><h2 id="postName"></h2><p class="scrap"><b id="postTill">0</b> banked</p></header>
+  <div class="rows"><button id="postBank" class="up"></button><button id="postFix" class="up"><span class="n">Repairs and upgrades<span class="d">The same as any repair shop</span></span></button><button id="postEnd" class="up"><span class="n">End the trip here<span class="d">Bank everything and go back to town</span></span></button></div>
+  <div class="acts"><button id="postGo" class="main">Drive on</button></div>
+</div></section>
 <section id="haven" class="screen panel" hidden><div class="card">
-  <header><h2 id="bookTitle">Bunkhouse</h2></header><nav><button data-tab="badges">Badges</button><button data-tab="things">Keepsakes</button><button data-tab="photos">Photos</button></nav>
+  <header><h2 id="bookTitle">Bunkhouse</h2></header><nav><button data-tab="badges">Badges</button><button data-tab="things">Keepsakes</button><button data-tab="photos">Photos</button><button data-tab="paint">Paint</button><button data-tab="deco">Decorations</button></nav>
   <div id="bookBody"></div>
   <div class="acts"><button id="bookBack" class="main">Back to town</button></div>
 </div></section>
@@ -217,42 +228,44 @@ body.boxed .screen{z-index:1}
 </div></section>
 </div>
 <script>addEventListener("error",()=>{const l=document.getElementById("load");if(l)l.textContent="This device could not start 3D graphics. Close other tabs and reload, or try another browser."})</script>
-<script src="js/three.min.js?v=34"></script>
-<script src="js/world.js?v=34"></script>
-<script src="js/audio.js?v=34"></script>
-<script src="js/samples.js?v=34"></script>
-<script src="js/car.js?v=34"></script>
-<script src="js/fx.js?v=34"></script>
-<script src="js/rigs.js?v=34"></script>
-<script src="js/rides.js?v=34"></script>
-<script src="js/weather.js?v=34"></script>
-<script src="js/cockpit.js?v=34"></script>
-<script src="js/cabin.js?v=34"></script>
-<script src="js/map.js?v=34"></script>
-<script src="js/quests.js?v=34"></script>
-<script src="js/life.js?v=34"></script>
-<script src="js/danger.js?v=34"></script>
-<script src="js/patrol.js?v=34"></script>
-<script src="js/finds.js?v=34"></script>
-<script src="js/craft.js?v=34"></script>
-<script src="js/hits.js?v=34"></script>
-<script src="js/chase.js?v=34"></script>
-<script src="js/storm.js?v=34"></script>
-<script src="js/lesson.js?v=34"></script>
-<script src="js/town.js?v=34"></script>
-<script src="js/notes.js?v=34"></script>
-<script src="js/missions.js?v=34"></script>
-<script src="js/light.js?v=34"></script>
-<script src="js/game.js?v=34"></script>
+<script src="js/three.min.js?v=3500"></script>
+<script src="js/world.js?v=3500"></script>
+<script src="js/audio.js?v=3500"></script>
+<script src="js/samples.js?v=3500"></script>
+<script src="js/car.js?v=3500"></script>
+<script src="js/fx.js?v=3500"></script>
+<script src="js/rigs.js?v=3500"></script>
+<script src="js/rides.js?v=3500"></script>
+<script src="js/weather.js?v=3500"></script>
+<script src="js/cockpit.js?v=3500"></script>
+<script src="js/cabin.js?v=3500"></script>
+<script src="js/map.js?v=3500"></script>
+<script src="js/quests.js?v=3500"></script>
+<script src="js/life.js?v=3500"></script>
+<script src="js/danger.js?v=3500"></script>
+<script src="js/patrol.js?v=3500"></script>
+<script src="js/finds.js?v=3500"></script>
+<script src="js/craft.js?v=3500"></script>
+<script src="js/deco.js?v=3500"></script>
+<script src="js/regions.js?v=3500"></script>
+<script src="js/hits.js?v=3500"></script>
+<script src="js/chase.js?v=3500"></script>
+<script src="js/storm.js?v=3500"></script>
+<script src="js/lesson.js?v=3500"></script>
+<script src="js/town.js?v=3500"></script>
+<script src="js/notes.js?v=3500"></script>
+<script src="js/missions.js?v=3500"></script>
+<script src="js/light.js?v=3500"></script>
+<script src="js/game.js?v=3500"></script>
 <script>
 // Updates: compare this page's version with version.json, skipping every cache, and reload when it is behind.
-{const BUILD=34,v=document.getElementById('ver');let busy=false;v.textContent='Version '+BUILD;
+{const BUILD=3500,v=document.getElementById('ver');let busy=false;v.textContent='Version '+verName(BUILD);
 async function check(tapped){
   if(busy||G.mode==='run'||G.mode==='pause')return;busy=true;if(tapped)v.textContent='Checking';
   try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'}),n=(await r.json()).build;
     if(n>BUILD&&G.mode!=='run'&&G.mode!=='pause'){const tried=new URLSearchParams(location.search).get('b')===String(n);if(!tried||tapped){v.textContent='Updating';location.replace('./?b='+n+(tapped?'&t='+Date.now():''));return}}
-    v.textContent='Version '+BUILD+(tapped?', up to date':'')}
-  catch(e){v.textContent='Version '+BUILD+(tapped?', offline':'')}
+    v.textContent='Version '+verName(BUILD)+(tapped?', up to date':'')}
+  catch(e){v.textContent='Version '+verName(BUILD)+(tapped?', offline':'')}
   busy=false}
 if('serviceWorker'in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).catch(()=>{});
 v.onclick=()=>check(true);document.addEventListener('visibilitychange',()=>{if(!document.hidden)check(false)});check(false)}

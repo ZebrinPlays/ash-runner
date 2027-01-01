@@ -20,10 +20,12 @@ const BADGES=[
   ['Rig breaker','Destroy a war rig',()=>save.st.rig>=1],['Ten days','Survive ten days',()=>save.day>10],['Long haul','Drive 100 km',()=>save.st.km>=100],['Unscathed','Finish a day above 90% health',()=>save.st.clean>=1],
   ['Battering ram','Smash 30 raiders while boosting',()=>save.st.ram>=30],
   ['Magpie eye','Find 10 keepsakes',()=>Finds.count().k>=10],['Whole set','Complete a set of keepsakes',()=>[0,1,2,3,4].some(Finds.set)],['Shutterbug','Take 10 photos',()=>Finds.count().p>=10],['Friend of the road','Do 10 jobs for people you meet',()=>Finds.count().f>=10],
+  ['On the air','Fix a radio tower',()=>Regions.count().l>=1],['Night light','Fix 10 radio towers',()=>Regions.count().l>=10],['Home from home','Open an outpost',()=>Regions.posts().length>=1],['Every corner','Finish 20 regions',()=>Regions.count().d>=20],
 ];
 const places=()=>save.found.reduce((a,q)=>a+(typeof q==='number'?1:0),0);
+// the conditions only matter for saves from before the regions: every paint is now a prize somewhere on the map
 const PAINTS=[['rust','Rust','',()=>true],['teal','Harbour teal','Survive 3 days',()=>save.best>=3],['bone','Bone','Find 12 places',()=>places()>=12],['moss','Moss','Bring home 2 survivors',()=>save.crew.length>=2],['night','Night shift','Survive 8 days',()=>save.best>=8],
-  ['blood','Blood road','Wreck 150 cars',()=>save.kills>=150],['sky','Old sky','Win 3 races',()=>save.st.race>=3],['hazard','Hazard','Take 4 forts',()=>save.forts.length>=4],['ghost','Salt ghost','Drive 60 km',()=>save.st.km>=60],['gold','Gold tooth','Earn 12 badges',()=>save.badges.length>=12]];
+  ['blood','Blood road','Wreck 150 cars',()=>save.kills>=150],['sky','Old sky','Win 3 races',()=>save.st.race>=3],['hazard','Hazard','Take 4 forts',()=>save.forts.length>=4],['ghost','Salt ghost','Drive 60 km',()=>save.st.km>=60],['gold','Gold tooth','Earn 12 badges',()=>save.badges.length>=12],['coral','Coral','',()=>false],['lime','Battery lime','',()=>false],['plum','Plum night','',()=>false],['milk','Cream','',()=>false],['mint','Old mint','',()=>false],['royal','Royal blue','',()=>false],['ember','Hot coals','',()=>false]];
 
 const Quests=(()=>{
   const F={t:0,q:null,foes:[]},jobBeam=beam(YEL);jobBeam.visible=false;
@@ -112,10 +114,10 @@ const Quests=(()=>{
 // ---- the Haven notebook: crew, paint and badges ----
 const Book=(()=>{let tab='crew';
   function draw(){const el=document.getElementById('bookBody');for(const b of document.querySelectorAll('#haven [data-tab]'))b.classList.toggle('on',b.dataset.tab===tab);
-    el.className=tab;el.scrollTop=0;
+    el.className=tab==='deco'?'paint':tab;el.scrollTop=0;
     if(tab==='crew')el.innerHTML=CREW.map(c=>{const h=has(c.id);return`<div class="who${h?'':' off'}"><i style="background:${h?c.c:'#cdb98c'}"></i><b>${h?c.n:'Still out there'}</b><span>${h?c.d:'Answer rescue calls on the radio'}</span></div>`}).join('');
-    else if(tab==='paint')el.innerHTML=PAINTS.map(([id,n,need,ok])=>{const o=ok(),c=PAINT[id];return`<button data-p="${id}" ${o?'':'disabled'} class="${save.paint===id?'sel':''}"><i style="background:linear-gradient(90deg,${c[0]} 0 38%,${c[2]} 38% 62%,${c[0]} 62%)"></i><b>${n}</b><span>${o?(save.paint===id?'On the car':'Tap to spray'):need}</span></button>`}).join('');
-    else if(tab==='things'||tab==='photos')el.innerHTML=Finds.page(tab);
+    else if(tab==='paint')el.innerHTML=PAINTS.map(([id,n])=>{const o=Regions.has(id),c=PAINT[id],need=id==='gold'?'All 40 regions':'In '+Regions.whereIs(id);return`<button data-p="${id}" ${o?'':'disabled'} class="${save.paint===id?'sel':''}"><i style="background:linear-gradient(90deg,${c[0]} 0 38%,${c[2]} 38% 62%,${c[0]} 62%)"></i><b>${n}</b><span>${o?(save.paint===id?'On the car':'Tap to spray'):need}</span></button>`}).join('');
+    else if(tab==='deco')el.innerHTML=Deco.page();else if(tab==='things'||tab==='photos')el.innerHTML=Finds.page(tab);
     else el.innerHTML=BADGES.map(([n,d],i)=>`<div class="who${save.badges.includes(i)?'':' off'}"><i class="star">${save.badges.includes(i)?'★':'☆'}</i><b>${n}</b><span>${d}</span></div>`).join('')}
   return{draw,set(t){tab=t;draw()}};
 })();

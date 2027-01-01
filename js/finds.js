@@ -133,6 +133,6 @@ const Finds=(()=>{
   // what the compass shows: views and people within reach
   const marks=()=>{const a=[];if(V_&&V_.ok&&near_(V_,p)<620)a.push([V_,PINK]);if(F_&&F_.ok&&near_(F_,p)<620)a.push([F_,WHITE]);if(T_&&T_.ok&&Craft.has('lens'))a.push([T_,'#ffe9a0']);return a};
   // and the paper map: everyone you have seen, and what they told you
-  const chart=()=>{const d=D();return[...FOLK.filter(o=>d.s.includes('f'+o.i)).map(o=>[o,'f',o.n]),...VIEWS.filter(o=>d.s.includes('p'+o.i)&&!d.p.includes(o.i)).map(o=>[o,'p','']),...THINGS.filter(o=>d.h.includes(o.i)).map(o=>[o,'k',''])]};
+  const chart=()=>{const d=D();return[...FOLK.filter(o=>d.s.includes('f'+o.i)||Regions.litAt(o.x,o.z)).map(o=>[o,'f',o.n]),...VIEWS.filter(o=>(d.s.includes('p'+o.i)||Regions.litAt(o.x,o.z))&&!d.p.includes(o.i)).map(o=>[o,'p','']),...THINGS.filter(o=>d.h.includes(o.i)||!d.k.includes(o.i)&&Regions.litAt(o.x,o.z)).map(o=>[o,'k',''])]};
   return{begin,clear,step,marks,chart,page,set,total,wipe,helped,accept,talk,snap,settle,D,THINGS,VIEWS,FOLK,SETS,count:()=>({k:D().k.length,p:D().p.length,f:D().f.reduce((a,n)=>a+(n||0),0)})};
 })();

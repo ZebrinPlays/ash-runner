@@ -205,7 +205,7 @@ const Rides=(()=>{
 
   // the rest of the game asks Car for the garage model and the bonnet; answer for whichever one is out
   const old={dress:Car.dress,hoodGeo:Car.hoodGeo,heroGeo:Car.heroGeo};let glass=null,stock=null,hoodOf='';
-  Car.dress=(hero,u)=>{const id=shown_().id;if(id==='runner'){old.dress(hero,u);stock=stock||hero.children.find(c=>c!==glass);stock.visible=true;if(glass)glass.visible=false;return}
+  Car.dress=(hero,u)=>{const id=shown_().id;if(id==='runner'){old.dress(hero,u);stock=stock||hero.children.find(c=>c!==glass&&!c.deco);stock.visible=true;if(glass)glass.visible=false;return}
     if(stock)stock.visible=false;hero.geometry.dispose();hero.geometry=bodyGeo(u,id);if(!glass){glass=new T.Mesh(new T.BufferGeometry(),glassMat(0));glass.renderOrder=3;hero.add(glass)}const b=BODY_[id];glass.geometry=b.panes=b.panes||paneGeo(b.glass);glass.material=glassMat(grade(u));glass.position.y=rise(u.tires,SIZE[id]);glass.visible=true};
   Car.hoodGeo=u=>{const id=current().id;now=hoodOf=id;if(id==='runner')return old.hoodGeo(u);Car.US.uRust.value=wear(u);const k=Kit(.95,31);BODY_[id].hood(k,u);return k.done()};
   Car.heroGeo=u=>{const id=shown_().id;return id==='runner'?old.heroGeo(u):bodyGeo(u,id)};
