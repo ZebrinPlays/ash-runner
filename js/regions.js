@@ -19,7 +19,7 @@ const Regions=(()=>{
   // two outposts in every land but the first: they are there from the start, you only have to drive up to one
   const SITES_=[9,13,17,21,25,29,33,37];
   // ---- how much of each region has been seen. Only ground you can reach counts, so not the cliffs. Past the Open Waste you see farther, and the Deadlands are so big that a quarter will do ----
-  const CELLS=LIST.map(()=>[]),NEED=[.6,.6,.6,.6,.25],cnt=new Array(N_).fill(0);let told=-1;
+  const CELLS=LIST.map(()=>[]),NEED=[.85,.8,.8,.8,.3],cnt=new Array(N_).fill(0);let told=-1;
   for(let i=-RN;i<=RN;i++)for(let j=-RN;j<=RN;j++){const q=of(i*S,j*S);if(EDGE>CLIFF)CELLS[q].push([i,j,tk(i,j)])}
   const sync=()=>{if(Chart.size===told)return;told=Chart.size;CELLS.forEach((c,i)=>{let n=0;for(const q of c)if(Chart.has(q[2]))n++;cnt[i]=n})};
   const progress=i=>{if(done(i)||lit(i))return 1;sync();return Math.min(1,cnt[i]/Math.ceil(CELLS[i].length*NEED[i>>3]))},pct=i=>Math.floor(progress(i)*100+1e-6),share=()=>{let n=0;for(let i=0;i<N_;i++)n+=progress(i);return Math.floor(n/N_*100+1e-6)};
