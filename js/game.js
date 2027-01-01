@@ -467,8 +467,8 @@ addEventListener('resize',()=>setTimeout(tighten,60));document.fonts&&document.f
 function hub(){G.cabin=false;G.lesson=false;Tour.close();Weather.calm();hood.visible=false;hero.visible=true;for(const e of G.foes)e.m.visible=false;G.foes=[];clearArms();for(const m of cacheMeshes)m.visible=m.beam.visible=false;for(const m of pickups)m.on=m.visible=false;for(const m of treats)m.visible=false;storm=0;Quests.clear();Life.clear();Car.dress(hero,save.up);paintHood()}
 function title(){G.mode='title';hub();setMood(MOODS[0]);Sound.setMode('menu');$('go').textContent=save.day>1||save.bank?'Continue, day '+save.day:'Start driving';$('fresh').hidden=!(save.day>1||save.bank);$('best').textContent=save.best?'Best: '+save.best+(save.best>1?' days':' day')+' survived, '+save.kills+' raiders wrecked':'Ten days. Two war rigs. One way out.';News.badge();show('title')}
 function garage(){
-  G.mode='garage';hub();const D=plan(save.day);setMood(D.mood);Sound.setMode('menu');$('bank').textContent=save.bank;
-  $('brief').innerHTML='<b>Day '+save.day+'.</b> '+Weather.at(save.day).name+'. '+(D.caches.length+(isBoss(save.day)?1:0))+' caches'+(isBoss(save.day)?'. <em>War rig about.</em>':'.');
+  G.mode='garage';hub();setMood(MOODS[(save.day-1)%4]);Sound.setMode('menu');$('bank').textContent=save.bank;
+  $('brief').textContent='';
   $('ups').innerHTML=upsHtml(save.bank);show('garage');
 }
 const GIVES={
@@ -484,12 +484,12 @@ $('fixAll').onclick=()=>{if(cash()<1)return Sound.play.deny();for(const k of['hu
 $('toUps').onclick=()=>{Sound.play.click();shopUps=!shopUps;shopDraw()};
 $('shopUps').onclick=e=>{const b=e.target.closest('.up');if(!b)return;const k=b.dataset.k,l=save.up[k],c=COST[l];if(l>4)return;if(cash()<c){Sound.play.deny();b.classList.remove('no');void b.offsetWidth;b.classList.add('no');return}pay(c);save.up[k]++;store();if(k==='armor'){p.maxHull+=35;p.hull+=35}fitOut();if(k==='guns')buildGuns(save.up.guns);paintHood();Sound.play.buy();shopDraw();$('shopUps').querySelector(`[data-k=${k}]`).classList.add('yes')};
 const tap=(id,fn)=>$(id).onclick=()=>{Sound.init();Sound.play.click();fn()};
-tap('go',()=>save.day>1||save.bank?garage():save.taught?startRun():Lesson.start());tap('learn',()=>Lesson.start());tap('ready',()=>Lesson.leave());tap('relearn',()=>Lesson.start());tap('guide',()=>Tour.open(Tour.ALL,()=>show('paused')));
-tap('drive',()=>startRun());tap('roam',()=>startRun(true));tap('next',garage);tap('again',()=>startRun(G.free));tap('resume',resume);tap('quit',()=>{if(G.lesson)return Lesson.skip();Sound.setMode('menu');garage()});tap('back',title);tap('book',()=>{G.mode='garage';Book.draw();show('haven')});tap('bookBack',garage);
+tap('go',()=>save.day>1||save.bank?Town.open():save.taught?startRun():Lesson.start());tap('learn',()=>Lesson.start());tap('ready',()=>Lesson.leave());tap('relearn',()=>Lesson.start());tap('guide',()=>Tour.open(Tour.ALL,()=>show('paused')));
+tap('drive',()=>Town.go('board'));tap('next',Town.open);tap('townOut',Town.back);tap('mapBack',Town.back);tap('again',()=>startRun(G.free));tap('resume',resume);tap('quit',()=>{if(G.lesson)return Lesson.skip();Sound.setMode('menu');Town.open()});tap('back',title);tap('bookBack',Town.back);
 for(const b of document.querySelectorAll('#haven [data-tab]'))b.onclick=()=>{Sound.play.click();Book.set(b.dataset.tab)};
 $('bookBody').onclick=e=>{const b=e.target.closest('[data-p]');if(!b)return;save.paint=b.dataset.p;store();Sound.play.buy();Car.dress(hero,save.up);paintHood();Book.draw()};tap('leave',leaveShop);
 tap('fresh',()=>{$('fresh').hidden=true;$('sure').hidden=false});tap('keep',()=>{$('sure').hidden=true;$('fresh').hidden=false});tap('wipe',()=>{save=fresh();planned=null;Chart.load();store();$('sure').hidden=true;title()});
-$('chart').onclick=()=>{Sound.play.click();Chart.flip($('chart'))};Chart.load();
+$('bigChart').onclick=()=>{Sound.play.click();Chart.flip($('bigChart'))};$('chart').onclick=()=>{Sound.play.click();Chart.flip($('chart'))};Chart.load();
 // ---- settings: four tabs. Sliders act as you drag them; the other rows step to their next value when tapped ----
 const keepOpt=()=>{try{localStorage.setItem('ash.opt',JSON.stringify(OPT))}catch(e){}},pct=v=>v?v+'%':'Off',applyOpt=()=>{Sound.levels(OPT.vol,OPT.sfx,OPT.mus);setPicture()};
 const slide=(k,n,lo,hi,say_=pct)=>({k,n,lo,hi,say:say_}),step_=(k,n,opts)=>({k,n,opts}),rate=v=>v+'%';
@@ -507,7 +507,7 @@ for(const b of document.querySelectorAll('[data-opt]'))b.onclick=()=>{Sound.init
 $('optRows').oninput=e=>{const t=e.target,o=SET[optTab][t.dataset.s];if(!o)return;Sound.init();OPT[o.k]=+t.value;t.style.setProperty('--f',(OPT[o.k]-o.lo)/(o.hi-o.lo));t.nextElementSibling.textContent=o.say(OPT[o.k]);applyOpt();keepOpt()};
 $('optRows').onchange=e=>{const o=SET[optTab][e.target.dataset.s];if(o)Sound.play[o.k==='vol'||o.k==='sfx'?'ready':'click']()};// let go of a slider: hear how loud it is now
 $('optRows').onclick=e=>{const b=e.target.closest('[data-o]');if(!b)return;Sound.init();if(b.dataset.o==='reset')Object.assign(OPT,DEFAULTS);else{const o=SET[optTab][b.dataset.o],i=o.opts.findIndex(q=>q[0]===OPT[o.k]);OPT[o.k]=o.opts[(i+1)%o.opts.length][0];if(o.k==='buzz')buzz(40)}applyOpt();Sound.play.click();keepOpt();optDraw()};
-tap('newsBtn',News.open);tap('newsBack',title);tap('optBack',()=>optBack==='paused'?show('paused'):title());for(const b of document.querySelectorAll('.opts'))b.onclick=()=>{Sound.init();Sound.play.click();options(b.closest('.screen').id)};
+tap('newsBtn',News.open);tap('newsBack',title);tap('optBack',()=>optBack==='paused'?show('paused'):optBack==='town'?Town.open():title());for(const b of document.querySelectorAll('.opts'))b.onclick=()=>{Sound.init();Sound.play.click();options(b.closest('.screen').id)};
 // real full screen where the browser allows it (iPhones do not); elsewhere the button stays hidden
 const root=document.documentElement,goFull=root.requestFullscreen||root.webkitRequestFullscreen,isFull=()=>document.fullscreenElement||document.webkitFullscreenElement;
 function fullText(){for(const b of document.querySelectorAll('.full')){b.hidden=!goFull||!(document.fullscreenEnabled||document.webkitFullscreenEnabled);b.textContent=isFull()?'Leave full screen':'Full screen'}}
@@ -560,7 +560,8 @@ function draw(dt){
     const f=L.f,rise=(L.dashY-L.hor-43*L.u)/f*2.36;const zoom=L.f/fl;// the bonnet is bolted to the view like the dash; zoom cancels the lens widening
     hood.position.set(0,-Math.max(.33,rise)*zoom,0).applyEuler(camera.rotation).add(camera.position);hood.quaternion.copy(camera.quaternion).multiply(TURN);hood.scale.set(zoom,zoom,1);
     G.dark=clamp((G.dark||0)+(mood.lamp>.8||storm>.55?1:-1)*.03,0,1);lamp.intensity=G.dark*(Car.grade(save.up)?28:19);lamp.position.set(ex+si*3.2,p.y+1.5,ez+co*3.2);lamp.target.position.set(ex+si*30,p.y-1,ez+co*30);
-  }else{
+  }else if(Town.pose(W,H)){fx=Town.x;fz=Town.z;lamp.intensity=0}
+  else{
     const land=L.land,a=(G.mode==='garage'||G.mode==='over'?.75:.55)+Math.sin(shown*.12)*.45,x=-5,z=0,y=terrain(x,z),r=G.mode==='title'?8:L.land?5.9:7;fx=x;fz=z;
     hero.position.set(x,y,z);hero.rotation.set(0,.12,0);camera.position.set(x+Math.sin(a)*r,y+2.1,z+Math.cos(a)*r);camera.position.y=Math.max(camera.position.y,terrain(camera.position.x,camera.position.z)+.8);camera.lookAt(x,y+.85,z);
     land?lens(W*(G.mode==='title'?.68:.27),H*.56,H*1.05,W,h):lens(W/2,H*(G.mode==='title'?.5:.2),W*(G.mode==='title'?1.15:1),W,h);lamp.intensity=0;

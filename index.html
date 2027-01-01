@@ -108,6 +108,16 @@ body.boxed .screen{z-index:1}
 @keyframes tDown{0%{transform:translateY(-50px);opacity:0}20%{opacity:1}75%{transform:translateY(50px);opacity:1}100%{transform:translateY(50px);opacity:0}}
 @keyframes tSide{0%,100%{transform:translateX(-52px)}50%{transform:translateX(52px)}}@keyframes tTap{0%{transform:scale(1.5);opacity:0}45%{transform:scale(1);opacity:1}100%{transform:scale(1.25);opacity:0}}@keyframes tHold{0%{transform:scale(1.4);opacity:0}25%,85%{transform:scale(1);opacity:1}100%{opacity:0}}
 #fit{font-size:13px;line-height:1.1;color:var(--soft)}
+/* Haven: a button over every building, its name on a painted board */
+#town{justify-content:space-between;align-items:flex-start;touch-action:none;overflow:hidden}#town>*{z-index:1}
+#town .bld{position:absolute;z-index:0;padding:0;min-height:0;border-radius:14px}#town .bld span{position:absolute;white-space:nowrap;font-size:calc(21px*var(--k));line-height:1;padding:calc(3px*var(--k)) calc(9px*var(--k)) calc(4px*var(--k));color:#fff3d6;background:#5a3a26;border:2px solid var(--ink);border-radius:7px 4px 8px 4px/5px 8px 4px 7px;box-shadow:inset 0 2px 0 #8a5f3f,2px 3px 0 #2b1a1766}
+#town .bld:active span{background:#a93620;transform:translate(1px,2px)}#town .bld:focus-visible{outline:none}#town .bld:focus-visible span{outline:3px solid var(--teal)}
+#town #b_board span{background:var(--red);box-shadow:inset 0 2px 0 #e5795a,2px 3px 0 #2b1a1766}
+#town .new span::after{content:"";position:absolute;right:-7px;top:-7px;width:13px;height:13px;border:2px solid var(--ink);border-radius:50%;background:#ffd84a}
+.plate{display:flex;align-items:baseline;gap:calc(12px*var(--k));padding:calc(3px*var(--k)) calc(13px*var(--k)) calc(5px*var(--k));color:var(--ink);background:var(--paper);border:2.5px solid var(--ink);border-radius:12px 7px 14px 6px/7px 13px 6px 11px;font-size:calc(18px*var(--k));line-height:1.1;box-shadow:2px 3px 0 #2b1a1766}.plate>b{font-weight:400;font-size:calc(25px*var(--k))}.plate .scrap b{font-size:calc(25px*var(--k))}
+#town .acts .text{color:var(--paper);font-size:calc(21px*var(--k));text-shadow:0 0 5px var(--ink),0 0 5px var(--ink),0 0 3px var(--ink)}
+#bigChart{position:static;width:100%;flex:1 1 auto;height:min(62vh,420px);min-height:0;border:2px solid var(--ink);border-radius:9px 12px 8px 13px;touch-action:manipulation}#maproom .card{max-width:480px;overflow:hidden}#mapNote{list-style:none;padding:0;display:flex;flex-wrap:wrap;gap:0 14px;font-size:17px;color:var(--soft)}#mapNote b{font-weight:400;color:var(--red)}
+@media(min-aspect-ratio:5/4){#maproom .card{width:min(56%,480px)}#bigChart{height:calc(100dvh/var(--k) - 150px)}}
 </style>
 </head>
 <body data-screen="load">
@@ -120,19 +130,27 @@ body.boxed .screen{z-index:1}
   <div class="acts"><button id="go" class="main">Start driving</button><button id="fresh" class="text" hidden>New game</button>
   <div id="sure" hidden><span>Erase your progress?</span><button id="wipe" class="text">Erase</button><button id="keep" class="text">Keep it</button></div><button id="learn" class="text">Driving lesson</button><button id="newsBtn" class="text">What's new<i id="newsDot" hidden></i></button><button class="text opts">Settings</button><button id="unbar" class="text" hidden>Hide the bar</button><button id="ver" class="text"></button></div>
 </section>
+<section id="town" class="screen" hidden>
+  <div class="plate"><b id="townDay"></b><span id="townSky"></span><span class="scrap"><b id="townBank">0</b> scrap</span></div>
+  <div class="acts"><button id="back" class="text">Title</button><button class="text opts">Settings</button></div>
+</section>
+<section id="maproom" class="screen panel" hidden><div class="card">
+  <header><h2>Map room</h2></header><canvas id="bigChart" aria-label="Map"></canvas><ul id="mapNote"></ul>
+  <div class="acts"><button id="mapBack" class="main">Back to town</button></div>
+</div></section>
 <section id="garage" class="screen panel" hidden><div class="card">
   <header><h2>Garage</h2><p id="brief"></p><p class="scrap"><b id="bank">0</b> scrap</p></header>
   <div id="ups" class="rows"></div>
-  <div class="acts"><button id="drive" class="main">Drive out</button><button id="roam" class="text">Free roam</button><button id="book" class="text">Crew</button></div>
+  <div class="acts"><button id="townOut" class="main">Back to town</button><button id="drive" class="text">Bounty board</button></div>
 </div></section>
 <section id="haven" class="screen panel" hidden><div class="card">
-  <nav><button data-tab="crew">Crew</button><button data-tab="paint">Paint</button><button data-tab="badges">Badges</button></nav>
+  <header><h2 id="bookTitle">Bunkhouse</h2></header>
   <div id="bookBody"></div>
-  <div class="acts"><button id="bookBack" class="main">Garage</button><button id="back" class="text">Title screen</button></div>
+  <div class="acts"><button id="bookBack" class="main">Back to town</button></div>
 </div></section>
 <section id="result" class="screen panel" hidden><div class="card">
   <h2 id="rTitle"></h2><p id="rNote"></p><div id="rRows"></div>
-  <div class="acts"><button id="next" class="main">To the garage</button><button id="again" class="text">Straight back out</button></div>
+  <div class="acts"><button id="next" class="main">Back to Haven</button><button id="again" class="text">Straight back out</button></div>
 </div></section>
 <section id="shop" class="screen panel" hidden><div class="card">
   <header><h2>Repair shop</h2><p class="scrap"><b id="till">0</b> scrap</p></header>
@@ -184,6 +202,7 @@ body.boxed .screen{z-index:1}
 <script src="js/quests.js?v=26"></script>
 <script src="js/life.js?v=26"></script>
 <script src="js/lesson.js?v=26"></script>
+<script src="js/town.js?v=26"></script>
 <script src="js/notes.js?v=26"></script>
 <script src="js/game.js?v=26"></script>
 <script>

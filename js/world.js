@@ -299,7 +299,7 @@ function haven(){
   for(let i=0;i<7;i++)for(const s of[-1,1]){const x=-6+s*(13.4+i*7.1);put(i%2?'box':'boxB',x,-14,Math.PI/2);if(i%3)put(i%2?'boxB':'box',x,-14,Math.PI/2,1,{dy:2.7});rect(x,-14,3.6,1.4,0,5)}
   for(let i=0;i<10;i++)for(const s of[-1,1]){const x=-6+s*60,z=-20-i*7.1;put(i%3?'box':'boxB',x,z);if(i%2)put('boxB',x,z,0,1,{dy:2.7});rect(x,z,1.4,3.6,0,5)}
   for(let i=0;i<17;i++){const x=-62+i*7.1;if(Math.abs(x-roadV(0,-92))<12)continue;put(i%2?'box':'boxB',x,-92,Math.PI/2);rect(x,-92,3.6,1.4,0,5)}
-  for(const[x,z,r]of[[-40,-40,.4],[-42,-62,1.4],[25,-38,-.5],[30,-60,2],[-22,-78,0],[14,-80,.2]]){hutAt(x,z,r)}
+  Town.raise();
   landmark(shapeOf('tank',()=>build([[C(.3,.5,16,6),'#3a2c26',0,8],[C(3.4,3.4,4,10),'#6b4a36',0,17],[C(.2,3.6,1.6,10),'#3a2c26',0,19.8]])),36,-80);circle(36,-80,2,16);
 }
 // ---- landmarks: p is the place, r its own dice ----
