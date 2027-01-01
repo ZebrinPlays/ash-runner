@@ -1,5 +1,5 @@
 // Keeps a copy of the game so it opens instantly and plays with no signal.
-const V='ash-v25',n=V.slice(5);
+const V='ash-v26',n=V.slice(5);
 const FILES=['./','manifest.webmanifest','icon-180.png','icon-192.png','fonts/patrick-hand-sc-latin-400-normal.woff2','fonts/saira-stencil-one-latin-400-normal.woff2',...['three.min','world','audio','car','fx','weather','cockpit','cabin','map','quests','life','lesson','notes','game'].map(f=>'js/'+f+'.js?v='+n)];
 self.addEventListener('install',e=>{self.skipWaiting();e.waitUntil(caches.open(V).then(c=>Promise.all(FILES.map(f=>fetch(f,{cache:'reload'}).then(r=>{if(!r.ok)throw 0;return c.put(f,r)})))))});
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x.startsWith('ash-')&&x!==V).map(x=>caches.delete(x)))).then(()=>self.clients.claim())));

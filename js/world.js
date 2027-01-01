@@ -236,7 +236,7 @@ const near=(map,x,z)=>map.get(hk(x,z))||NONE;
 const free=(x,z,r)=>{if(r<=2.7){for(const o of near(solids,x,z))if(Math.hypot(o.x-x,o.z-z)<(o.r||Math.hypot(o.hx,o.hz))+r)return false;return true}
   for(let i=Math.floor((x-r)/16);i<=Math.floor((x+r)/16);i++)for(let j=Math.floor((z-r)/16);j<=Math.floor((z+r)/16);j++){const l=solids.get(i*4096+j);if(l)for(const o of l)if(Math.hypot(o.x-x,o.z-z)<(o.r||Math.hypot(o.hx,o.hz))+r)return false}return true};
 // nothing at all within r: no solids, no loose props, no jump or its run-up
-const clear=(x,z,r)=>{if(!free(x,z,r))return false;for(let i=Math.floor((x-r)/16);i<=Math.floor((x+r)/16);i++)for(let j=Math.floor((z-r)/16);j<=Math.floor((z+r)/16);j++)for(const o of smashGrid.get(i*4096+j)||NONE)if(Math.hypot(o.x-x,o.z-z)<r+o.r)return false;for(const o of cur.ramps){const dx=x-o.x,dz=z-o.z;if(Math.abs(dx)+Math.abs(dz)<75){const lx=dx*o.co-dz*o.si,lz=dx*o.si+dz*o.co;if(Math.abs(lx)<4.5+r&&lz>-34&&lz<46)return false}}return true};
+const clear=(x,z,r)=>{if(!free(x,z,r))return false;for(let i=Math.floor((x-r)/16);i<=Math.floor((x+r)/16);i++)for(let j=Math.floor((z-r)/16);j<=Math.floor((z+r)/16);j++)for(const o of smashGrid.get(i*4096+j)||NONE)if(Math.hypot(o.x-x,o.z-z)<r+o.r)return false;for(const o of cur.ramps){const dx=x-o.x,dz=z-o.z;if(Math.abs(dx)+Math.abs(dz)<100){const lx=dx*o.co-dz*o.si,lz=dx*o.si+dz*o.co;if(Math.abs(lx)<4.5*o.s+r&&lz>-34&&lz<62)return false}}return true};
 const hutAt=(x,z,ry)=>{if(roadDist(x,z)<11)return;put('hut',x,z,ry);rect(x,z,3.6,3.2,ry,4)};
 // loose things that ended up inside something solid are left out
 function settle(t){for(const k in t.by)for(const it of t.by[k])if(it.kind)for(const s of near(solids,it.x,it.z)){const q=it.r*.7,dx=it.x-s.x,dz=it.z-s.z;if(s.r?Math.hypot(dx,dz)<s.r+q:Math.max(Math.abs(dx*s.co-dz*s.si)-s.hx,Math.abs(dx*s.si+dz*s.co)-s.hz)<q){it.dud=true;it.alive=false}}}
@@ -322,7 +322,8 @@ function clutter(p,r){const n=p.r/26|0;for(let i=-n;i<=n;i++)for(let j=-n;j<=n;j
 function cluster(x,z,r){const n=2+(r()*4|0),t=['barrel','crate','crate','tyres','barrel','cone'][r()*6|0];for(let q=0;q<n;q++){const X=x+(q%2)*1.6+r()*.2,Z=z+(q>>1)*1.6;if(slope(X,Z)<.4&&roadDist(X,Z)>7.5&&clear(X,Z,.05))put(t,X,Z,r()*6,1,{smash:t,r:.7})}}
 // a point beside road k (v: north-south), t metres along it and o metres to its side: [x, z, heading]
 const roadAt=(v,k,t,o)=>{const f=u=>v?roadV(k,u):roadH(k,u),c=f(t),d=f(t+1)-c,l=Math.hypot(1,d);return v?[c+o/l,t-o*d/l,Math.atan2(d,1)]:[t-o*d/l,c+o/l,Math.atan2(1,d)]};
-function jump(x,z,ry){if(Math.hypot(x+6,z+45)<150||inPlace(x,z,1.15)||!free(x,z,7))return false;const y=terrain(x,z),en=[-3,0,3].map(a=>terrain(...local(x,z,ry,a,-7))-y),ex=[-3,0,3].map(a=>terrain(...local(x,z,ry,a,5))-y);if(Math.min(...en)<-1.05||Math.max(...en)>1.2||Math.max(...ex)>1.2||Math.min(...ex)<-2.6)return false;put('ramp',x,z,ry,1,{y});const o={x,z,co:Math.cos(ry),si:Math.sin(ry),y};cur.ramps.push(o);addTo(rampGrid,o,9);return true}
+// s: 1 is the usual wooden jump, 1.4 a big one. Things to grab float over the far side: what they are is fixed by where the jump stands
+function jump(x,z,ry,s=1){if(Math.hypot(x+6,z+45)<150||inPlace(x,z,1.15)||!free(x,z,7*s))return false;const y=terrain(x,z),en=[-3,0,3].map(a=>terrain(...local(x,z,ry,a*s,-7*s))-y),ex=[-3,0,3].map(a=>terrain(...local(x,z,ry,a*s,5*s))-y);if([20,34,48].some(d=>{const q=local(x,z,ry,0,d);return terrain(...q)-y>2.5||!free(q[0],q[1],3)}))return false;if(Math.min(...en)<-1.05||Math.max(...en)>1.2||Math.max(...ex)>1.2||Math.min(...ex)<-2.6)return false;put('ramp',x,z,ry,s,{y});const k=(hash2(x|0,z|0)>>>5)%100,o={x,z,co:Math.cos(ry),si:Math.sin(ry),y,s,key:(x|0)+','+(z|0),gift:k<40?'scrap':k<62?'boost':k<82?'rocket':'hull'};cur.ramps.push(o);addTo(rampGrid,o,9*s);return true}
 function shop(q){const P=shapeOf('shop',()=>{const P=[];for(const a of[-1,1])for(const b of[-1,1])P.push([B(.6,8,.6),'#6a5a50',a*7.5,1.6,b*3.4]);P.push([B(18,.9,10),'#c2452d',0,5.9],[B(18.4,.3,10.4),'#f0dfb6',0,5.4],[B(13,.06,5.4),'#e0b04a',0,.06],[B(12.2,.08,4.6),'#6a5a50',0,.07],[C(.35,.35,16,7),'#4a3a34',11.5,7,7],[C(2.7,2.7,.5,16),'#f0dfb6',11.5,15.5,7,1.57],[B(.7,3.4,.7),'#c2452d',11.5,15.3,7,0,0,.7],[B(2,.8,.7),'#c2452d',12.6,16.4,7,0,0,.7],[B(.9,1.9,.7),'#4a3a34',6.2,.9,3.4],[B(.9,1.9,.7),'#c2452d',-6.2,.9,3.4]);return build(P)});
   landmark(P,q.x,q.z,q.ry);landmark(shapeOf('shopLight',()=>build([[B(12,.14,.3),'#ffd98a',0,5.2,3],[B(12,.14,.3),'#ffd98a',0,5.2,-3],[C(3,3,.2,16),'#ff9a3c',11.5,15.5,6.8,1.57]],0)),q.x,q.z,q.ry,0,GLOW);
   for(const a of[-1,1])for(const b of[-1,1])rect(...local(q.x,q.z,q.ry,a*7.5,b*3.4),.35,.35,q.ry,5.5);circle(...local(q.x,q.z,q.ry,11.5,7),.6,12);const h=local(q.x,q.z,q.ry,0,-12.5);hutAt(h[0],h[1],q.ry);
@@ -349,14 +350,17 @@ function*makeTile(t){
   // the four road arms: an arch, a jump, a barricade or a bit of old roadblock on each
   for(let a=0;a<4;a++){const v=a>1?1:0,k=v?i:j,c=v?Z:X,sg=a%2?1:-1,q=r(),t0=95+r()*42,o=r(),f=r()<.5;if(!(v?V:H))continue;const[x,z,h]=roadAt(v,k,c+sg*t0,0);if(home(x,z,175)||inPlace(x,z,1.15))continue;
     if(q<.09){if(!free(x,z,24))continue;const n=r()*3|0;landmark(shapeOf('arch'+n,()=>{const w=seeded(n*77+5),P=[],W=15,HH=15+w()*5;for(let j=0;j<=11;j++){const f=j/11*Math.PI,g=new T.IcosahedronGeometry(1,1);g.scale(4.6+w()*1.6-Math.sin(f)*1.2,4.4+w()*1.4-Math.sin(f)*1.2,4+w()*2);P.push([g,j%2?'#7a4529':'#69381f',Math.cos(f)*W,Math.sin(f)*HH-1,(w()-.5)*2,w()*3,w()*3,0])}for(const s of[-1,1]){const g=new T.IcosahedronGeometry(1,1);g.scale(6,7,6);P.push([g,'#63351f',s*(W+.8),0,0])}return build(P,.12)}),x,z,h).name='arch';for(const s of[-1,1])circle(...local(x,z,h,s*15.8,0),5.4,16)}
-    else if(q<.3){const w=roadAt(v,k,c+sg*t0,f?3:-3);jump(w[0],w[1],w[2]+(f?Math.PI:0))}
-    else if(q<.42){if(!clear(x,z,7))continue;for(const e of[-4.5,0,4.5]){const w=roadAt(v,k,c+sg*t0,e);put('fence',w[0],w[1],w[2],1,{smash:'fence',r:1.9})}for(const e of[-7.6,7.6]){const w=roadAt(v,k,c+sg*t0+.5,e);put('tyres',w[0],w[1],r()*3,1.1,{smash:'tyres',r:.7})}}
-    else if(q<.55){if(clear(x,z,5)){for(let e=0;e<2;e++){const w=roadAt(v,k,c+sg*t0,-4+e*3.3);put('barrier',w[0],w[1],w[2],1,{smash:'barrier',r:1.5})}for(let e=0;e<4;e++){const w=roadAt(v,k,c+sg*(t0-7+e*3.4),1.4+e*1.5);if(clear(w[0],w[1],.5))put('cone',w[0],w[1],0,1,{smash:'cone',r:.4})}}}
+    else if(q<.42){const w=roadAt(v,k,c+sg*t0,f?3:-3);jump(w[0],w[1],w[2]+(f?Math.PI:0))}
+    else if(q<.5){if(!clear(x,z,7))continue;for(const e of[-4.5,0,4.5]){const w=roadAt(v,k,c+sg*t0,e);put('fence',w[0],w[1],w[2],1,{smash:'fence',r:1.9})}for(const e of[-7.6,7.6]){const w=roadAt(v,k,c+sg*t0+.5,e);put('tyres',w[0],w[1],r()*3,1.1,{smash:'tyres',r:.7})}}
+    else if(q<.58){if(clear(x,z,5)){for(let e=0;e<2;e++){const w=roadAt(v,k,c+sg*t0,-4+e*3.3);put('barrier',w[0],w[1],w[2],1,{smash:'barrier',r:1.5})}for(let e=0;e<4;e++){const w=roadAt(v,k,c+sg*(t0-7+e*3.4),1.4+e*1.5);if(clear(w[0],w[1],.5))put('cone',w[0],w[1],0,1,{smash:'cone',r:.4})}}}
     else if(q<.62){const w=roadAt(v,k,c+sg*t0,o<.5?-5:5);if(clear(w[0],w[1],4))put(o<.5?'wreckA':'wreckB',w[0],w[1],w[2]+.5,1,{smash:'wreck',r:1.8})}
   }
   yield;
   // jumps off the dry river's banks
-  {const z=Z-120+r()*240,s=r()<.5?-1:1,rx=riverX(z),x=rx+Math.round((X-rx)/RIVER)*RIVER+s*27;if(r()<.6&&inside(x,z,16)&&roadDist(x,z)>30&&mesa(x,z)<.1&&slope(x,z)<.3)jump(x,z,Math.atan2(-s,0))}
+  {const z=Z-120+r()*240,s=r()<.5?-1:1,rx=riverX(z),x=rx+Math.round((X-rx)/RIVER)*RIVER+s*27;if(r()<.85&&inside(x,z,16)&&roadDist(x,z)>30&&mesa(x,z)<.1&&slope(x,z)<.3)jump(x,z,Math.atan2(-s,0))}
+  // jumps out in the open desert, one in three of them big
+  for(let n=0;n<5;n++){const x=X+(r()-.5)*(S-70),z=Z+(r()-.5)*(S-70),ry=r()*6.283,s=r()<.34?1.4:1,e=local(x,z,ry,0,45);if(roadDist(x,z)>24&&roadDist(...e)>12&&mesa(x,z)<.1&&slope(x,z,8)<.16&&clear(x,z,10))jump(x,z,ry,s)}
+  yield;
   // the old power line
   if(((j%7)+7)%7===3){const at=n=>{const x=Math.floor(n/2)*S+(n&1?110:-110),z=Z+128+10*Math.sin(n*2.3);return roadDist(x,z)<13||inPlace(x,z,1.05)||home(x,z,130)||slope(x,z)>.6?null:[x,z,Math.PI/2]};
     for(let n=i*2;n<i*2+2;n++){const a=at(n),b=at(n+1);if(!a||!free(a[0],a[1],5))continue;const[x,z,ry]=a;put('pylon',x,z,ry,1,{dy:-.4});for(const e of[-1,1])for(const f of[-1,1])circle(...local(x,z,ry,e*3.2,f*3.2),.5,20);
@@ -381,7 +385,7 @@ function*makeTile(t){
   }
   settle(cur);
 }
-function rampAt(x,z){const l=rampGrid.get(hk(x,z));if(!l)return null;for(const o of l){const dx=x-o.x,dz=z-o.z,lx=dx*o.co-dz*o.si,lz=dx*o.si+dz*o.co;if(Math.abs(lx)<3.5&&lz>-7&&lz<5)return{h:o.y-1+(lz+7)*3.5/12,o}}return null}
+function rampAt(x,z){const l=rampGrid.get(hk(x,z));if(!l)return null;for(const o of l){const dx=x-o.x,dz=z-o.z,lx=dx*o.co-dz*o.si,lz=dx*o.si+dz*o.co;if(Math.abs(lx)<3.5*o.s&&lz>-7*o.s&&lz<5*o.s)return{h:o.y-o.s+(lz+7*o.s)*3.5/12,o}}return null}
 
 // ---- props: one draw call per kind, refilled with whatever is near and in view ----
 // metres at which each kind stops mattering on screen

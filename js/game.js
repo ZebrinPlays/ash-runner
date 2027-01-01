@@ -133,6 +133,19 @@ function die(why){p.dead=.001;run.why=why;explode(p.x+Math.sin(p.h)*4,p.y+1,p.z+
 // so where it gets hit decides how it spins. body(): {offs, rad, m, I}
 const MYBODY={offs:[-1.2,1.2],rad:1.05,m:1,I:4.2};
 const bodyOf=K=>K.body||(K.body=K.mass>10?{offs:[-8,-4,0,4,8],rad:2.1,m:K.mass,I:K.mass*40}:{offs:[-K.r*.65,K.r*.65],rad:K.r*.62,m:K.mass,I:K.mass*K.r*K.r*.75});
+// ---- jumps: three things hang in the air past each one, once per run ----
+const ARC=[[6,'gear'],[13,'gift'],[20,'gear']];let treatT=0;
+function stepTreats(dt){
+  if((treatT-=dt)<=0){treatT=.25;const near=[];if(!G.lesson)for(const t of tiles.values())for(const o of t.ramps){const d=Math.hypot(o.x-p.x,o.z-p.z);if(d<330)near.push([d,o])}near.sort((a,b)=>a[0]-b[0]);let n=0;
+    for(const[d,o]of near.slice(0,10))ARC.forEach(([f,kind],i)=>{const m=treats[n++],key=o.key+i,got=run.air&&run.air.has(key),lip=5*o.s+f;m.key=key;m.kind=kind==='gift'?o.gift:kind;m.visible=!got;m.geometry=GIFT[m.kind]||gearGeo;m.scale.setScalar(kind==='gift'?1.25:.8);m.base=o.y+2.5*o.s+.29*f-f*f/176+1;m.position.set(o.x+o.si*lip,m.base,o.z+o.co*lip)});
+    for(;n<treats.length;n++)treats[n].visible=false;
+    if(near.length&&near[0][0]<170&&!save.tipAir&&!G.radio&&!queue.length){save.tipAir=1;store();say('Hit the jumps. There are goodies in the air.')}}
+  for(const m of treats)if(m.visible){m.rotation.y+=dt*2.4;m.position.y=m.base+Math.sin(G.t*2.6+m.position.x)*.15;if(p.dead)continue;
+    const d=Math.hypot(p.x-m.position.x,p.z-m.position.z);if(d>3.6||Math.abs(p.y+1-m.position.y)>3.6||p.air<.05)continue;
+    m.visible=false;(run.air=run.air||new Set).add(m.key);for(let i=0;i<7;i++)puff(m.position.x+rr2(1),m.position.y+rr2(1),m.position.z+rr2(1),{life:.5,vx:p.vx*.8+rr2(5),vz:p.vz*.8+rr2(5),vy:rr2(5),s:.25,s1:.05,a:.9,c:m.kind==='hull'?'#9be886':'#ffd27a'});
+    // about half of what the same thing is worth on the ground. With no room for it, it is worth scrap instead
+    const gain=m.kind==='gear'?4:m.kind==='scrap'?15:m.kind==='rocket'&&p.rockets<p.maxRockets?(p.rockets++,0):m.kind==='boost'&&p.tank<.95?(p.tank=Math.min(1,p.tank+.2),0):m.kind==='hull'&&p.hull<p.maxHull?(p.hull=Math.min(p.maxHull,p.hull+p.maxHull*.08),0):8;
+    G.scrap+=gain;run.style+=gain;Sound.play[gain?'scrap':'repair']()}}
 const CRUISE=.68;// the lever setting for full speed without boost; the red starts at .8
 // velocity along n at lever arm (rx,rz), and how strongly n turns the body
 const velAt=(b,rx,rz,nx,nz)=>(b.vx+b.w*rz)*nx+(b.vz-b.w*rx)*nz;
@@ -376,6 +389,7 @@ function stepRules(dt){
     p.hull=Math.min(p.maxHull,p.hull+p.maxHull*.08);run.spawn=Math.min(run.spawn,save.day>1?1.5:5);
     if(G.lesson);else if(G.free){const w=wildCache(p.x,p.z,500,2400);if(w)setCache(G.caches.indexOf(c),{...w,got:false})}
     else if(G.got===G.caches.length){G.homeward=true;Sound.play.horn();say('All caches found. Follow green home!',GOOD,true)}}
+  stepTreats(dt);
   for(const m of pickups)if(m.on){m.age+=dt;m.rotation.y+=dt*3;const dx=p.x-m.position.x,dz=p.z-m.position.z,d=Math.hypot(dx,dz);if(d<11&&!p.dead){const s=dt*(16+p.speed)/d;m.position.x+=dx*s;m.position.z+=dz*s}if(d<3){m.on=m.visible=false;if(m.fix==='boost'){p.tank=Math.min(1,p.tank+.45);Sound.play.repair();}else if(m.fix==='ammo'){p.rockets=Math.min(p.maxRockets,p.rockets+2);Sound.play.repair();}else if(m.fix){p.hull=Math.min(p.maxHull,p.hull+p.maxHull*(has('medic')?.38:.25));Sound.play.repair();}else{G.scrap+=8;run.style+=8;Sound.play.scrap()}}else if(m.age>40)m.on=m.visible=false}
   // raiders keep coming
   const alive=G.foes.filter(e=>e.alive&&!e.guard&&!e.K.free).length;
@@ -450,7 +464,7 @@ function show(id){for(const s of document.querySelectorAll('.screen'))s.hidden=s
 // last resort before anything scrolls or clips: if this phone draws the text bigger than expected, shrink this one card a little
 function tighten(){const c=document.querySelector('.screen:not([hidden]) .card');if(!c)return;c.style.removeProperty('--k');if(innerWidth<innerHeight*1.25)return;const L=[c,...c.querySelectorAll('.rows,#rRows,.up,.paint button')].filter(e=>e.offsetParent),over=()=>L.some(e=>e.scrollHeight>e.clientHeight+3);for(let k=UI.k,n=0;n<9&&over();n++)c.style.setProperty('--k',(k*=.965).toFixed(3))}
 addEventListener('resize',()=>setTimeout(tighten,60));document.fonts&&document.fonts.ready.then(tighten);
-function hub(){G.cabin=false;G.lesson=false;Tour.close();Weather.calm();hood.visible=false;hero.visible=true;for(const e of G.foes)e.m.visible=false;G.foes=[];clearArms();for(const m of cacheMeshes)m.visible=m.beam.visible=false;for(const m of pickups)m.on=m.visible=false;storm=0;Quests.clear();Life.clear();Car.dress(hero,save.up);paintHood()}
+function hub(){G.cabin=false;G.lesson=false;Tour.close();Weather.calm();hood.visible=false;hero.visible=true;for(const e of G.foes)e.m.visible=false;G.foes=[];clearArms();for(const m of cacheMeshes)m.visible=m.beam.visible=false;for(const m of pickups)m.on=m.visible=false;for(const m of treats)m.visible=false;storm=0;Quests.clear();Life.clear();Car.dress(hero,save.up);paintHood()}
 function title(){G.mode='title';hub();setMood(MOODS[0]);Sound.setMode('menu');$('go').textContent=save.day>1||save.bank?'Continue, day '+save.day:'Start driving';$('fresh').hidden=!(save.day>1||save.bank);$('best').textContent=save.best?'Best: '+save.best+(save.best>1?' days':' day')+' survived, '+save.kills+' raiders wrecked':'Ten days. Two war rigs. One way out.';News.badge();show('title')}
 function garage(){
   G.mode='garage';hub();const D=plan(save.day);setMood(D.mood);Sound.setMode('menu');$('bank').textContent=save.bank;

@@ -1,5 +1,6 @@
 // What changed, newest first. Shown by "What's new" on the title screen. Every version needs an entry: the publishing script checks.
 const NOTES=[
+  {v:26,t:'Hit the jumps',l:['Far more jumps, on the roads and out in the desert. Some are big.','Each has scrap in the air and a small bonus: one missile, a splash of boost, a little health or more scrap.']},
   {v:25,t:"Settings and what's new",l:["Settings now has sliders for volume, engine and effects, and music.","Tune how fast you steer and how far you slide for speed, or swap thumbs.","Soften bright flashes, choose the picture, and keep radio messages up longer.","This page. It is here whenever you want it, and it never pops up by itself.","Playing with no signal now always gives you the newest version you have downloaded."]},
   {v:24,t:'Boost on your terms',l:['When the boost tank runs dry, the speed gauge drops back to normal speed.','A chime tells you when boost is ready. Push up again to use it.']},
   {v:23,t:'Bigger tyres, tinted glass',l:['The car sits higher on bigger tyres, so they no longer cut into the body.','The cab has windows. They start cracked and dusty, and end up dark and clean.']},
