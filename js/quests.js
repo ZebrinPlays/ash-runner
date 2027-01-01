@@ -22,7 +22,7 @@ const BADGES=[
 ];
 const places=()=>save.found.reduce((a,q)=>a+(typeof q==='number'?1:0),0);
 const PAINTS=[['rust','Rust','',()=>true],['teal','Harbour teal','Survive 3 days',()=>save.best>=3],['bone','Bone','Find 12 places',()=>places()>=12],['moss','Moss','Bring home 2 survivors',()=>save.crew.length>=2],['night','Night shift','Survive 8 days',()=>save.best>=8],
-  ['blood','Blood road','Wreck 150 raiders',()=>save.kills>=150],['sky','Old sky','Win 3 races',()=>save.st.race>=3],['hazard','Hazard','Take 4 strongholds',()=>save.forts.length>=4],['ghost','Salt ghost','Drive 60 km',()=>save.st.km>=60],['gold','Gold tooth','Earn 12 badges',()=>save.badges.length>=12]];
+  ['blood','Blood road','Wreck 150 cars',()=>save.kills>=150],['sky','Old sky','Win 3 races',()=>save.st.race>=3],['hazard','Hazard','Take 4 forts',()=>save.forts.length>=4],['ghost','Salt ghost','Drive 60 km',()=>save.st.km>=60],['gold','Gold tooth','Earn 12 badges',()=>save.badges.length>=12]];
 
 const Quests=(()=>{
   const F={t:0,q:null,foes:[]},jobBeam=beam(YEL);jobBeam.visible=false;

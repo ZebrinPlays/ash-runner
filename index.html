@@ -23,7 +23,7 @@
 @font-face{font-family:"Saira Condensed";font-weight:800;font-display:swap;src:url(fonts/saira-condensed-latin-800-normal.woff2) format("woff2")}
 @font-face{font-family:"Saira Stencil One";font-display:swap;src:url(fonts/saira-stencil-one-latin-400-normal.woff2) format("woff2")}
 @font-face{font-family:"Patrick Hand SC";font-display:swap;src:url(fonts/patrick-hand-sc-latin-400-normal.woff2) format("woff2")}
-:root{color-scheme:dark;--soot:#160d0a;--ink:#2b1a17;--paper:#f0dfb6;--paperD:#dcc391;--red:#c2452d;--brass:#d3a24c;--teal:#4c7f7a;--soft:#6a4b38}
+:root{--k:1;color-scheme:dark;--soot:#160d0a;--ink:#2b1a17;--paper:#f0dfb6;--paperD:#dcc391;--red:#c2452d;--brass:#d3a24c;--teal:#4c7f7a;--soft:#6a4b38}
 *{box-sizing:border-box}[hidden]{display:none!important}
 html,body{height:100%;margin:0}
 body{background:var(--soot);color:var(--paper);font:400 19px/1.25 "Patrick Hand SC","Saira Condensed","Arial Narrow",sans-serif;display:flex;flex-direction:column;overflow:hidden;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
@@ -51,7 +51,7 @@ button:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
 #haven nav{display:flex;gap:4px;border-bottom:2px solid var(--ink);flex:none}#haven nav button{flex:1;font-size:22px;color:var(--soft);border-radius:10px 10px 0 0}#haven nav .on{background:var(--teal);color:#fff3d6}
 #haven .card{height:min(100%,560px)}#bookBody{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;display:flex;flex-direction:column}#bookBody.paint{display:grid;grid-template-columns:1fr 1fr;gap:6px;align-content:start}
 .who,.paint button{display:grid;grid-template-columns:30px 1fr;column-gap:10px;padding:5px 2px;border-bottom:1px dashed #8f563688;text-align:left;align-items:center}.who i,.paint i{grid-row:1/3;width:28px;height:28px;border:2px solid var(--ink);border-radius:50% 46% 52% 48%;font-style:normal}.who .star{border:0;font-size:27px;line-height:26px;text-align:center;color:var(--red)}.who b,.paint b{font-weight:400;font-size:19px;line-height:1.05}.who span,.paint span{font-size:15px;line-height:1.1;color:var(--soft)}.who.off b{color:var(--soft)}.off .star{color:var(--soft)}
-.paint button{border:2px solid #8f563655;border-radius:9px 12px 8px 13px;padding:4px 7px;grid-template-columns:34px 1fr}.paint i{width:32px;height:24px;border-radius:5px 7px 4px 6px}.paint .sel{border-color:var(--red);background:#fff3d6}.paint button:disabled{color:var(--soft)}.paint button:disabled i{opacity:.45}
+.paint button{min-height:52px;height:auto;border:2px solid #8f563655;border-radius:9px 12px 8px 13px;padding:4px 7px;grid-template-columns:34px 1fr}.paint i{width:32px;height:24px;border-radius:5px 7px 4px 6px}.paint .sel{border-color:var(--red);background:#fff3d6}.paint button:disabled{color:var(--soft)}.paint button:disabled i{opacity:.45}
 .card header{display:flex;justify-content:space-between;align-items:center}.scrap{color:var(--soft);white-space:nowrap}.cap{font-size:16px;color:var(--soft)}.scrap b{font-size:28px;font-weight:400;line-height:1;color:var(--red)}
 #brief{flex:1;padding:0 14px;font-size:16px;line-height:1.15;color:var(--soft)}#brief b{color:var(--ink);font-weight:400}#brief em{color:#a93620;font-style:normal}
 .rows{display:flex;flex-direction:column;border-top:2px solid var(--ink)}
@@ -68,7 +68,7 @@ button:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
 #chart{flex:none;display:block;position:static;align-self:center;width:min(100%,300px);aspect-ratio:1;border:2.5px solid var(--ink);border-radius:9px 14px 8px 12px/13px 8px 12px 9px;touch-action:manipulation}.side{flex:1;min-width:0;display:flex;flex-direction:column;gap:6px;justify-content:center}
 @media(min-aspect-ratio:5/4){
   .panel{align-items:flex-end;justify-content:center}.card{width:min(48%,400px);min-width:310px}
-  #paused .card{width:auto;max-width:660px;flex-direction:row;gap:16px;align-items:stretch}#chart{width:min(44vw,calc(100dvh - 76px),320px)}
+  #paused .card{width:auto;max-width:660px;flex-direction:row;gap:16px;align-items:stretch}#chart{width:min(310px,calc(100dvh/var(--k) - 76px))}
 }
 @media(max-height:470px){
   .card{gap:5px;padding:10px 14px 6px}h2{font-size:30px}.main{font-size:22px;padding:6px 20px 8px}
@@ -76,9 +76,11 @@ button:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
   #install .card{width:min(66%,470px)}#insSteps{font-size:18px}#insSteps li{padding:1px 0}#install .acts{position:sticky;bottom:-6px;margin:0;padding:4px 0;background:#efdfb8}
 }
 @media(prefers-reduced-motion:reduce){.up{animation:none!important}}
+/* --k: how short this screen is compared with a normal phone on its side. Set by scaleMenus in game.js */
+.card{zoom:var(--k)}
 /* the title and the buttons always stay put; only the list between them scrolls, and only if it must */
 #garage .card,#shop .card,#result .card{max-width:480px;overflow:hidden}#garage header,#garage .acts,#shop header,#shop .acts,#result h2,#result p,#result .acts{flex:none}#rNote{font-size:17px;line-height:1.12}#rNote b{font-weight:400;color:#a93620}#rRows,#ups,#fixes,#shopUps{min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch}#ups .up:last-child,#shopUps .up:last-child{border:0}
-@media(min-aspect-ratio:5/4){#garage .card,#shop .card,#result .card{width:min(56%,480px)}}
+@media(min-aspect-ratio:5/4){#garage .card,#shop .card,#result .card,#haven .card{width:min(56%,480px)}#haven .card{max-width:480px}}
 @media(max-height:470px){#rRows div{padding:1px 0}#rRows .sum{font-size:23px}#optRows button{min-height:36px}}
 /* boxed in by the app's bar: melt the top edge into the strip around the page */
 body.boxed:not([data-screen=run]) #wrap::after{content:"";position:absolute;inset:0 0 auto;height:22%;background:linear-gradient(var(--soot),#160d0a00);pointer-events:none}
@@ -90,10 +92,11 @@ body.boxed .screen{z-index:1}
 #lesson{position:absolute;inset:0;pointer-events:none}#lesson .ring{animation:ring 1.1s ease-in-out infinite}
 #tour .ring{box-shadow:0 0 0 200vmax #120906a8}
 @keyframes ring{50%{opacity:.35;transform:scale(1.04)}}
-.slip{position:absolute;width:min(300px,76vw);padding:9px 14px 7px;color:var(--ink);background:#f3e3a6;border:3px solid var(--ink);border-radius:14px 8px 16px 7px/8px 15px 7px 13px;box-shadow:3px 4px 0 #2b1a1788}
-.slip h3{margin:0;font-size:24px;font-weight:400;line-height:1;color:#a93620}.slip p{font-size:18px;line-height:1.12;margin-top:3px}.slip ul{list-style:none;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:0 10px;font-size:16px;line-height:1.25}.slip li i{display:inline-block;width:11px;height:11px;margin-right:6px;border:1.5px solid var(--ink);border-radius:50%}
-.foot{display:flex;align-items:center;gap:6px;margin-top:2px}.foot .main{font-size:20px;padding:4px 18px 6px}.dots{flex:1;font-size:15px;color:var(--soft);text-align:right}#lesson .dots{text-align:left}
-#lesson .slip button{pointer-events:auto;min-height:38px;padding:2px 8px}#lesson .slip.yes{background:#cfe0a0}#tour .slip{width:min(370px,86vw)}
+.slip{position:absolute;width:min(300px,76vw);padding:calc(9px*var(--k)) calc(14px*var(--k)) calc(7px*var(--k));color:var(--ink);background:#f3e3a6;border:3px solid var(--ink);border-radius:14px 8px 16px 7px/8px 15px 7px 13px;box-shadow:3px 4px 0 #2b1a1788}
+.slip h3{margin:0;font-size:calc(24px*var(--k));font-weight:400;line-height:1;color:#a93620}.slip p{font-size:calc(18px*var(--k));line-height:1.12;margin-top:3px}.slip ul{list-style:none;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:0 10px;font-size:calc(16px*var(--k));line-height:1.25}.slip li i{display:inline-block;width:11px;height:11px;margin-right:6px;border:1.5px solid var(--ink);border-radius:50%}
+.foot{display:flex;align-items:center;gap:6px;margin-top:2px}.foot .main{font-size:calc(20px*var(--k));min-height:calc(44px*var(--k));padding:calc(4px*var(--k)) calc(18px*var(--k)) calc(6px*var(--k))}.dots{flex:1;font-size:calc(15px*var(--k));color:var(--soft);text-align:right}#lesson .dots{text-align:left}
+#lesson .slip button{pointer-events:auto;min-height:calc(38px*var(--k));padding:2px 8px}#lesson .slip.yes{background:#cfe0a0}#tour .slip{width:min(calc(370px*var(--k)),86vw)}
+.foot .text{font-size:calc(19px*var(--k));min-height:calc(44px*var(--k))}
 .thumb{position:absolute;width:54px;height:54px;margin:-27px 0 0 -27px;border:4px solid #fff3d6;border-radius:50%;background:#fff3d655;box-shadow:0 0 0 2px #2b1a1799}
 .thumb.up{animation:tUp 1.5s ease-out infinite}.thumb.down{animation:tDown 1.5s ease-out infinite}.thumb.side{animation:tSide 2s ease-in-out infinite}.thumb.tap{animation:tTap .9s ease-out infinite}.thumb.hold{animation:tHold 1.6s ease-in-out infinite}
 @keyframes tUp{0%{transform:translateY(50px);opacity:0}20%{opacity:1}75%{transform:translateY(-50px);opacity:1}100%{transform:translateY(-50px);opacity:0}}
@@ -160,22 +163,22 @@ body.boxed .screen{z-index:1}
 </div></section>
 </div>
 <script>addEventListener("error",()=>{const l=document.getElementById("load");if(l)l.textContent="This device could not start 3D graphics. Close other tabs and reload, or try another browser."})</script>
-<script src="js/three.min.js?v=21"></script>
-<script src="js/world.js?v=21"></script>
-<script src="js/audio.js?v=21"></script>
-<script src="js/car.js?v=21"></script>
-<script src="js/fx.js?v=21"></script>
-<script src="js/weather.js?v=21"></script>
-<script src="js/cockpit.js?v=21"></script>
-<script src="js/cabin.js?v=21"></script>
-<script src="js/map.js?v=21"></script>
-<script src="js/quests.js?v=21"></script>
-<script src="js/life.js?v=21"></script>
-<script src="js/lesson.js?v=21"></script>
-<script src="js/game.js?v=21"></script>
+<script src="js/three.min.js?v=22"></script>
+<script src="js/world.js?v=22"></script>
+<script src="js/audio.js?v=22"></script>
+<script src="js/car.js?v=22"></script>
+<script src="js/fx.js?v=22"></script>
+<script src="js/weather.js?v=22"></script>
+<script src="js/cockpit.js?v=22"></script>
+<script src="js/cabin.js?v=22"></script>
+<script src="js/map.js?v=22"></script>
+<script src="js/quests.js?v=22"></script>
+<script src="js/life.js?v=22"></script>
+<script src="js/lesson.js?v=22"></script>
+<script src="js/game.js?v=22"></script>
 <script>
 // Updates: compare this page's version with version.json, skipping every cache, and reload when it is behind.
-{const BUILD=21,v=document.getElementById('ver');let busy=false;v.textContent='Version '+BUILD;
+{const BUILD=22,v=document.getElementById('ver');let busy=false;v.textContent='Version '+BUILD;
 async function check(tapped){
   if(busy||G.mode==='run'||G.mode==='pause')return;busy=true;if(tapped)v.textContent='Checking';
   try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'}),n=(await r.json()).build;

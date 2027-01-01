@@ -418,7 +418,7 @@ function mend(k){const c=costOf(k),h=cash();if(!c)return true;if(h<1)return fals
 let shopUps=false;
 function openShop(q){G.mode='shop';run.served=q;touches={};for(const k in keys)keys[k]=false;p.lever=0;p.vx=p.vz=p.speed=0;shopUps=false;Sound.drive({speed:0,throttle:0,boost:0,slip:0,storm:0,on:false});Sound.play.buy();store();shopDraw();show('shop')}
 function shopDraw(){
-  const c=cash(),keys_=Object.keys(FIX),sum=keys_.reduce((a,k)=>a+costOf(k),0);$('till').textContent=c;$('fixes').hidden=shopUps;$('shopUps').hidden=!shopUps;$('toUps').textContent=shopUps?'Repairs':'Upgrades';$('fixAll').hidden=shopUps||!sum;$('fixAll').textContent=sum?'Fix it all, '+Math.min(sum,c):'';
+  const c=cash(),keys_=Object.keys(FIX),sum=keys_.reduce((a,k)=>a+costOf(k),0);$('till').textContent=c;$('fixes').hidden=shopUps;$('shopUps').hidden=!shopUps;$('toUps').textContent=shopUps?'Repairs':'Upgrades';$('fixAll').hidden=shopUps||!sum;$('fixAll').textContent=sum?'Fix it all, '+Math.min(sum,c):'';Promise.resolve().then(tighten);
   if(shopUps)$('shopUps').innerHTML=upsHtml(c);
   else $('fixes').innerHTML=keys_.map(k=>{const n=costOf(k),f=1-FIX[k].miss();return`<button class="up" data-f="${k}" ${n?'':'disabled'} ${n>c?'data-poor':''}><span class="n">${FIX[k].n}</span><span class="gauge ${f<.3?'bad':f<.65?'mid':''}"><i style="width:${Math.round(clamp(f,0,1)*100)}%"></i></span><span class="c">${n||'Full'}</span></button>`}).join('');
 }
@@ -439,12 +439,15 @@ function finish(ok){
   show('result');
 }
 // ---- menus ----
-function show(id){for(const s of document.querySelectorAll('.screen'))s.hidden=s.id!==id;$('pauseBtn').hidden=!!id;document.body.dataset.screen=id||'run';$('lesson').hidden=!!id||!G.lesson}
+function show(id){for(const s of document.querySelectorAll('.screen'))s.hidden=s.id!==id;$('pauseBtn').hidden=!!id;document.body.dataset.screen=id||'run';$('lesson').hidden=!!id||!G.lesson;Promise.resolve().then(tighten)}
+// last resort before anything scrolls or clips: if this phone draws the text bigger than expected, shrink this one card a little
+function tighten(){const c=document.querySelector('.screen:not([hidden]) .card');if(!c)return;c.style.removeProperty('--k');if(innerWidth<innerHeight*1.25)return;const L=[c,...c.querySelectorAll('.rows,#rRows,.up,.paint button')].filter(e=>e.offsetParent),over=()=>L.some(e=>e.scrollHeight>e.clientHeight+3);for(let k=UI.k,n=0;n<9&&over();n++)c.style.setProperty('--k',(k*=.965).toFixed(3))}
+addEventListener('resize',()=>setTimeout(tighten,60));document.fonts&&document.fonts.ready.then(tighten);
 function hub(){G.cabin=false;G.lesson=false;Tour.close();Weather.calm();hood.visible=false;hero.visible=true;for(const e of G.foes)e.m.visible=false;G.foes=[];clearArms();for(const m of cacheMeshes)m.visible=m.beam.visible=false;for(const m of pickups)m.on=m.visible=false;storm=0;Quests.clear();Life.clear();hero.geometry.dispose();hero.geometry=Car.heroGeo(save.up);paintHood()}
 function title(){G.mode='title';hub();setMood(MOODS[0]);Sound.setMode('menu');$('go').textContent=save.day>1||save.bank?'Continue, day '+save.day:'Start driving';$('fresh').hidden=!(save.day>1||save.bank);$('best').textContent=save.best?'Best: '+save.best+(save.best>1?' days':' day')+' survived, '+save.kills+' raiders wrecked':'Ten days. Two war rigs. One way out.';show('title')}
 function garage(){
   G.mode='garage';hub();const D=plan(save.day);setMood(D.mood);Sound.setMode('menu');$('bank').textContent=save.bank;
-  $('brief').innerHTML='<b>Day '+save.day+'</b> '+D.mood.name+', '+Weather.at(save.day).name.toLowerCase()+'. '+(D.caches.length+(isBoss(save.day)?1:0))+' caches'+(isBoss(save.day)?'. <em>War rig about.</em>':'.');
+  $('brief').innerHTML='<b>Day '+save.day+'.</b> '+Weather.at(save.day).name+'. '+(D.caches.length+(isBoss(save.day)?1:0))+' caches'+(isBoss(save.day)?'. <em>War rig about.</em>':'.');
   $('ups').innerHTML=upsHtml(save.bank);show('garage');
 }
 const GIVES={
@@ -479,8 +482,11 @@ const root=document.documentElement,goFull=root.requestFullscreen||root.webkitRe
 function fullText(){for(const b of document.querySelectorAll('.full')){b.hidden=!goFull||!(document.fullscreenEnabled||document.webkitFullscreenEnabled);b.textContent=isFull()?'Leave full screen':'Full screen'}}
 for(const b of document.querySelectorAll('.full'))b.onclick=()=>{Sound.init();try{const r=isFull()?(document.exitFullscreen||document.webkitExitFullscreen).call(document):goFull.call(root);if(r&&r.catch)r.catch(()=>{for(const q of document.querySelectorAll('.full'))q.hidden=true})}catch(e){b.hidden=true}};
 for(const e of['fullscreenchange','webkitfullscreenchange'])document.addEventListener(e,fullText);fullText();
+// menus are drawn for a phone 393 points tall on its side; shorter screens (small phones, Display Zoom) get the same layout, scaled
+const UI={k:1};function scaleMenus(){const k=innerWidth>innerHeight*1.25?clamp(innerHeight/393,.7,1):1;if(k!==UI.k){UI.k=k;root.style.setProperty('--k',k.toFixed(3))}}scaleMenus();addEventListener('resize',scaleMenus);
 // is the page boxed in below the app's bar, or running edge to edge?
 function fit(){
+  scaleMenus();
   const L=Cockpit.L,w=innerWidth,h=innerHeight,a=Math.max(screen.width,screen.height),b=Math.min(screen.width,screen.height),sh=w>h?b:a;
   document.body.classList.toggle('boxed',!L.st&&navigator.maxTouchPoints>0&&sh-h>50);
   $('fit').textContent='Display '+Math.round(w)+' x '+Math.round(h)+' of '+(w>h?a+' x '+b:b+' x '+a)+', top inset '+Math.round(L.st||0)+'. Last drive: '+Math.round(1000/driveAvg)+' fps, sharpness '+quality;

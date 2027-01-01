@@ -71,7 +71,7 @@ const Lesson=(()=>{
   ];
   function start(){n=0;s={};won=0;placed='';startRun(false,true);run.teach=9;pageOn()}
   function pageOn(){const S_=STEPS[n];s={};won=0;q('h3').textContent=S_[0];q('p').textContent=!touch()&&S_[2]||S_[1];q('.dots').textContent=(n+1)+' of '+STEPS.length;slip.classList.remove('yes');thumb.className='thumb '+S_[4];thumb.hidden=!S_[4]||!touch();placed=''}
-  function lay(){const L=Cockpit.L,k=[n,L.W,L.H,L.pad,L.st].join();if(k===placed)return;placed=k;const S_=STEPS[n];Spot.place(ring,S_[3]);const m=L.land?Math.max(L.pad,L.W*.05)+6:12,room=L.land?L.comp.x-L.comp.w*.56-m-8:330;slip.style.width=clamp(room,215,330)+'px';
+  function lay(){const L=Cockpit.L,k=[n,L.W,L.H,L.pad,L.st].join();if(k===placed)return;placed=k;const S_=STEPS[n];Spot.place(ring,S_[3]);const m=L.land?Math.max(L.pad,L.W*.05)+6:12,room=L.land?L.comp.x-L.comp.w*.56-m-8:330;slip.style.width=clamp(room,165,330)+'px';
     slip.style.left=m+'px';slip.style.top=(L.land?Math.max(L.st+6,L.H*.05+5):L.comp.y+L.comp.h+34*L.u)+'px';
     const t=S_[4],r=Spot.rect('rev'),at=t==='side'?[L.W*.3,L.H*.74]:t==='tap'?[L.W*.62,L.dashY*.6]:t==='hold'?[r.x+r.w/2,r.y+r.h/2]:[L.W*.74,L.H*.62];thumb.style.left=at[0]+'px';thumb.style.top=at[1]+'px'}
   // before the rules run: nothing from a normal day may happen
