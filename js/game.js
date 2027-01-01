@@ -12,9 +12,9 @@ const UP={
   guns:{name:'Weapons',d:'Harder guns, more missiles'},
   tires:{name:'Tyres',d:'Grip, and harder to burst'},
 },COST=[200,500,1150,2400,4400];
-const fresh=()=>({day:1,bank:0,best:0,won:false,up:{engine:0,armor:0,cooling:0,guns:0,tires:0},kills:0,taught:false,found:[],tiles:[],forts:[],crew:[],badges:[],rigs:0,paint:'rust',st:{jobs:0,race:0,bounty:0,convoy:0,rig:0,air:0,drift:0,km:0,clean:0,ram:0},tut:1});
+const fresh=()=>({day:1,bank:0,best:0,won:false,up:{engine:0,armor:0,cooling:0,guns:0,tires:0},kills:0,taught:false,found:[],tiles:[],forts:[],crew:[],badges:[],rigs:0,paint:'rust',kit:{fix:1,spare:1},st:{jobs:0,race:0,bounty:0,convoy:0,rig:0,air:0,drift:0,km:0,clean:0,ram:0},tut:1});
 let save=fresh();
-try{const s=JSON.parse(localStorage.getItem('ash.save'));if(s&&s.up)save={...save,...s,tut:s.tut??(s.taught||s.day>1||s.bank>0?0:1),rigs:s.rigs??Math.floor((s.day-1)/5),up:{...save.up,...s.up},st:{...save.st,...s.st}}}catch(e){}
+try{const s=JSON.parse(localStorage.getItem('ash.save'));if(s&&s.up)save={...save,...s,kit:s.kit||null,tut:s.tut??(s.taught||s.day>1||s.bank>0?0:1),rigs:s.rigs??Math.floor((s.day-1)/5),up:{...save.up,...s.up},st:{...save.st,...s.st}}}catch(e){}
 // ---- settings: kept apart from the save, so a new game does not reset them ----
 const DEFAULTS={view:'behind',coast:1,vol:100,sfx:100,mus:75,turn:100,push:100,swap:0,buzz:1,shake:1,flash:1,pic:'auto',light:'auto',arrow:'auto',hard:1,radio:1},OPT={...DEFAULTS};
 try{const o=JSON.parse(localStorage.getItem('ash.opt'))||{};
@@ -61,14 +61,14 @@ function startRun(roam,lesson,o,from){
   restoreItems();G.goal=null;for(const e of G.foes)e.m.visible=false;G.foes=[];clearArms();for(const k of pickups){k.visible=false;k.on=false}
   Object.assign(p,{x:roadV(0,6),z:6,h:.12,vx:0,vz:0,vy:0,speed:0,steer:0,lever:0,tank:1,spent:false,b:0,shake:0,maxHull:100+u.armor*35,air:0,air0:false,slip:0,gun:0,recoil:0,w:0,loose:0,hop:0,slide:0,drift:false,back:0,jam:0,rev:0,pitch:0,roll:0,susp:0,suspV:0,dead:0,inv:0});
   if(roam&&from){Object.assign(p,{x:from.x,z:from.z,h:from.h});stream(p.x,p.z,true)}else from=null;
-  p.y=terrain(p.x,p.z);p.hull=p.maxHull;touches={};fitOut();Object.assign(p,{rockets:p.maxRockets,tire:[1,1,1,1]});G.shop=null;
+  p.y=terrain(p.x,p.z);p.hull=p.maxHull;touches={};fitOut();Object.assign(p,{rockets:p.maxRockets,tire:[1,1,1,1]});
   if(roam){G.caches=[];for(let i=0;i<5;i++){const c=wildCache(from?p.x:0,from?p.z:0,450,1500);if(c)G.caches.push(c)}}else G.caches=job?Missions.begin(job):[];
   for(const c of G.caches)c.got=false;
   Object.assign(G,{mode:'run',cabin:true,moving:true,scrap:0,got:0,time:D.time,combo:0,comboT:0,homeward:false,radio:null,lock:null,hint:''});queue=[];
   run={fh:0,rk:1,atk:3,wave:0,stag:0,slo:0,style:0,kills:0,seen:{},spawn:16,caches:0,total:D.time,D,driven:0,teach:save.taught?9:0,warned:false};storm=0;slow=1;
   cacheMeshes.forEach((m,i)=>{const c=G.caches[i];m.visible=!!c&&!c.boss&&!c.task;m.beam.visible=!!c&&!c.boss;if(c&&!c.boss){m.position.set(c.x,terrain(c.x,c.z),c.z);m.rotation.y=i;m.beam.position.copy(m.position);c.m=m}});
   Biomes.begin();G.L=danger(p.x,p.z);Quests.begin();Hits.clear();Chase.reset();Life.clear();setMood(D.mood);Weather.start(lesson?1:roam?1+Math.random()*9|0:save.day);hero.visible=false;hood.visible=true;buildGuns(u.guns);show(null);Sound.setMode('run');Sound.setTune(save.day);
-  Patrols.begin();Finds.begin();Craft.begin();Regions.begin();run.from=from;Missions.ready();if(big)spawnRig();else for(const c of G.caches)if(!c.task)if(Math.random()<Math.min(.9,danger(c.x,c.z)*.2-.1))spawn(kind({gyro:9}),c.x+rr2(25),c.z+rr2(25),true);
+  Patrols.begin();Finds.begin();Craft.begin();Kit.begin();Regions.begin();run.from=from;Missions.ready();if(big)spawnRig();else for(const c of G.caches)if(!c.task)if(Math.random()<Math.min(.9,danger(c.x,c.z)*.2-.1))spawn(kind({gyro:9}),c.x+rr2(25),c.z+rr2(25),true);
   if(lesson)return;Coach.begin();
   if(roam)say(from?'No storm out here. Stop at the outpost to bank scrap.':'No storm. Stop at the gate to bank scrap.');else say(Missions.opening(),big?WARN:AMBER);
   if(!save.tipRam&&!save.st.ram){save.tipRam=1;store();say('Tip: full boost into a raider smashes it.')}
@@ -105,7 +105,7 @@ function hurtFoe(e,n,byRam){
   if(e.K.blow){// its cargo goes up and takes its neighbours along
     const R=e.K.blow;explode(e.x,e.y+1.5,e.z,1.7);shockwave(e.x,e.z,17);if(d<R*.65)hurt((R>10?13:7)+G.L*.6,'Caught in a blast',e);for(const o of[...G.foes])if(o.alive&&o!==e){const q=Math.hypot(o.x-e.x,o.z-e.z);if(q<R)hurtFoe(o,(95+G.L*12)*(1-q/(R*1.5)),false)}}
   award(e.K.pay*loot()*(e.pat?2:1));Patrols.down(e);
-  for(let i=0;i<(big?9:e.type==='biker'&&Math.random()<.7?0:1);i++)drop(e.x+rr2(3*k),e.z+rr2(3*k),false);if(Math.random()<.1||big||e.type==='brute')drop(e.x,e.z,true);p.tank=Math.min(1,p.tank+.07);if(Math.random()<(p.rockets<2?.4:.16)||big)drop(e.x+rr2(3),e.z+rr2(3),'ammo');if(e.type!=='biker'&&Math.random()<.16||big)drop(e.x+rr2(3),e.z+rr2(3),'boost');
+  for(let i=0;i<(big?9:e.type==='biker'&&Math.random()<.7?0:1);i++)drop(e.x+rr2(3*k),e.z+rr2(3*k),false);if(Math.random()<Kit.luck()||big||e.type==='brute')drop(e.x,e.z,true);if(!G.lesson)Kit.spoils(e);p.tank=Math.min(1,p.tank+.07);if(Math.random()<(p.rockets<2?.5:.2)||big)drop(e.x+rr2(3),e.z+rr2(3),'ammo');if(e.type!=='biker'&&Math.random()<.16||big)drop(e.x+rr2(3),e.z+rr2(3),'boost');
   if(big){const c=G.caches.find(c=>c.boss);c.boss=false;c.x=e.x;c.z=e.z;const m=cacheMeshes[G.caches.indexOf(c)];m.position.set(c.x,terrain(c.x,c.z),c.z);m.beam.position.copy(m.position);m.visible=m.beam.visible=true;c.m=m;say('War rig down! Grab its cache.',GOOD)}
 }
 // a boosted ram: you go through them, not into them. Light ones are finished, heavy ones lose a big bite. Either way some boost comes back
@@ -114,12 +114,12 @@ function takedown(e,rv){
   hurtFoe(e,light?1e5:(110+rv*5+G.L*14)*(1+save.up.armor*.18),true);if(!e.alive){run.rams=(run.rams||0)+1;if(!G.lesson)save.st.ram++;p.tank=Math.min(1,p.tank+.12);if(p.tank>.05)p.spent=false}
   else if(e.K.mass<=2)flip(e,9+rv*.2);
   return true}
-function drop(x,z,fix){// false scrap, true repair kit, 'boost', 'ammo' (missiles)
-  const m=pickups.find(k=>!k.on);if(!m)return;m.on=true;m.visible=true;m.fix=fix;m.geometry=fix==='boost'?fuelGeo:fix==='ammo'?ammoGeo:fix?wrenchGeo:gearGeo;m.position.set(x,terrain(x,z)+.9,z);m.age=0}
-function hurt(n,why,at,slow_){if(p.dead||p.inv>0)return;n*=HARD[OPT.hard].hurt*strain()*(newbie()?[0,.4,.6,.8][save.day]:1);p.hull-=n;if(slow_)Hits.drain();else Hits.take(n,at,why==='Shot to pieces');if(p.hull<=0){p.hull=0;die(why)}else if(p.hull<p.maxHull*.3&&!run.warned){run.warned=true;Sound.play.alarm();say('Nearly wrecked! Find a white repair kit.',WARN,true)}}
+function drop(x,z,fix){// false scrap, true repair kit, 'spare' (tyre), 'boost', 'ammo' (missiles)
+  const m=pickups.find(k=>!k.on);if(!m)return;m.on=true;m.visible=true;m.fix=fix;m.keep=false;m.geometry=fix==='spare'?spareGeo:fix==='boost'?fuelGeo:fix==='ammo'?ammoGeo:fix?wrenchGeo:gearGeo;m.position.set(x,terrain(x,z)+.9,z);m.age=0}
+function hurt(n,why,at,slow_){if(p.dead||p.inv>0)return;n*=HARD[OPT.hard].hurt*strain()*(newbie()?[0,.4,.6,.8][save.day]:1);p.hull-=n;if(slow_)Hits.drain();else Hits.take(n,at,why==='Shot to pieces');if(p.hull<=0){p.hull=0;die(why)}else if(p.hull<p.maxHull*.3&&!run.warned){run.warned=true;Sound.play.alarm();Kit.low()}}
 // four tyres, each with its own health. Front left, front right, rear left, rear right
 const fitOut=()=>{Sound.engine(Rides.current().id);Rides.fit()};
-function hurtTire(i,n){if(p.dead||Craft.has('flat'))return;const a=p.tire[i];if(a<=0)return;p.tire[i]=Math.max(0,a-n*(1-save.up.tires*.1)*(has('tread')?.5:1));if(p.tire[i]<=0){Sound.play.boom(.35);p.w+=(i%2?-1:1)*.7;p.shake=Math.max(p.shake,.3);if(!run.wt){run.wt=1;say('Tyre burst. Find a repair shop.',WARN)}}}
+function hurtTire(i,n){if(p.dead||Craft.has('flat'))return;const a=p.tire[i];if(a<=0)return;p.tire[i]=Math.max(0,a-n*(1-save.up.tires*.1)*(has('tread')?.5:1));if(p.tire[i]<=0){Sound.play.boom(.35);p.w+=(i%2?-1:1)*.7;p.shake=Math.max(p.shake,.3);Kit.burst()}}
 function die(why){if(Rides.reborn())return;p.dead=.001;run.why=why;explode(p.x+Math.sin(p.h)*4,p.y+1,p.z+Math.cos(p.h)*4,1.6);Sound.play.boom(1);slow=.35;p.lever=0;Sound.setMode('off');Sound.play.lose()}
 // ---- rigid bodies ----
 // Each car is a chain of circles along its length with mass m, turning inertia I and yaw rate w,
@@ -275,7 +275,7 @@ function smashIt(it,vx,vz,mine){
     for(const e of G.foes)if(e.alive){const q=Math.hypot(e.x-it.x,e.z-it.z);if(q<13)hurtFoe(e,75*(1-q/16))}if(d<5&&!mine)hurt(5*(1-d/7),'Caught in a blast',it);if(mine){hurt(4,'Caught in a blast');award(8,'Boom')}
     shockwave(it.x,it.z,mine?9:17);
     for(const o of near(smashGrid,it.x,it.z))if(o.alive&&o!==it&&Math.hypot(o.x-it.x,o.z-it.z)<3.2)smashIt(o,rr2(12),rr2(12),false)}
-  else{fling(it,vx,vz);debris(it.x,it.y,it.z,3,vx,vz,.6);if(d<60)Sound.play.smash();if(mine){const k=WEIGHT[it.kind],side=-(it.x-p.x)*Math.cos(p.h)+(it.z-p.z)*Math.sin(p.h),s=p.speed;p.shake=Math.max(p.shake,.1+(1-k)*1.4);p.w=clamp(p.w-clamp(side,-1.5,1.5)*s*(1-k)*.12,-3,3);p.vx*=k;p.vz*=k;if(k<.965&&Math.random()<.5)hurtTire(Math.random()*2|0,(1-k)*.22);if(it.kind==='wreck'){p.loose=.35;Sound.play.crash(.6);if(s>22)hurt(3,'Wrecked at speed')}if(it.kind==='crate'){const q=Math.random();drop(it.x+vx*.4,it.z+vz*.4,q<.1?true:q<.17?'boost':q<.25?'ammo':false)}award(it.kind==='crate'?5:2,null)}}
+  else{fling(it,vx,vz);debris(it.x,it.y,it.z,3,vx,vz,.6);if(d<60)Sound.play.smash();if(mine){const k=WEIGHT[it.kind],side=-(it.x-p.x)*Math.cos(p.h)+(it.z-p.z)*Math.sin(p.h),s=p.speed;p.shake=Math.max(p.shake,.1+(1-k)*1.4);p.w=clamp(p.w-clamp(side,-1.5,1.5)*s*(1-k)*.12,-3,3);p.vx*=k;p.vz*=k;if(k<.965&&Math.random()<.5)hurtTire(Math.random()*2|0,(1-k)*.22);if(it.kind==='wreck'){p.loose=.35;Sound.play.crash(.6);if(s>22)hurt(3,'Wrecked at speed')}if(it.kind==='crate'){const q=Math.random();drop(it.x+vx*.4,it.z+vz*.4,q<.1?true:q<.17?'boost':q<.25?'ammo':q<.28?'spare':false)}award(it.kind==='crate'?5:2,null)}}
 }
 
 // ---- the player's car ----
@@ -387,31 +387,27 @@ function stepRules(dt){
   U.uFlash.value*=Math.exp(-7*dt);
   G.comboT-=dt;if(G.comboT<=0)G.combo=0;
   if(!p.dead)for(const c of G.caches)if(!c.got&&!c.boss&&!c.task&&Math.hypot(c.x-p.x,c.z-p.z)<7.5&&p.y<terrain(c.x,c.z)+5){c.got=true;c.m.visible=c.m.beam.visible=false;G.got++;if(G.mission)G.mission.done++;const n=Math.round(70+G.L*12+fromHome(c.x,c.z)*.04);G.scrap+=n;run.caches+=n;Biomes.gain(landAt(c.x,c.z),2);Sound.play.pickup();for(let i=0;i<20;i++)puff(c.x+rr2(1),p.y+1,c.z+rr2(1),{life:.8,vx:rr2(8),vy:2+Math.random()*8,vz:rr2(8),s:.3,s1:.1,a:1,add:1,c:'#6fe3f2',k:2});
-    p.hull=Math.min(p.maxHull,p.hull+p.maxHull*.08);run.spawn=Math.min(run.spawn,save.day>1?1.5:5);
+    p.hull=Math.min(p.maxHull,p.hull+p.maxHull*.08);if(!G.lesson)p.rockets=Math.min(p.maxRockets,p.rockets+2);run.spawn=Math.min(run.spawn,save.day>1?1.5:5);
     if(G.lesson);else if(G.free){const w=wildCache(p.x,p.z,500,2400);if(w)setCache(G.caches.indexOf(c),{...w,got:false})}
     else if(G.got===G.caches.length)Missions.all()}
   stepTreats(dt);
-  for(const m of pickups)if(m.on){m.age+=dt;m.rotation.y+=dt*3;const dx=p.x-m.position.x,dz=p.z-m.position.z,d=Math.hypot(dx,dz);if(d<11&&!p.dead){const s=dt*(16+p.speed)/d;m.position.x+=dx*s;m.position.z+=dz*s}if(d<3){m.on=m.visible=false;if(m.fix==='boost'){p.tank=Math.min(1,p.tank+.45);Sound.play.repair();}else if(m.fix==='ammo'){p.rockets=Math.min(p.maxRockets,p.rockets+2);Sound.play.repair();}else if(m.fix){p.hull=Math.min(p.maxHull,p.hull+p.maxHull*(has('medic')?.38:.25));Sound.play.repair();}else{const n=Math.round(6+G.L*1.6);G.scrap+=n;run.style+=n;Sound.play.scrap()}}else if(m.age>40)m.on=m.visible=false}
+  for(const m of pickups)if(m.on){m.age+=dt;m.rotation.y+=dt*3;const dx=p.x-m.position.x,dz=p.z-m.position.z,d=Math.hypot(dx,dz);if(d<11&&!p.dead){const s=dt*(16+p.speed)/d;m.position.x+=dx*s;m.position.z+=dz*s}if(d<3){m.on=m.visible=false;if(m.fix==='boost'){p.tank=Math.min(1,p.tank+.45);Sound.play.repair();}else if(m.fix==='ammo'){p.rockets=Math.min(p.maxRockets,p.rockets+2);Sound.play.repair();}else if(m.fix)Kit.take(m.fix);else{const n=Math.round(6+G.L*1.6);G.scrap+=n;run.style+=n;Sound.play.scrap()}}else if(m.age>40&&!m.keep)m.on=m.visible=false}
   // raiders keep coming
   const alive=G.foes.filter(e=>e.alive&&!e.guard&&!e.flee&&!e.K.free).length,siege=run.siege=G.mission&&G.mission.kind==='hold'&&G.mission.in&&!G.homeward;
   if(run.wave>0){run.stag-=dt;if(run.stag<0&&!p.dead){run.stag=run.pack[run.wave-1]==='biker'?.2:.5;if(spawnPack(run.pack[run.wave-1])){run.wave--;if(!run.met){run.met=true;if(save.day===1)say('Raiders! Keep them in your windscreen.',WARN)}}}}
   else if(alive){if(!run.fight)run.fk=run.kills;run.fight=true;run.fightT=(run.fightT||0)+dt}
-  else if(run.fight){run.fight=false;run.packs=(run.packs||0)+1;const n=run.kills-(run.fk||0);if(!p.dead&&n>0){award((15+n*6)*loot());Biomes.gain(landAt(p.x,p.z),1+(n>2?1:0));if(p.hull<p.maxHull*.65)drop(p.x+Math.sin(p.h)*26,p.z+Math.cos(p.h)*26,true)}run.spawn=Math.max(run.spawn,Math.max(8,20-G.L*1.2-(G.homeward?6:0)))}
+  else if(run.fight){run.fight=false;run.packs=(run.packs||0)+1;const n=run.kills-(run.fk||0);if(!p.dead&&n>0){award((15+n*6)*loot());Biomes.gain(landAt(p.x,p.z),1+(n>2?1:0));if(p.hull<p.maxHull*.65)drop(p.x+Math.sin(p.h)*26,p.z+Math.cos(p.h)*26,true);if(!G.lesson&&Kit.flat()&&!save.kit.spare&&Math.random()<.6)drop(p.x+Math.sin(p.h)*30,p.z+Math.cos(p.h)*30,'spare')}run.spawn=Math.max(run.spawn,Math.max(8,20-G.L*1.2-(G.homeward?6:0)))}
   else if(siege){run.spawn-=dt;if(run.spawn<0&&!p.dead){run.pack=muster(Math.min(6,1.5+G.L*.5));run.wave=run.pack.length;run.size=run.wave;run.stag=0;run.spawn=12}}
   G.foes=G.foes.filter(e=>e.alive);
   for(const q of areaOf(placeMap,p.x,p.z))if(!run.seen[q.n]&&Math.hypot(q.x-p.x,q.z-p.z)<q.r+20){run.seen[q.n]=1;const first=!save.found.includes(q.n);if(first){save.found.push(q.n);store();G.scrap+=25;run.style+=25;run.places=(run.places||0)+1}}
   Chart.visit(p.x,p.z);
-  // repair shops: roll in under the roof and stop
-  run.ts=(run.ts||0)-dt;if(run.ts<=0){run.ts=.4;let b=null,bd=1e9;for(const q of SHOPS){const d=Math.hypot(q.x-p.x,q.z-p.z);if(d<bd){bd=d;b=q}}G.shop=b;if(b&&bd<700&&!save.found.includes('s'+b.n)){save.found.push('s'+b.n)}}
-  const sd=G.shop&&!G.lesson?Math.hypot(G.shop.x-p.x,G.shop.z-p.z):1e9;if(sd>20)run.served=null;
   const dh=Math.hypot(HAVEN.x-p.x,HAVEN.z-p.z),inTown=dh<HAVEN.r||Math.hypot(p.x+8,p.z+50)<62;// any side of the town wall is home
   if((G.homeward||G.free&&run.driven>400&&p.speed<7)&&inTown&&!p.dead||Regions.safe()&&!p.dead)return finish(true);
   // giving up: stop at the gate and keep what you found
   if(!G.homeward&&!G.free&&!G.lesson&&run.driven>600&&(inTown||dh<HAVEN.r+14)&&!p.dead){if(p.speed<4&&inTown)return finish(true,true);run.quit=1}else run.quit=0;
   // first-drive prompts
   G.hint='';if(!G.lesson&&!save.rk&&G.lock&&run.rk>=1&&run.fight)G.hint='Tap the screen to fire a missile';if(im0>0&&p.speed<6&&!p.dead)G.hint=p.rev>.18?'':'Hold REVERSE to back out';
-  if(sd<34&&run.served!==G.shop&&!p.dead){G.hint='Stop under the roof for repairs';if(sd<12.5&&p.speed<6)return openShop(G.shop)}
-  Biomes.step(dt);Patrols.step(dt);if(run.quit)G.hint='Stop here to give up the job';if(!G.lesson){Quests.step(dt);Missions.step(dt);if(G.mode==='run'){Finds.step(dt);Craft.step(dt)}if(G.mode==='run')Regions.step(dt);if(G.mode!=='run')return}Life.step(dt);
+  Biomes.step(dt);Patrols.step(dt);if(run.quit)G.hint='Stop here to give up the job';if(!G.lesson){Quests.step(dt);Missions.step(dt);if(G.mode==='run'){Finds.step(dt);Craft.step(dt)}if(G.mode==='run')Regions.step(dt);if(G.mode!=='run')return}Life.step(dt);Kit.step(dt);if(G.mode!=='run')return;
   if(run.teach===0){G.hint='Slide your right thumb up to go';if(p.speed>12){run.teach=1;run.tt=0}}
   else if(run.teach===1){G.hint='Slide your left thumb to steer';run.tt+=(Math.abs(p.steer)+.12)*dt;if(run.tt>1){run.teach=2;run.tt=0}}
   else if(run.teach===2&&p.speed>22){G.hint='Slide up into the red to boost';run.tt+=dt;if(p.b>.8||run.tt>7){run.teach=9;save.taught=true;store()}}
@@ -421,7 +417,7 @@ function stepRules(dt){
   else{const at=c=>c.boss?G.foes.find(f=>f.type==='rig'):c,D=c=>{const e=!c.got&&!c.later&&at(c);return e?Math.hypot(e.x-p.x,e.z-p.z):1e9};let b=null,bd=1e9;for(const c of G.caches){const d=D(c);if(d<bd){bd=d;b=c}}
     if(b&&(!run.goal||D(run.goal)*.7>bd))run.goal=b;const g=b&&run.goal,e=g&&at(g);G.goal=e?{x:e.x,z:e.z,c:g.boss?'#ff7a4a':'#6fe3f2'}:null}
   if(!G.homeward){const q=Regions.goal();if(q)G.goal=q}
-  Biomes.guide(dt);if(G.lesson)Lesson.step(dt);else Coach.step(dt);
+  Biomes.guide(dt);if(G.lesson)Lesson.step(dt);else if(!Kit.busy)Coach.step(dt);
   stepRadio(dt);
   let near_=0;for(const e of G.foes)if(!e.guard&&Math.hypot(e.x-p.x,e.z-p.z)<110)near_++;Sound.setHeat(clamp(near_*.35+(G.homeward?.4:0)+(storm>.1?.3:0)+(Quests.fort.q&&Quests.fort.said?.3:0),.1,1));
 }
@@ -431,29 +427,16 @@ function step(dt){
 }
 
 function setCache(i,c){const m=cacheMeshes[i];G.caches[i]=c;m.position.set(c.x,terrain(c.x,c.z),c.z);m.visible=m.beam.visible=true;c.m=m}
-// ---- repair shops ----
+// ---- scrap spent on the road: what you carry first, then the bank ----
 const cash=()=>G.scrap+save.bank,pay=n=>{const a=Math.min(n,G.scrap);G.scrap-=a;run.spent=(run.spent||0)+a;save.bank-=n-a;store()};
-const FIX={
-  hull:{n:'Health',full:()=>150+save.day*30,miss:()=>1-p.hull/p.maxHull,add:f=>p.hull=Math.min(p.maxHull,p.hull+f*p.maxHull)},
-  ammo:{n:'Missiles',full:()=>110+save.day*14,miss:()=>1-p.rockets/p.maxRockets,add:f=>p.rockets=Math.min(p.maxRockets,Math.round(p.rockets+f*p.maxRockets))},
-  tire:{n:'Tyres',full:()=>120+save.day*15,miss:()=>1-(p.tire[0]+p.tire[1]+p.tire[2]+p.tire[3])/4,add:f=>{const k=f/Math.max(.001,FIX.tire.miss());p.tire=p.tire.map(t=>Math.min(1,t+(1-t)*k))}},
-};
-const costOf=k=>{const m=FIX[k].miss();return m<.012?0:Math.max(1,Math.ceil(FIX[k].full()*m*(has('wrench')?.75:1)))};
-function mend(k){const c=costOf(k),h=cash();if(!c)return true;if(h<1)return false;if(k==='ammo'){const need=p.maxRockets-p.rockets,each=c/need,k_=Math.min(need,Math.floor(h/each+1e-6));if(k_<1)return false;p.rockets+=k_;pay(Math.min(h,Math.ceil(k_*each)));return true}const n=Math.min(c,h);FIX[k].add(FIX[k].miss()*n/c+1e-6);pay(n);return true}
-let shopUps=false;
-function openShop(q){G.mode='shop';run.served=q;touches={};for(const k in keys)keys[k]=false;p.lever=0;p.vx=p.vz=p.speed=0;shopUps=false;Sound.drive({speed:0,throttle:0,boost:0,slip:0,storm:0,on:false});Sound.play.buy();store();shopDraw();show('shop')}
-function shopDraw(){
-  const c=cash(),keys_=Object.keys(FIX),sum=keys_.reduce((a,k)=>a+costOf(k),0);$('till').textContent=c;$('fixes').hidden=shopUps;$('shopUps').hidden=!shopUps;$('toUps').textContent=shopUps?'Repairs':'Upgrades';$('fixAll').hidden=shopUps||!sum;$('fixAll').textContent=sum?'Fix it all, '+Math.min(sum,c):'';Promise.resolve().then(tighten);
-  if(shopUps)$('shopUps').innerHTML=upsHtml(c);
-  else $('fixes').innerHTML=keys_.map(k=>{const n=costOf(k),f=1-FIX[k].miss();return`<button class="up" data-f="${k}" ${n?'':'disabled'} ${n>c?'data-poor':''}><span class="n">${FIX[k].n}</span><span class="gauge ${f<.3?'bad':f<.65?'mid':''}"><i style="width:${Math.round(clamp(f,0,1)*100)}%"></i></span><span class="c">${n||'Full'}</span></button>`}).join('');
-}
+// drive on from any card that stopped the car: people, outposts, field repairs
 function leaveShop(){if(G.mode!=='shop')return;G.mode='run';p.inv=2.5;show(null);last=0;run.spawn=Math.max(run.spawn,5);Sound.resume()}
 // ---- end of a run ----
 const $=id=>document.getElementById(id);
 // bail: came home without doing the job. The scrap is kept, but there is no pay and the day is not over
 function finish(ok,bail){
   G.mode='over';G.moving=false;G.hint='';G.lock=null;slow=1;const M=G.mission,pay=ok&&!bail?Missions.pay():0,rows=[];let total=G.scrap,left=G.free||bail?0:Math.max(0,Math.round(G.time));
-  const bd=run.badges||[];if(pay){total+=pay;rows.push([M.title,pay])}if(run.caches)rows.push(['Caches',run.caches]);rows.push(['Raiders, stunts and salvage',G.scrap+(run.spent||0)+(run.banked||0)-run.caches-bd.length*60-(run.places||0)*25]);if(run.places)rows.push(['New places found: '+run.places,run.places*25]);if(bd.length)rows.push([(bd.length>1?'Badges: ':'Badge: ')+bd.join(', '),bd.length*60]);if(run.spent)rows.push(['Spent at repair shops',-run.spent]);if(run.banked)rows.push(['Banked at an outpost',-run.banked]);
+  const bd=run.badges||[];if(pay){total+=pay;rows.push([M.title,pay])}if(run.caches)rows.push(['Caches',run.caches]);rows.push(['Raiders, stunts and salvage',G.scrap+(run.spent||0)+(run.banked||0)-run.caches-bd.length*60-(run.places||0)*25]);if(run.places)rows.push(['New places found: '+run.places,run.places*25]);if(bd.length)rows.push([(bd.length>1?'Badges: ':'Badge: ')+bd.join(', '),bd.length*60]);if(run.spent)rows.push(['Spent on supplies',-run.spent]);if(run.banked)rows.push(['Banked at an outpost',-run.banked]);
   if(ok){if(!G.free&&!bail){const b=left*2;total+=b;rows.push(['Time to spare, '+Cockpit.clock(left),b])}Sound.play.win()}else{total=Math.floor(total/2);rows.push(['Lost in the wreck',total-G.scrap])}
   if(ok&&has('trade')){const b=Math.round(total*.15);total+=b;rows.push(['Ada\'s prices',b])}if(ok&&Finds.set(4)){const b=Math.round(total*.1);total+=b;rows.push(['Lost records',b])}if(run.finds&&run.finds.length)rows.push(['Found: '+run.finds.join(', '),'★']);if(ok&&!G.free&&p.hull>p.maxHull*.9)save.st.clean++;const joined=ok?Quests.home():'';Quests.clear();Missions.clear();
   if(ok&&run.pay>1&&run.pay<9){const b=Math.round(total*(run.pay-1));total+=b;rows.push(['Hard road bonus',b])}
@@ -475,7 +458,7 @@ let bay='ups';
 function garage(){
   Coach.visited();  G.mode='garage';hub();setMood(MOODS[(save.day-1)%4]);Sound.setMode('menu');$('bank').textContent=save.bank;
   $('brief').textContent='';
-  $('ups').innerHTML=bay==='gear'?Biomes.html():bay==='plans'?Craft.html():upsHtml(save.bank);$('ups').classList.toggle('long',bay==='plans');for(const b of document.querySelectorAll('#garage nav button')){b.classList.toggle('on',b.dataset.bay===bay);b.classList.toggle('new',b.dataset.bay==='gear'?Biomes.can():b.dataset.bay==='plans'&&Craft.ready())}show('garage');
+  $('ups').innerHTML=bay==='gear'?Biomes.html():bay==='plans'?Craft.html():bay==='kit'?Kit.html():upsHtml(save.bank);$('ups').classList.toggle('long',bay==='plans');for(const b of document.querySelectorAll('#garage nav button')){b.classList.toggle('on',b.dataset.bay===bay);b.classList.toggle('new',b.dataset.bay==='gear'?Biomes.can():b.dataset.bay==='plans'&&Craft.ready())}show('garage');
 }
 const GIVES={
   engine:l=>'Top speed '+mph(l)+(l>4?'':' to '+mph(l+1))+' mph',
@@ -486,18 +469,14 @@ const GIVES={
 function upsHtml(cash){return Object.entries(UP).map(([k,v])=>{const l=save.up[k],c=COST[l];return`<button class="up" data-k="${k}" ${l>4?'disabled':''} ${c>cash?'data-poor':''}><span class="n">${v.name}<span class="d">${GIVES[k](l)}</span></span><span class="pips">${[0,1,2,3,4].map(i=>`<i${i<l?' class="on"':''}></i>`).join('')}</span><span class="c">${l>4?'Max':c}</span></button>`}).join('')}
 setInterval(()=>{if(G.mode==='garage'&&Biomes.building&&!$('garage').hidden){Biomes.ready();if(!save.build){Sound.play.win();const y=$('ups').scrollTop;garage();$('ups').scrollTop=y}else{const q=$('buildT');if(q)q.textContent=Biomes.left()}}},500);
 for(const b of document.querySelectorAll('#garage nav button'))b.onclick=()=>{Sound.play.click();Craft.leave();bay=b.dataset.bay;garage();$('ups').scrollTop=0};
-$('ups').onclick=e=>{const b=e.target.closest('.up');if(!b)return;if(b.dataset.b){const id=b.dataset.b,r=Craft.tap(id);if(!r){Sound.play.deny();b.classList.remove('no');void b.offsetWidth;b.classList.add('no');return}Sound.play[r==='look'?'click':'buy']();const y=$('ups').scrollTop;garage();$('ups').scrollTop=y;const q=document.querySelector(`[data-b="${id}"]`);q.scrollIntoView({block:'nearest'});if(r!=='look')q.classList.add('yes');return}if(b.dataset.g){const g=b.dataset.g;if(!Biomes.buy(g)){Sound.play.deny();b.classList.remove('no');void b.offsetWidth;b.classList.add('no');return}Sound.play.buy();garage();document.querySelector(`[data-g="${g}"]`).classList.add('yes');return}const k=b.dataset.k,l=save.up[k],c=COST[l];if(l>4)return;if(save.bank<c){Sound.play.deny();b.classList.remove('no');void b.offsetWidth;b.classList.add('no');return}save.bank-=c;save.up[k]++;store();Sound.play.buy();garage();const n=document.querySelector(`[data-k=${k}]`);n.classList.add('yes');n.focus({preventScroll:true})};
-$('fixes').onclick=e=>{const b=e.target.closest('.up');if(!b)return;const k=b.dataset.f;if(!mend(k)){Sound.play.deny();b.classList.remove('no');void b.offsetWidth;b.classList.add('no');return}Sound.play.repair();shopDraw();document.querySelector(`[data-f=${k}]`).classList.add('yes')};
-$('fixAll').onclick=()=>{if(cash()<1)return Sound.play.deny();for(const k of['hull','tire','ammo'])mend(k);Sound.play.repair();shopDraw()};
-$('toUps').onclick=()=>{Sound.play.click();shopUps=!shopUps;shopDraw()};
-$('shopUps').onclick=e=>{const b=e.target.closest('.up');if(!b)return;const k=b.dataset.k,l=save.up[k],c=COST[l];if(l>4)return;if(cash()<c){Sound.play.deny();b.classList.remove('no');void b.offsetWidth;b.classList.add('no');return}pay(c);save.up[k]++;store();if(k==='armor'){p.maxHull+=35;p.hull+=35}fitOut();if(k==='guns')buildGuns(save.up.guns);paintHood();Sound.play.buy();shopDraw();$('shopUps').querySelector(`[data-k=${k}]`).classList.add('yes')};
+$('ups').onclick=e=>{const b=e.target.closest('.up');if(!b)return;if(b.dataset.kit){if(Kit.tapRow(b)){const k=b.dataset.kit;garage();const q=document.querySelector(`#ups [data-kit=${k}]`);if(q)q.classList.add('yes')}return}if(b.dataset.b){const id=b.dataset.b,r=Craft.tap(id);if(!r){Sound.play.deny();b.classList.remove('no');void b.offsetWidth;b.classList.add('no');return}Sound.play[r==='look'?'click':'buy']();const y=$('ups').scrollTop;garage();$('ups').scrollTop=y;const q=document.querySelector(`[data-b="${id}"]`);q.scrollIntoView({block:'nearest'});if(r!=='look')q.classList.add('yes');return}if(b.dataset.g){const g=b.dataset.g;if(!Biomes.buy(g)){Sound.play.deny();b.classList.remove('no');void b.offsetWidth;b.classList.add('no');return}Sound.play.buy();garage();document.querySelector(`[data-g="${g}"]`).classList.add('yes');return}const k=b.dataset.k,l=save.up[k],c=COST[l];if(l>4)return;if(save.bank<c){Sound.play.deny();b.classList.remove('no');void b.offsetWidth;b.classList.add('no');return}save.bank-=c;save.up[k]++;store();Sound.play.buy();garage();const n=document.querySelector(`[data-k=${k}]`);n.classList.add('yes');n.focus({preventScroll:true})};
 const tap=(id,fn)=>$(id).onclick=()=>{Sound.init();Sound.play.click();fn()};
 tap('go',()=>save.day>1||save.bank?Town.open():save.taught?Town.go('board'):Lesson.start());tap('learn',()=>Lesson.start());tap('guide',()=>Tour.open(Tour.ALL,()=>show('paused')));
-tap('drive',()=>{Craft.leave();Town.go('board')});tap('next',Town.open);tap('townOut',Town.back);tap('mapBack',Town.back);tap('again',()=>G.free?startRun(true,false,null,run.from):run.again?startRun(false,false,run.again):Town.go('board'));tap('take',()=>startRun(false,false,Missions.chosen()));tap('boardBack',Town.back);tap('lotBack',Town.back);tap('resume',resume);tap('view',()=>{OPT.view=OPT.view==='behind'?'seat':'behind';keepOpt();resume()});tap('quit',()=>{if(G.lesson)return Lesson.skip();Sound.setMode('menu');Town.open()});tap('back',title);tap('bookBack',Town.back);
+tap('drive',()=>{Craft.leave();Town.go('board')});tap('next',Town.open);tap('townOut',Town.back);tap('mapBack',Town.back);tap('again',()=>G.free?Kit.go(()=>startRun(true,false,null,run.from)):run.again?Kit.go(()=>startRun(false,false,run.again)):Town.go('board'));tap('take',()=>Kit.go(()=>startRun(false,false,Missions.chosen())));tap('boardBack',Town.back);tap('lotBack',Town.back);tap('resume',resume);tap('view',()=>{OPT.view=OPT.view==='behind'?'seat':'behind';keepOpt();resume()});tap('quit',()=>{if(G.lesson)return Lesson.skip();Sound.setMode('menu');Town.open()});tap('back',title);tap('bookBack',Town.back);
 for(const b of document.querySelectorAll('#haven [data-tab]'))b.onclick=()=>{Sound.play.click();Book.set(b.dataset.tab)};
-$('bookBody').onclick=e=>{const d=e.target.closest('[data-d]');if(d){const y=$('bookBody').scrollTop;Deco.wear(d.dataset.d);Sound.play.buy();Book.draw();$('bookBody').scrollTop=y;return}const b=e.target.closest('[data-p]');if(!b)return;save.paint=b.dataset.p;store();Sound.play.buy();Car.dress(hero,save.up);paintHood();Book.draw()};tap('leave',leaveShop);tap('meetNo',()=>{Sound.play.click();leaveShop()});tap('meetYes',()=>Finds.accept());for(const b of document.querySelectorAll('#haven [data-tab]'))b.onclick=()=>{Sound.play.click();Book.set(b.dataset.tab);tighten()};
+$('bookBody').onclick=e=>{const d=e.target.closest('[data-d]');if(d){const y=$('bookBody').scrollTop;Deco.wear(d.dataset.d);Sound.play.buy();Book.draw();$('bookBody').scrollTop=y;return}const b=e.target.closest('[data-p]');if(!b)return;save.paint=b.dataset.p;store();Sound.play.buy();Car.dress(hero,save.up);paintHood();Book.draw()};tap('meetNo',()=>{Sound.play.click();leaveShop()});tap('meetYes',()=>Finds.accept());for(const b of document.querySelectorAll('#haven [data-tab]'))b.onclick=()=>{Sound.play.click();Book.set(b.dataset.tab);tighten()};
 tap('fresh',()=>{$('fresh').hidden=true;$('sure').hidden=false});tap('keep',()=>{$('sure').hidden=true;$('fresh').hidden=false});tap('wipe',()=>{save=fresh();Finds.wipe();Chart.load();store();$('sure').hidden=true;title()});
-$('bigChart').onclick=Regions.tapMap;tap('mapGo',Regions.mark);tap('mapZoom',Regions.zoom);tap('outBack',Town.back);$('outRows').onclick=e=>{const b=e.target.closest('[data-o]');if(b){Sound.init();Sound.play.click();startRun(true,false,null,Regions.from(+b.dataset.o))}};tap('postGo',leaveShop);tap('postBank',()=>{Regions.bankIt();Sound.play.buy();Regions.card()});tap('postFix',()=>openShop(G.shop||{}));tap('postEnd',()=>{G.mode='run';finish(true)});$('chart').onclick=()=>{Sound.play.click();Chart.flip($('chart'))};Chart.load();
+$('bigChart').onclick=Regions.tapMap;tap('mapGo',Regions.mark);tap('mapZoom',Regions.zoom);tap('outBack',Town.back);$('outRows').onclick=e=>{const b=e.target.closest('[data-o]');if(b){Sound.init();Sound.play.click();Kit.go(()=>startRun(true,false,null,Regions.from(+b.dataset.o)))}};tap('postGo',leaveShop);tap('postBank',()=>{Regions.bankIt();Sound.play.buy();Regions.card()});tap('postFix',Kit.service);Kit.wire();tap('postEnd',()=>{G.mode='run';finish(true)});$('chart').onclick=()=>{Sound.play.click();Chart.flip($('chart'))};Chart.load();
 // ---- settings: four tabs. Sliders act as you drag them; the other rows step to their next value when tapped ----
 const keepOpt=()=>{try{localStorage.setItem('ash.opt',JSON.stringify(OPT))}catch(e){}},pct=v=>v?v+'%':'Off',applyOpt=()=>{Sound.levels(OPT.vol,OPT.sfx,OPT.mus);setPicture();Light.apply(OPT.light)};
 const slide=(k,n,lo,hi,say_=pct)=>({k,n,lo,hi,say:say_}),step_=(k,n,opts)=>({k,n,opts}),rate=v=>v+'%';
@@ -582,7 +561,7 @@ function draw(dt){
   for(const m of[null,...cacheMeshes])if(!m||m.beam.visible){const b=m?m.beam:havenBeam,o=m?m.position:HAVEN,cx=o.x-camera.position.x,cz=o.z-camera.position.z,d=Math.hypot(cx,cz),far=Math.min(1,900/d);if(b===havenBeam)b.visible=inCar&&(G.homeward||!!G.free);b.position.set(camera.position.x+cx*far,far<1?camera.position.y-30:terrain(o.x,o.z),camera.position.z+cz*far);const w=Math.max(1.1,Math.min(d,900)*.006);b.scale.set(w,110,w)}
   const s=U.uSun.value,q=6;sun.target.position.set(Math.round((fx+Math.sin(p.h)*(inCar?45:0))/q)*q,terrain(fx,fz),Math.round((fz+Math.cos(p.h)*(inCar?45:0))/q)*q);sun.position.copy(sun.target.position).addScaledVector(s,200);
   Life.draw();frame++;{const c=camera.position,jump=Math.hypot(c.x-lastFill.x,c.z-lastFill.z)>300;stream(c.x,c.z,jump);Storm.look(inCar,dt);sightCap=inCar&&Weather.S.haze>.99?330:1e9;fill(camera,Storm.reach*(quality<1.5?.75:1),jump);for(const m of special)if(m.name==='beacon'&&U.uTime.value%1.6>.9)m.visible=false}
-  Coach.frame(dt);Light.frame(dt,inCar);
+  Coach.frame(dt);Kit.frame(dt);Light.frame(dt,inCar);
   renderer.autoClear=false;renderer.setViewport(0,0,W,H);renderer.clear();if(inCar&&!Chase.on){const[jx,jy]=Cockpit.jolt;Cabin.update(G,dt,L,camera);Cabin.solid(renderer,jx,jy,pr)}
   renderer.shadowMap.needsUpdate=Storm.shadows;renderer.setViewport(0,H-h,W,h);renderer.render(scene,camera);renderer.setViewport(0,0,W,H);if(inCar&&!Chase.on)Cabin.glass(renderer);
   Cockpit.draw(G,dt);

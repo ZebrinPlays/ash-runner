@@ -19,18 +19,18 @@ const hands=t=>OPT.swap?t.replace(/\b(left|right)(?= thumb| half| as you go)/g,w
 const Tour=(()=>{
   const el=document.getElementById('tour'),q=s=>el.querySelector(s),ring=q('.ring'),slip=q('.slip');let list=[],i=0,done=null,last='';
   const T_={
-    comp:['Compass','Shows where things are, left or right of you. Put the blue mark in the middle and drive at it. The number below is how far.',[['#6fe3f2','Cache'],['#9be886','Home'],['#ff9a3c','Repair shop'],['#ffd84a','Radio job'],['#ff4a2c','Raiders']]],
+    comp:['Compass','Shows where things are, left or right of you. Put the blue mark in the middle and drive at it. The number below is how far.',[['#6fe3f2','Cache'],['#9be886','Home'],['#ffd84a','Radio job'],['#ff4a2c','Raiders']]],
     speed:['Speed','The needle is how fast you are going. The orange arrow is how fast you have asked for with your right thumb. In the red part, you are boosting.'],
     boost:['Boost tank','Empties while you boost and fills again when you ease off. Ram raiders while boosting to smash them and win some back. Run it dry and you drop back to normal speed. Wait for the chime, then push up again to boost.'],
     wheel:['Wheel and missile button','Slide your left thumb to steer. Tap the screen, or this red button, to fire a missile. The ring round it fills as the next one loads.'],
-    hull:['Health','How much more damage you can take. At zero you are wrecked and lose half your scrap. Repair kits and repair shops fill it up.'],
+    hull:['Health','How much more damage you can take. At zero you are wrecked and lose half your scrap. Stop, stay still, and use a repair kit.'],
     storm:['Storm clock','Time until the ash storm arrives. At zero you can barely see, and a full health bar lasts 20 seconds.'],
     scrap:['Scrap','Your money from this run. It turns green to show what you just earned. Get home to keep it, then buy upgrades in the garage.'],
     shots:['Missiles','How many you have left. Your guns never run out, missiles do. Wrecked raiders sometimes drop more.'],
     caches:['Caches','One light for every cache you need today. When they are all lit, the compass turns green and points home.'],
-    scope:['Radar','You are the arrow in the middle, and up is straight ahead. It shows what is around you, even behind.',[['#6fe3f2','Cache'],['#9be886','Home'],['#ff9a3c','Repair shop'],['#ffd84a','Radio job'],['#ff4a2c','Raiders']]],
+    scope:['Radar','You are the arrow in the middle, and up is straight ahead. It shows what is around you, even behind.',[['#6fe3f2','Cache'],['#9be886','Home'],['#ffd84a','Radio job'],['#ff4a2c','Raiders']]],
     radio:['Radio','Tells you what to do next. News from home breaks in when it matters. Missed one? Pause shows the last few.'],
-    tyres:['Tyres','Green is good, red is nearly gone. A burst tyre pulls you to one side. Repair shops fix them.'],
+    tyres:['Tyres','Green is good, red is nearly gone. A burst tyre pulls you to one side. Stop, stay still, and change it for a spare.'],
     rev:['Reverse','Stuck? Hold this. You brake first, then back up for as long as you hold it.'],
     pause:['Pause','Stops everything and opens the map. This guide is in there too.'],
   },ALL=Object.keys(T_);

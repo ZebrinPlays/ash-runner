@@ -34,8 +34,8 @@ const RIGS=(t)=>{
         for(const q of[-1,1])bar(k,F.iron,[q*.6,2.45,.2],[q*.6,2.45,-.72],.03,.03,true);k.add(box(.5,.2,.4,.05),F.cloth('#7d6a45'),-.24,2.5,-.42,0,.2);k.add(cyl(.11,.11,.7,12),F.cloth(S_),.3,2.48,-.5,0,.3,HP);k.add(box(.22,.26,.14,.03),F.paint('#a8321c',.6),.34,2.5,-.1);
         for(const q of[-1,1])k.add(tube([[q*.16,2.36,.34],[q*.34,2.62,.3],[q*.62,2.74,.02],[q*.8,2.6,-.28],[q*.82,2.4,-.26]],.062,8,26),F.bone);for(const q of[-1,1])for(let i=0;i<4;i++)k.add(donut(.066,.012,5,12),F.bone,q*(.27+i*.1),2.53+i*.055,.31-i*.055,0,HP);k.add(box(.4,.14,.12,.03),F.iron,0,2.34,.36);
         if(g>1)for(let i=0;i<4;i++)lampR(k,-.45+i*.3,2.18,.4,.085,g);seats(k,u,1.14,-.16);
-        // spare wheel on the tail
-        k.go(0,1.52,-2.24,HP);k.add(turn([[.26,-.13],[.5,-.14],[.58,-.08],[.58,.08],[.5,.14],[.26,.13]],26,false),F.rubber);k.add(turn([[.3,-.1],[.24,-.06],[.1,-.07],[.001,-.07]],20),g>2?F.chrome:F.steel);k.out();for(const q of[-1,1])k.add(box(.2,.34,.16,.03),F.paint(q<0?'#5c6b4d':'#a8321c',.7),q*.72,1.34,-2.16);
+        // boxes on the tail, either side of the spare wheel (see Kit)
+        for(const q of[-1,1])k.add(box(.2,.34,.16,.03),F.paint(q<0?'#5c6b4d':'#a8321c',.7),q*.72,1.34,-2.16);
         k.add(tube([[.72,1.3,1.3],[.8,1.7,1.0],[.78,2.2,.52],[.78,2.44,.44]],.05,8,22),F.dark);k.add(box(.15,.14,.12,.03),F.dark,.78,2.5,.48);
         k.go(0,Y,0);this.hood(k,u);k.out();guns(k,u,Y);k.add(box(1.24,.44,.05,.02),F.paint(panel(u,4,2,B_),.7),0,1.22,2.28);for(let i=0;i<6;i++)k.add(box(.06,.3,.03,.01),F.dark,-.25+i*.1,1.22,2.31);for(const q of g?[-1,1]:[-1])lampR(k,q*.47,1.24,2.34,.12,g);
         k.add(box(1.5,.18,.16,.03),u.armor>3?F.chrome:F.iron,0,.98,2.44);if(u.armor)for(const q of[-1,1]){k.add(tube([[q*.5,1.0,2.5],[q*.46,1.5,2.56],[q*.2,1.62,2.56],[0,1.63,2.56]],.035,8,20),F.iron);k.add(donut(.075,.022,6,14),F.paint('#a8321c',.4),q*.62,.9,2.52)}plates(k,u,.84,1.3,-1.3,.3,.9,B_);if(u.armor>3)k.add(box(1.2,.05,.9,.02),F.steel,0,.78,2.0,.42);

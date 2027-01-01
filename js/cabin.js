@@ -162,7 +162,7 @@ const Cabin=(()=>{
       mesh(Print().quad(new T.Matrix4(),0,-29,2.6,54,14,D.dist.r).done(),LCD,o);W_.side=[-1,1].map(x=>{const m=mesh(ball(4.4,12).clone(),lit('#3a1c14'),o);m.position.set(x*106.5,0,10);return m});
       const ic=(fn,w=18,h=20)=>{const r_=art(w,h,6,()=>{g.clearRect(-w,-h,w*2,h*2);fn()});return Print().quad(new T.Matrix4(),0,0,0,w,h,r_).done()},badge=(c_,fn)=>ic(()=>{poly(INK,[-7,-10,7,-10,7,5,-7,5]);poly(c_,[-5.4,-8.6,5.4,-8.6,5.4,3.4,-5.4,3.4]);fn()});
       const mk=(geo,z,c_)=>{const m=mesh(geo,c_?ICON.clone():ICON,o);m.position.z=z;m.visible=false;return m};
-      W_.mShop=mk(badge('#ff9a3c',()=>{line(-2.6,1,1.4,-4.2,2.2,INK);disc(2,-5,2.4,INK);disc(3,-6,1.2,'#ff9a3c')}),6.6);W_.mJob=mk(badge('#ffd84a',()=>{line(0,-6.6,0,-1.6,2.6,INK);disc(0,1.3,1.5,INK)}),6.8);W_.mHome=mk(badge('#a4e07c',()=>poly(INK,[0,-7,4.4,-2.6,3.2,-2.6,3.2,1.6,-3.2,1.6,-3.2,-2.6,-4.4,-2.6])),6.7);
+      W_.mJob=mk(badge('#ffd84a',()=>{line(0,-6.6,0,-1.6,2.6,INK);disc(0,1.3,1.5,INK)}),6.8);W_.mHome=mk(badge('#a4e07c',()=>poly(INK,[0,-7,4.4,-2.6,3.2,-2.6,3.2,1.6,-3.2,1.6,-3.2,-2.6,-4.4,-2.6])),6.7);
       W_.mGoal=mk(ic(()=>{poly(INK,[0,10,-9,-1.5,-9,-10,9,-10,9,-1.5]);poly('#fff',[0,7,-6.6,-2.4,-6.6,-8,6.6,-8,6.6,-2.4])}),7.4,1);W_.mSide=mk(ic(()=>{poly(INK,[8,0,-7,-9.6,-7,9.6]);poly('#fff',[5,0,-5,-6,-5,6])}),7.4,1);const fg=ic(()=>{poly(INK,[0,8,-8,-5,8,-5]);poly('#ff4a2c',[0,4.8,-4.8,-3.2,4.8,-3.2])},16,16);W_.mFoe=Array.from({length:10},()=>mk(fg,6.2));
       const sw=new T.Group();sw.position.set(-62,-19,2);o.add(sw);const z=Kit(1/300,23);z.add(cyl(.6,.6,16,5),F.rope,0,-8,0);z.add(ball(8,16),F.bone,0,-24,0,0,0,0,1,1.02,1.05);z.add(box(9,7,8,2),F.bone,0,-32,2);for(const s_ of[-1,1])z.add(ball(2.5,9),F.dark,s_*3.1,-24.5,6.3);z.add(cone(1.2,2.6,4),F.dark,0,-28,7.4);for(let i=-1;i<2;i++)z.add(slab(.6,4,.5),F.dark,i*2.1,-33.4,6.2);mesh(z.done(),METAL,sw);W_.skull=sw}
     // something green on the dash
@@ -197,7 +197,7 @@ const Cabin=(()=>{
     for(const r of[12,23,33]){g.strokeStyle='rgba(164,224,170,.3)';g.lineWidth=.8;g.beginPath();g.arc(0,0,r,0,6.3);g.stroke()}line(-33,0,33,0,.6,'rgba(164,224,170,.22)');line(0,-33,0,33,.6,'rgba(164,224,170,.22)');
     const sw=G.t*2.2;for(let i=0;i<8;i++){g.fillStyle='rgba(164,234,170,.045)';g.beginPath();g.moveTo(0,0);g.arc(0,0,R+1,sw+i*.1,sw+.8);g.fill()}line(0,0,Math.cos(sw+.8)*R,Math.sin(sw+.8)*R,1.2,'rgba(190,244,190,.6)');
     const co=Math.cos(p.h),si=Math.sin(p.h),at=(x,z,lim)=>{const dx=x-p.x,dz=z-p.z,rx=(-dx*co+dz*si)/8.5,ry=(dx*si+dz*co)/8.5,m=Math.hypot(rx,ry)/(R-4);return m>1&&!lim?null:[rx/Math.max(1,m),-ry/Math.max(1,m)]};
-    for(const k of G.caches)if(!k.got&&!k.boss)disc(...at(k.x,k.z,true),3.4,K.cyan);if(G.shop){const[x,y]=at(G.shop.x,G.shop.z,true);poly('#ff9a3c',[x-3.6,y-3.6,x+3.6,y-3.6,x+3.6,y+3.6,x-3.6,y+3.6]);line(x-1.6,y+1.8,x+1.8,y-1.8,1.6,INK)}
+    for(const k of G.caches)if(!k.got&&!k.boss)disc(...at(k.x,k.z,true),3.4,K.cyan);
     if(G.job){const[x,y]=at(G.job.x,G.job.z,true);if(G.t%.8<.6)poly('#ffd84a',[x,y-5,x+4.6,y,x,y+5,x-4.6,y])}{const[x,y]=at(HAVEN.x,HAVEN.z,true);poly(K.green,[x,y-5,x+4.6,y-.6,x+3.2,y+4,x-3.2,y+4,x-4.6,y-.6])}
     for(const e of G.foes)if(e.alive){const big=e.type==='rig'||e.type==='hauler',q=at(e.x,e.z,big);if(q)disc(...q,big?5:e.type==='biker'?1.8:e.K.mass>1.8?3.6:2.8,(big||e.type==='bomber'&&e.atk>0)&&G.t%.4<.2?'#ffe08a':'#ff6a45')}
     poly(K.cream,[0,-6,-4.4,5,0,2.6,4.4,5]);SC.t.needsUpdate=true}
@@ -234,7 +234,7 @@ const Cabin=(()=>{
     W_.note.visible=!!G.hint;if(Math.floor(G.t*20)!==S.sct){S.sct=Math.floor(G.t*20);scope(G)}}
   function compass(G,dt){const p=G.p,b=((-p.h%6.2832)+6.2832)%6.2832;TP.t.offset.x=b/6.2832-SPAN/2;const rel=(x,z)=>{const a=Math.atan2(x-p.x,z-p.z)-p.h;return-Math.atan2(Math.sin(a),Math.cos(a))},put=(m,o)=>{if(!o){m.visible=false;return}const a=rel(o.x,o.z);m.visible=Math.abs(a)<1.28;m.position.x=a*PX};
     let l=0,r=0,n=0;for(const e of G.foes)if(e.alive&&!e.guard){if(Math.hypot(e.x-p.x,e.z-p.z)>190)continue;const a=rel(e.x,e.z);if(Math.abs(a)<1.3){if(n<10){const m=W_.mFoe[n++];m.visible=true;m.position.x=a*PX;m.position.y=e.type==='rig'?0:1;m.scale.setScalar(e.type==='rig'?1.35:1)}}else a<0?l=1:r=1}for(;n<10;n++)W_.mFoe[n].visible=false;
-    put(W_.mShop,G.shop);put(W_.mJob,G.job);put(W_.mHome,G.free?HAVEN:null);const q=G.goal;W_.mGoal.visible=W_.mSide.visible=false;
+    put(W_.mJob,G.job);put(W_.mHome,G.free?HAVEN:null);const q=G.goal;W_.mGoal.visible=W_.mSide.visible=false;
     if(q){const a=rel(q.x,q.z),lim=1.24,Q=Math.abs(a);if(Q<lim)S.side=0;else if(!S.side||Q<2.5)S.side=a<0?-1:1;const tx=S.side?S.side*lim*PX:a*PX;S.gx+=(tx-S.gx)*(Math.abs(tx-S.gx)<9?1:Math.min(1,dt*16));const m=S.side?W_.mSide:W_.mGoal;m.visible=true;m.position.x=S.gx;m.rotation.z=S.side<0?Math.PI:0;m.material.color.set(q.c)}
     const on=G.t%.5<.3;[l,r].forEach((v,i)=>W_.side[i].material.color.set(v&&on?'#ff6a40':'#3a1c14'))}
   // ---- drawing. Most of the dash never moves, so it is kept as a picture (with a margin for shake) and only repainted a few times a second,

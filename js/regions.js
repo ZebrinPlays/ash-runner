@@ -79,7 +79,7 @@ const Regions=(()=>{
   function bankIt(){const n=G.scrap;save.bank+=n;run.banked=(run.banked||0)+n;G.scrap=0;if(run.mats){run.mats.forEach((m,i)=>save.mats[i]+=m);run.mats=[0,0,0,0,0]}store();return n}
   function visit(q){met=q.i;G.mode='shop';touches={};for(const k in keys)keys[k]=false;p.lever=0;p.vx=p.vz=p.speed=0;Sound.drive({speed:0,throttle:0,boost:0,slip:0,storm:0,on:false});Sound.play.buy();card(q);show('post')}
   const el=id=>document.getElementById(id);
-  function card(q){const m=run.mats?run.mats.reduce((a,n)=>a+n,0):0;el('postName').textContent=q?q.n+' outpost':el('postName').textContent;el('postTill').textContent=save.bank;el('postBank').innerHTML='<span class="n">Bank what you carry<span class="d">'+(G.scrap||m?G.scrap+' scrap'+(m?' and '+m+' materials':''):'Nothing on board right now')+'</span></span>';el('postBank').disabled=!(G.scrap||m);el('postEnd').hidden=!G.free}
+  function card(q){const m=run.mats?run.mats.reduce((a,n)=>a+n,0):0;el('postName').textContent=q?q.n+' outpost':el('postName').textContent;el('postTill').textContent=save.bank;el('postBank').innerHTML='<span class="n">Bank what you carry<span class="d">'+(G.scrap||m?G.scrap+' scrap'+(m?' and '+m+' materials':''):'Nothing on board right now')+'</span></span>';el('postBank').disabled=!(G.scrap||m);el('postEnd').hidden=!G.free;Kit.post()}
   function step(dt){
     if(G.lesson||p.dead){if(p.dead)run.hold=false;return}
     if((scan-=dt)<0){scan=.5;const i=of(p.x,p.z);O=A=V=null;let bd=1900,od=950;for(const o of LIST){const d=far(o);if(d<od){od=d;O=o}if(d<bd&&!lit(o.i)){bd=d;A=o}}for(const q of posts())if(Math.hypot(q.x-p.x,q.z-p.z)<900)V=LIST[q.i];

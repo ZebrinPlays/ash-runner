@@ -89,8 +89,8 @@ button:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
 #share .card{max-width:500px;overflow:hidden}.two{display:grid;grid-template-columns:minmax(0,310px) 128px;justify-content:space-between;gap:14px;align-items:center;min-height:0}#film{position:relative;aspect-ratio:16/9;border:2px solid var(--ink);border-radius:9px 12px 8px 13px;overflow:hidden;background:#160d0a}#film video{display:block;width:100%;height:100%;object-fit:cover}#filmGo{position:absolute;inset:0;width:100%;display:flex;align-items:center;justify-content:center;background:none;border:0}#filmGo svg{width:62px;height:62px;padding:10px 8px 10px 14px;border-radius:50%;background:#1d1210c9;fill:#f3e2bd}#film.on svg{opacity:0}#qr svg{display:block;width:100%;padding:8px;background:#fff6e0;border-radius:6px;stroke:#1d1210}#qr p{font-size:16px;line-height:1.1;text-align:center;margin-top:5px}#shareSay{font-size:18px;line-height:1.15}@container (min-aspect-ratio:5/4){#share .card{width:min(92%,500px)}}
 .card{zoom:var(--k)}
 /* the title and the buttons always stay put; only the list between them scrolls, and only if it must */
-#garage .card,#shop .card,#result .card{max-width:480px;overflow:hidden}#garage header,#garage .acts,#shop header,#shop .acts,#result h2,#result p,#result .acts{flex:none}#rNote{font-size:17px;line-height:1.12}#rNote b{font-weight:400;color:#a93620}#rRows,#ups,#fixes,#shopUps{min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch}#ups .up:last-child,#shopUps .up:last-child{border:0}
-@container (min-aspect-ratio:5/4){#garage .card,#shop .card,#result .card,#haven .card,#news .card,#options .card{width:min(56%,480px)}#haven .card{max-width:480px}}
+#garage .card,#result .card{max-width:480px;overflow:hidden}#garage header,#garage .acts,#result h2,#result p,#result .acts{flex:none}#rNote{font-size:17px;line-height:1.12}#rNote b{font-weight:400;color:#a93620}#rRows,#ups{min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch}#ups .up:last-child{border:0}
+@container (min-aspect-ratio:5/4){#garage .card,#result .card,#haven .card,#news .card,#options .card{width:min(56%,480px)}#haven .card{max-width:480px}}
 @container (max-height:470px){#rRows div{padding:1px 0}#rRows .sum{font-size:23px}#optRows button{min-height:36px}}
 /* boxed in by the app's bar: melt the top edge into the strip around the page */
 body.boxed:not([data-screen=run]) #wrap::after{content:"";position:absolute;inset:0 0 auto;height:22%;background:linear-gradient(var(--soot),#160d0a00);pointer-events:none}
@@ -209,7 +209,7 @@ const GET=(()=>{const $_=id=>document.getElementById(id),ua=navigator.userAgent,
   <div class="acts"><button id="mapGo" class="main">Go here</button><button id="mapZoom" class="text">Zoom in</button><button id="mapBack" class="text">Back</button></div></div>
 </div></section>
 <section id="garage" class="screen panel" hidden><div class="card">
-  <header><nav><button data-bay="ups">Upgrades</button><button data-bay="gear">Travel gear</button><button data-bay="plans">Blueprints</button></nav><p id="brief" hidden></p><p class="scrap"><b id="bank">0</b> scrap</p></header>
+  <header><nav><button data-bay="ups">Upgrades</button><button data-bay="gear">Travel gear</button><button data-bay="plans">Blueprints</button><button data-bay="kit">Supplies</button></nav><p id="brief" hidden></p><p class="scrap"><b id="bank">0</b> scrap</p></header>
   <div id="ups" class="rows"></div>
   <div class="acts"><button id="townOut" class="main">Back to town</button><button id="drive" class="text">Bounty board</button></div>
 </div></section>
@@ -229,7 +229,7 @@ const GET=(()=>{const $_=id=>document.getElementById(id),ua=navigator.userAgent,
 </div></section>
 <section id="post" class="screen panel" hidden><div class="card">
   <header><h2 id="postName"></h2><p class="scrap"><b id="postTill">0</b> banked</p></header>
-  <div class="rows"><button id="postBank" class="up"></button><button id="postFix" class="up"><span class="n">Repairs and upgrades<span class="d">The same as any repair shop</span></span></button><button id="postEnd" class="up"><span class="n">End the trip here<span class="d">Bank everything and go back to town</span></span></button></div>
+  <div class="rows"><button id="postBank" class="up"></button><button id="postFix" class="up"></button><button id="postEnd" class="up"><span class="n">End the trip here<span class="d">Bank everything and go back to town</span></span></button></div>
   <div class="acts"><button id="postGo" class="main">Drive on</button></div>
 </div></section>
 <section id="haven" class="screen panel" hidden><div class="card">
@@ -240,11 +240,6 @@ const GET=(()=>{const $_=id=>document.getElementById(id),ua=navigator.userAgent,
 <section id="result" class="screen panel" hidden><div class="card">
   <h2 id="rTitle"></h2><p id="rNote"></p><div id="rRows"></div>
   <div class="acts"><button id="next" class="main">Back to Haven</button><button id="again" class="text">Straight back out</button><button class="text send">Share</button></div>
-</div></section>
-<section id="shop" class="screen panel" hidden><div class="card">
-  <header><h2>Repair shop</h2><p class="scrap"><b id="till">0</b> scrap</p></header>
-  <div id="fixes" class="rows"></div><div id="shopUps" class="rows" hidden></div>
-  <div class="acts"><button id="leave" class="main">Drive on</button><button id="fixAll" class="main alt"></button><button id="toUps" class="text">Upgrades</button></div>
 </div></section>
 <section id="meet" class="screen panel" hidden><div class="card">
   <header><h2 id="meetName"></h2><p id="meetTrust"></p></header><p id="meetSay"></p><p id="meetAsk"></p><p id="meetPay"></p>
@@ -304,6 +299,7 @@ const GET=(()=>{const $_=id=>document.getElementById(id),ua=navigator.userAgent,
 <script src="js/coach.js?v=3506"></script>
 <script src="js/lesson.js?v=3506"></script>
 <script src="js/town.js?v=3506"></script>
+<script src="js/kit.js?v=3506"></script>
 <script src="js/notes.js?v=3506"></script>
 <script src="js/missions.js?v=3506"></script>
 <script src="js/light.js?v=3506"></script>

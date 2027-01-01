@@ -5,13 +5,14 @@ const Craft=(()=>{
     {id:'goat',ride:1,n:'Billy Goat',at:[0,1,2],need:{0:30,1:30,2:30},cash:5000,h:6},
     {id:'moth',ride:1,n:'Moth',at:[1,2,3],need:{1:25,2:35,3:40},cash:10000,h:8},
     {id:'phoenix',ride:1,n:'Phoenix',at:[0,1,2,3,4],need:{2:40,3:50,4:40},cash:22000,h:72},
-    {id:'mend',n:'Patch kit',d:'Slowly repairs the car when nobody has hit you for a while',at:[0],need:{0:18},cash:400,h:.5},
+    {id:'mend',n:'Mending foam',d:'Slowly repairs the car when nobody has hit you for a while',at:[0],need:{0:18},cash:400,h:.5},
+    {id:'rack',n:'Supply rack',d:'Room for a second spare tyre and two more repair kits',at:[0],need:{0:14},cash:350,h:.5},
     {id:'flat',n:'Solid tyres',d:'Your tyres never wear out or burst',at:[1],need:{0:12,1:18},cash:900,h:1},
     {id:'spike',n:'Ram spikes',d:'Ramming does half as much damage again',at:[2],need:{1:10,2:20},cash:1600,h:2},
     {id:'lens',n:'Spotting glass',d:'The compass shows hidden keepsakes, and patrols from far away',at:[3],need:{2:12,3:22},cash:2800,h:4},
     {id:'over',n:'Core charger',d:'Missiles reload much faster',at:[4],need:{3:16,4:16},cash:4500,h:6}];
   // what turns up first in each land: its part, then the easier vehicles
-  const ORDER=['mend','flat','spike','lens','over','goat','moth','phoenix'],SHORT=['copper','salt','iron','glass','cores'];
+  const ORDER=['mend','rack','flat','spike','lens','over','goat','moth','phoenix'],SHORT=['copper','salt','iron','glass','cores'];
   const byId=id=>LIST.find(q=>q.id===id),the=l=>LANDS[l].replace('The ','the ');
   // got: pieces found, as id:land. own: parts built. m: leaders beaten since the last piece
   function D(){let d=save.bp;if(!d||!Array.isArray(d.got)||!Array.isArray(d.own)){d=save.bp={got:[],own:[],m:0};

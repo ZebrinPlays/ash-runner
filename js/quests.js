@@ -1,7 +1,7 @@
 // Things to do besides the caches: strongholds, radio jobs, survivors who join the crew, badges and paint.
 const YEL='#ffd84a';
 const CREW=[
-  {id:'wrench',n:'Nan Wrench',d:'Repairs cost a quarter less',c:'#4c7f7a',say:'Get me to a workshop and I will fix anything with wheels.'},
+  {id:'wrench',n:'Nan Wrench',d:'Kits and spares cost a quarter less',c:'#4c7f7a',say:'Get me to a workshop and I will fix anything with wheels.'},
   {id:'guns',n:'Dutch',d:'Your guns hit 20% harder',c:'#7a3a28',say:'Your guns are timed all wrong. I can hear it from here.'},
   {id:'fuel',n:'Juno',d:'Your boost refills a third faster',c:'#c98a2c',say:'I can make fuel out of boot leather. Nearly.'},
   {id:'medic',n:'Doc Marrow',d:'Repair kits mend half as much again',c:'#d9d0bf',say:'I patch people. Cars are easier, they complain less.'},

@@ -93,8 +93,7 @@ vec2 az=normalize`);
       else if(dark>.1){b=140;for(const m of cacheMeshes)if(m.visible){const d=Math.hypot(m.position.x-p.x,m.position.z-p.z);if(d<b){b=d;P[2].set(m.position.x,m.position.y+2.5,m.position.z,17);C[2].set('#4fd8ee').multiplyScalar(dark*.8)}}}}
     if(blast.intensity>60)halo(blast.position.x,blast.position.y-1.5,blast.position.z,...[1.1,.5,.17].map(c=>c*Math.min(1,blast.intensity/700)*(soft?.35:1)),15);
     // signs and lanterns after dark
-    if(dark>.05){if(tick%40===1||!signs.length){const c=camera.position;signs=[];if(Math.hypot(c.x+6,c.z+14)<600){const y=terrain(-6,-14);for(const s of[-1,1])signs.push([-6+s*8.5,y+9.8,-14,1,.66,.26,4.5])}
-        for(const q of SHOPS)if(Math.abs(q.x-c.x)<650&&Math.abs(q.z-c.z)<650){const y=terrain(q.x,q.z),h=local(q.x,q.z,q.ry,11.5,6.8);signs.push([h[0],y+15.5,h[1],1,.5,.16,9]);for(const s of[-4,4]){const o=local(q.x,q.z,q.ry,s,0);signs.push([o[0],y+5,o[1],.8,.6,.3,6])}}}
+    if(dark>.05){if(tick%40===1||!signs.length){const c=camera.position;signs=[];if(Math.hypot(c.x+6,c.z+14)<600){const y=terrain(-6,-14);for(const s of[-1,1])signs.push([-6+s*8.5,y+9.8,-14,1,.66,.26,4.5])}}
       for(const s of signs)halo(s[0],s[1],s[2],s[3]*dark,s[4]*dark,s[5]*dark,s[6])}
     halos.visible=hn>0;if(hn){hg.setDrawRange(0,hn);hg.attributes.position.needsUpdate=hg.attributes.k.needsUpdate=true}
   }

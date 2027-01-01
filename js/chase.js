@@ -6,7 +6,7 @@ const Chase=(()=>{
   function dress(){
     const k=[save.ride,save.paint,Object.values(save.up).join('')].join();if(k===key)return;key=k;
     for(const w of wheels){car.remove(w.steer);w.m.geometry.dispose()}wheels=[];
-    for(const q of Car.split(()=>Car.dress(hero,save.up))){const m=new T.Mesh(q.geo,Car.BODY),steer=new T.Group();m.castShadow=true;steer.position.copy(q.at);steer.add(m);car.add(steer);wheels.push({m,steer,front:q.at.z>.5,r:q.r})}}
+    for(const q of Car.split(()=>Car.dress(hero,save.up))){const m=new T.Mesh(q.geo,Car.BODY),steer=new T.Group();m.castShadow=true;steer.position.copy(q.at);steer.add(m);car.add(steer);wheels.push({m,steer,front:q.at.z>.5,i:(q.at.z>.5?0:2)+(q.at.x>0?0:1),y:q.at.y,r:q.r})}}
   function leave(){if(!was)return;was=false;car.visible=false;key='';hood.scale.set(1,1,1);for(const w of wingGuns)w.body.visible=true;hoodMesh.visible=true}
   // ---- the camera: swings in behind the way you are travelling, and comes closer when something is in the way ----
   let yaw=0,cy=0,far=8,tilt=0,ox=1e9,oz=0;const turnTo=(a,b)=>{const d=b-a;return Math.atan2(Math.sin(d),Math.cos(d))};
@@ -20,7 +20,7 @@ const Chase=(()=>{
     far+=(D-far)*Math.min(1,(D<far?9:2.2)*dt);const x=p.x-si*far,z=p.z-co*far,H=(1.35+far*.17)*Math.sqrt(big);
     camera.position.set(x+rr2(sh),Math.max(cy+H,terrain(x,z)+1.25)+rr2(sh),z+rr2(sh));camera.rotation.set(tilt+rr2(sh*.1),yaw+Math.PI,-p.steer*.014*Math.min(1,v/25)+rr2(sh*.12),'YXZ');
     hero.visible=true;hero.position.set(p.x,p.y+p.susp*.5,p.z);hero.rotation.set(-p.pitch,p.h,p.roll+p.steer*.03*Math.min(1,v/20));car.visible=true;car.position.copy(hero.position);car.rotation.copy(hero.rotation);
-    if(G.mode==='run')spin+=fwd*dt;for(const w of wheels){w.m.rotation.x=spin/w.r;w.steer.rotation.y=w.front?-p.steer*.42:0}
+    if(G.mode==='run')spin+=fwd*dt;for(const w of wheels){w.m.rotation.x=spin/w.r;w.steer.rotation.y=w.front?-p.steer*.42:0;const k=p.tire[w.i]<=0?.74:1;w.m.scale.setScalar(k);w.steer.position.y=w.y-w.r*(1-k)}
     // the guns that aim are the same ones the driver sees; stand them on this bonnet
     const Y=Rides.deck();hood.position.set(0,Y,0).applyEuler(hero.rotation).add(hero.position);hood.quaternion.setFromEuler(hero.rotation);hood.scale.set(1,1,1);
     if(G.mode!=='run'||dt<=0)return;
@@ -44,13 +44,13 @@ const Chase=(()=>{
   const plate=(b,f='rgba(30,19,16,.74)',e='rgba(0,0,0,.55)')=>{rr(b.x,b.y,b.w,b.h,6*B.s);g.fillStyle=f;g.fill();g.lineWidth=1.6;g.strokeStyle=e;g.stroke()};
   let said=null,lines=[],size=16,shownScrap=0,gain=0,gainT=0,last=0;
   function wrap(t,w,z,max){for(;;z-=.5){g.font=z+'px '+HAND;const o=[];let l='';for(const q of t.split(' ')){const n=l?l+' '+q:q;if(g.measureText(n).width>w&&l){o.push(l);l=q}else l=n}o.push(l);if(o.length<=max||z<9)return[o,z]}}
-  const mark=(x,y,r,c,k)=>{g.fillStyle=c;g.strokeStyle=INK;g.lineWidth=1.4;g.beginPath();if(k==='foe'){g.moveTo(x-r,y-r);g.lineTo(x+r,y-r);g.lineTo(x,y+r)}else if(k==='shop')g.rect(x-r*.8,y-r*.8,r*1.6,r*1.6);else if(k==='goal'){g.moveTo(x-r,y-r);g.lineTo(x+r,y-r);g.lineTo(x+r,y+r*.3);g.lineTo(x,y+r*1.3);g.lineTo(x-r,y+r*.3)}else{g.moveTo(x,y-r);g.lineTo(x+r,y);g.lineTo(x,y+r);g.lineTo(x-r,y)}g.closePath();g.fill();g.stroke()};
+  const mark=(x,y,r,c,k)=>{g.fillStyle=c;g.strokeStyle=INK;g.lineWidth=1.4;g.beginPath();if(k==='foe'){g.moveTo(x-r,y-r);g.lineTo(x+r,y-r);g.lineTo(x,y+r)}else if(k==='goal'){g.moveTo(x-r,y-r);g.lineTo(x+r,y-r);g.lineTo(x+r,y+r*.3);g.lineTo(x,y+r*1.3);g.lineTo(x-r,y+r*.3)}else{g.moveTo(x,y-r);g.lineTo(x+r,y);g.lineTo(x,y+r);g.lineTo(x-r,y)}g.closePath();g.fill();g.stroke()};
   const metres=d=>d>=995?(d/1000).toFixed(1)+' km':Math.round(d/5)*5+' m';
   function compass(b,s){
     plate(b,PAPER,INK);g.save();rr(b.x+2,b.y+2,b.w-4,b.h-4,4*s);g.clip();const mx=b.x+b.w/2,my=b.y+b.h/2,K=b.w/2.5,rel=(x,z)=>{const a=Math.atan2(x-p.x,z-p.z)-p.h;return-Math.atan2(Math.sin(a),Math.cos(a))};
     for(let i=0;i<24;i++){let a=i*Math.PI/12+p.h;a=Math.atan2(Math.sin(a),Math.cos(a));if(Math.abs(a)>1.35)continue;const x=mx+a*K,n={0:'N',6:'E',12:'S',18:'W'}[i];if(n)text(n,x,my+5.5*s,16*s,n==='N'?'#c2452d':'#6a4a3a');else{g.fillStyle='rgba(106,74,58,.55)';g.fillRect(x-.6,b.y+b.h-(i%3?6:10)*s,1.3,(i%3?4:8)*s)}}
     const put=(o,c,k,r,always)=>{let a=rel(o.x,o.z),side=Math.abs(a)>1.16;if(side&&!always)return;a=clamp(a,-1.16,1.16);const x=mx+a*K;if(side){g.fillStyle=c;g.strokeStyle=INK;g.lineWidth=1.4;g.beginPath();const d=Math.sign(a);g.moveTo(x+d*7*s,my);g.lineTo(x-d*4*s,my-8*s);g.lineTo(x-d*4*s,my+8*s);g.closePath();g.fill();g.stroke()}else mark(x,my,r*s,c,k)};
-    const ore=Biomes.found,N=newbie()&&save.day<3;if(ore&&!G.lesson&&!N)put(ore,Biomes.COL[+ore.type[3]],'job',4);if(!G.lesson&&!N)for(const[o,c]of[...Finds.marks(),...Regions.marks()])put(o,c,'job',5);if(G.shop)put(G.shop,'#ff9a3c','shop',5);if(G.job)put(G.job,'#ffd84a','job',7);if(G.free)put(HAVEN,'#7fd070','job',7);for(const P of Patrols.marks())put(P,P.aware>.05?'#ffb84a':'#b9a48c','foe',5);let l=0,r=0;for(const e of G.foes)if(e.alive&&!e.flee&&!e.guard&&Math.hypot(e.x-p.x,e.z-p.z)<190){const a=rel(e.x,e.z);if(Math.abs(a)>1.16)a<0?l=1:r=1;else put(e,'#e8482c','foe',e.type==='rig'?8:5.5)}
+    const ore=Biomes.found,N=newbie()&&save.day<3;if(ore&&!G.lesson&&!N)put(ore,Biomes.COL[+ore.type[3]],'job',4);if(!G.lesson&&!N)for(const[o,c]of[...Finds.marks(),...Regions.marks()])put(o,c,'job',5);if(G.job)put(G.job,'#ffd84a','job',7);if(G.free)put(HAVEN,'#7fd070','job',7);for(const P of Patrols.marks())put(P,P.aware>.05?'#ffb84a':'#b9a48c','foe',5);let l=0,r=0;for(const e of G.foes)if(e.alive&&!e.flee&&!e.guard&&Math.hypot(e.x-p.x,e.z-p.z)<190){const a=rel(e.x,e.z);if(Math.abs(a)>1.16)a<0?l=1:r=1;else put(e,'#e8482c','foe',e.type==='rig'?8:5.5)}
     if(G.goal)put(G.goal,G.goal.c,'goal',8,true);g.restore();
     if(G.t%.5<.3){if(l)mark(b.x-7*s,my,4*s,'#ff5a34','job');if(r)mark(b.x+b.w+7*s,my,4*s,'#ff5a34','job')}
     if(G.goal){const t=metres(Math.hypot(G.goal.x-p.x,G.goal.z-p.z)),w=(G.goal.pass?84:52)*s;plate({x:mx-w/2,y:b.y+b.h+2*s,w,h:16*s});text(G.goal.pass?'pass '+t:t,mx,b.y+b.h+14.5*s,14*s,'#fff1cc')}}
@@ -71,8 +71,6 @@ const Chase=(()=>{
     // health, with what the last hit took still showing red
     const f=clamp(p.hull/p.maxHull,0,1),lo=f<.3,n=Hits.lost;ghost=ghost<f?f:ghost+(f-ghost)*Math.min(1,dt*1.8);const b=B.hull;if(see('hull')){if(n||Hits.burning&&blink){g.fillStyle='rgba(208,32,12,.9)';rr(b.x-3,b.y-3,b.w+6,b.h+6,8*s);g.fill()}bar(b,f,lo?(blink?'#ff6a4a':'#b8331c'):f<.6?'#e8a03a':'#84c75c',ghost);text('health',b.x+8*s,b.y+b.h-5*s,13*s,'#fff6e0','left');text(n?'-'+n:''+Math.ceil(p.hull),b.x+b.w-8*s,b.y+b.h-4.6*s,15*s,'#fff6e0','right')}
     if(see('boost')){bar(B.boost,p.tank,p.spent?(blink?'#8a4a2a':'#5a2a1a'):'#ff9a3c',0);text(p.spent?'empty':'boost',B.boost.x+8*s,B.boost.y+B.boost.h-3.2*s,11.5*s,'#fff6e0','left')}
-    // tyres speak up only when one is going
-    const worst=Math.min(...p.tire);if(worst<.4){const t=worst<=0?'tyre burst':'tyres worn';text(t,b.x+b.w/2,b.y-5*s,14*s,worst<=0&&blink?'#ff7a4a':'#ffc266')}
     // missiles: the ring fills as the next one loads
     if(see('shots')){const q=B.shots,x=q.x+q.w/2,y=q.y+q.h/2,r=q.w/2-2,k=clamp(run.rk||0,0,1),ok=p.rockets>0&&k>=1;g.beginPath();g.arc(x,y,r,0,6.3);g.fillStyle=ok?'rgba(178,48,26,.92)':'rgba(40,24,20,.85)';g.fill();g.lineWidth=4*s;g.strokeStyle='rgba(0,0,0,.5)';g.stroke();g.beginPath();g.arc(x,y,r,-1.571,-1.571+6.283*k);g.strokeStyle=ok?'#ffb84d':'#b87a3a';g.lineWidth=3*s;g.stroke();
       g.save();g.translate(x-r*.3,y);g.rotate(.5);g.fillStyle=p.rockets?'#f3e3bf':'#7a6a5a';g.beginPath();g.moveTo(0,-r*.62);g.quadraticCurveTo(r*.24,-r*.25,r*.17,r*.3);g.lineTo(r*.36,r*.52);g.lineTo(-r*.36,r*.52);g.lineTo(-r*.17,r*.3);g.quadraticCurveTo(-r*.24,-r*.25,0,-r*.62);g.fill();g.restore();text(''+p.rockets,x+r*.36,y+7*s,20*s,'#fff6e0')}
