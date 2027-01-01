@@ -535,6 +535,7 @@ function pause(){if(G.mode!=='run')return;$('quit').textContent=G.lesson?'Skip t
 function resume(){if(G.mode==='pause'){G.mode='run';show(null);last=0;Sound.resume()}}
 // pause as soon as a finger lands: iPhones send no click while another finger is down, and while driving one always is
 $('pauseBtn').onclick=pause;$('pauseBtn').onpointerdown=e=>{e.preventDefault();Sound.init();pause();Sound.play.click()};for(const ev of['touchstart','touchend'])$('pauseBtn').addEventListener(ev,e=>e.preventDefault(),{passive:false});
+addEventListener('upright',()=>pause());
 document.addEventListener('visibilitychange',()=>{if(document.hidden){pause();Sound.suspend()}else Sound.resume()});
 
 // ---- input ----
@@ -596,7 +597,7 @@ function pace(raw){
 // Picture: automatic starts sharp and steps down if the phone struggles; the other two stay put
 function setPicture(){const k=OPT.pic;if(k===setPicture.was)return;if(k==='auto'){if(setPicture.was){quality=2;locked=false;slowAt=0;avg=16;frame=0;sun.castShadow=true}}else{locked=true;quality=k==='sharp'?3:1.25;sun.castShadow=k==='sharp'}setPicture.was=k;renderer.shadowMap.needsUpdate=true}
 function loop(now){
-  requestAnimationFrame(loop);const raw=last?now-last:16;last=now;const dt=pace(raw);shown+=dt;
+  requestAnimationFrame(loop);if(SCR.upright){last=0;return}const raw=last?now-last:16;last=now;const dt=pace(raw);shown+=dt;
   if(raw<200&&G.mode==='run')driveAvg+=(raw-driveAvg)*.01;
   if(raw<200){avg+=(raw-avg)*.03;if(!window.__test&&frame>150){if(!locked&&avg>24){slowAt=slowAt||avg;
     if(quality===1.5&&Light.step(avg,slowAt)){}// maybe it was the lighting: look again with less of it

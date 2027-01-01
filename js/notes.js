@@ -2,6 +2,7 @@
 // 3501 reads as 0.35.1: bigger updates move the middle number, fixes the last. Up to 34 they were counted one by one
 const verName=v=>v<100?'0.'+v+'.0':(v/1e4|0)+'.'+(v%1e4/100|0)+'.'+v%100;
 const NOTES=[
+  {v:3505,t:'Turn your phone',l:['The game plays sideways only. Hold your phone upright and it pauses and asks you to turn it.']},
   {v:3504,t:'No more black bar',l:['On iPhones with a Dynamic Island, the black bar with a speaker icon should no longer stretch over the side of the screen while you play.']},
   {v:3502,t:'Always sideways',l:['The game now always plays in landscape. Hold your phone upright, or keep rotation lock on, and the game stays on its side.','Sharing the link is easier: on a phone it opens a page that walks people through adding the game to their Home Screen. On most Android phones it is one button.']},
   {v:3501,t:'Desert weather',l:['It no longer rains all over the desert. Only the Canyons get rain and thunderstorms.','New: sandstorms. Sand closes in until you see about 240 metres, but it never hurts the car. It works both ways: raiders have to get much closer to spot you, and they lose you sooner. The ash storm is still the one to run from.','Each land has its own weather: blowing salt in the Salt Pan, smoke in the Cinders, sandstorms and dry lightning in the Deadlands.']},

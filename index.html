@@ -25,11 +25,13 @@
 @font-face{font-family:"Patrick Hand SC";font-display:swap;src:url(fonts/patrick-hand-sc-latin-400-normal.woff2) format("woff2")}
 :root{--it:env(safe-area-inset-top,0px);--ir:env(safe-area-inset-right,0px);--ib:env(safe-area-inset-bottom,0px);--il:env(safe-area-inset-left,0px);--k:1;color-scheme:dark;--soot:#160d0a;--ink:#2b1a17;--paper:#f0dfb6;--paperD:#dcc391;--red:#c2452d;--brass:#d3a24c;--teal:#4c7f7a;--soft:#6a4b38}
 *{box-sizing:border-box}[hidden]{display:none!important}
-html.turned{--it:env(safe-area-inset-right,0px);--ir:env(safe-area-inset-bottom,0px);--ib:env(safe-area-inset-left,0px);--il:env(safe-area-inset-top,0px)}
-html,body{height:100%;margin:0}
+html,body{height:100%;margin:0}html{overflow:hidden}body{position:relative;overflow:hidden}/* both: the sideways game waits behind the "turn your phone" message, and must not widen the page */
 body{background:var(--soot);color:var(--paper);font:400 19px/1.25 "Patrick Hand SC","Saira Condensed","Arial Narrow",sans-serif;display:flex;flex-direction:column;overflow:hidden;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
 #wrap{position:absolute;left:0;top:var(--off,0px);width:var(--W,100%);height:var(--H,100%);overflow:hidden;container-type:size}
-html.turned #wrap{left:var(--off);top:0;transform-origin:0 0;transform:translateX(var(--H)) rotate(90deg)}html.turned input[type=range]{pointer-events:none}html.turned #optRows label{touch-action:none}
+html.upright #wrap{visibility:hidden;pointer-events:none}html.upright #wrap *{visibility:hidden!important}html.upright,html.upright body{background:#24182c;overflow:hidden}
+#hold{display:none}html.upright #hold{position:fixed;inset:0;z-index:15;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;text-align:center;background:radial-gradient(120% 70% at 50% 0,#a3452c,#24182c 75%)}
+#hold svg{width:150px;height:150px;fill:none;stroke:#f0dfb6;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}#hold svg g{transform-origin:50px 50px;animation:turnit 2.8s ease-in-out infinite}#hold h2{font-size:38px;line-height:1}#hold p{font-size:20px;line-height:1.2;max-width:300px;color:#f0dfb6cc;margin:0}
+@keyframes turnit{0%,20%{transform:rotate(0)}55%,85%{transform:rotate(-90deg)}100%{transform:rotate(0)}}@media(prefers-reduced-motion:reduce){#hold svg g{animation:none;transform:rotate(-90deg)}}
 canvas{position:absolute;left:0;top:0;display:block}#hud{width:100%;height:100%;touch-action:none}
 #safe{position:absolute;visibility:hidden;pointer-events:none;padding:var(--it) var(--ir) var(--ib) var(--il)}
 #load{position:absolute;inset:0;display:grid;place-items:center;margin:0;background:var(--soot);font-size:22px}
@@ -151,7 +153,7 @@ body.boxed .screen{z-index:1}
 // Opened from a link in a phone's browser: the install page comes first. iPhones only let the player add a game by hand, so there it shows which buttons to tap. Android can do it with one.
 const GET=(()=>{const $_=id=>document.getElementById(id),ua=navigator.userAgent,ios=/iPhone|iPad|iPod/.test(ua)||/Macintosh/.test(ua)&&navigator.maxTouchPoints>1,droid=/Android/.test(ua),app=navigator.standalone===true||['standalone','fullscreen'].some(m=>matchMedia('(display-mode:'+m+')').matches),inside=ios&&!/Safari\//.test(ua)||/Instagram|FBAN|FBAV|TikTok|musical_ly|BytedanceWebview|Snapchat|; wv\)/.test(ua),chrome=/CriOS/.test(ua),ver=+(/Version\/(\d+)/.exec(ua)||[])[1]||0,want=(ios||droid)&&!app;
   const I={share:'<svg viewBox="0 0 24 24"><path d="M12 15V3m0 0L8 7m4-4 4 4M7 10H5v11h14V10h-2"/></svg>',dots:'<svg viewBox="0 0 24 24"><path d="M5 12h.01M12 12h.01M19 12h.01" stroke-width="4"/></svg>',vdots:'<svg viewBox="0 0 24 24"><path d="M12 5v.01M12 12v.01M12 19v.01" stroke-width="4"/></svg>',add:'<svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="M12 8v8M8 12h8"/></svg>',tick:'<svg viewBox="0 0 24 24"><path d="m4 13 5 5L20 6" stroke-width="3"/></svg>',app:'<img src="icon-180.png" alt="">',safari:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m15.5 8.5-2.2 4.8-4.8 2.2 2.2-4.8z"/></svg>'};
-  const open_=[I.app,'Open <b>Ash Runner</b> from your Home Screen. It always plays sideways.'],rows=l=>$_('getSteps').innerHTML=l.map(([i,t])=>'<li><i>'+i+'</i><span>'+t+'</span></li>').join('');
+  const open_=[I.app,'Open <b>Ash Runner</b> from your Home Screen. Hold your phone sideways to play.'],rows=l=>$_('getSteps').innerHTML=l.map(([i,t])=>'<li><i>'+i+'</i><span>'+t+'</span></li>').join('');
   const home='https://zebrinplays.github.io/ash-runner/';
   function steps(){
     if(inside){rows([[I.safari,'This app cannot add games. Open the link in <b>'+(ios?'Safari':'Chrome')+'</b>.'],[I.add,'The next steps are shown there.']]);$_('getOut').hidden=$_('getCopy').hidden=false;$_('getOut').textContent='Open in '+(ios?'Safari':'Chrome');$_('getOut').href=ios?'x-safari-'+home:'intent://'+home.slice(8)+'#Intent;scheme=https;package=com.android.chrome;end';$_('getNote').textContent='If nothing happens, copy the link and paste it into '+(ios?'Safari':'Chrome')+'.';return}
@@ -167,6 +169,7 @@ const GET=(()=>{const $_=id=>document.getElementById(id),ua=navigator.userAgent,
   let seen=0;try{seen=sessionStorage.getItem('ash.get')}catch(e){}if(want&&!seen)show_();
   return{want,show:show_}})();
 </script>
+<div id="hold"><svg viewBox="0 0 100 100" aria-hidden="true"><g><rect x="30" y="10" width="40" height="80" rx="8"/><path d="M45 82h10"/></g></svg><h2>Hold your phone sideways</h2><p>Nothing happens? Turn off rotation lock in Control Center or quick settings.</p></div>
 <div id="wrap">
 <canvas id="gl"></canvas><canvas id="hud"></canvas><div id="safe"></div>
 <div id="snap" hidden></div>
@@ -256,39 +259,39 @@ const GET=(()=>{const $_=id=>document.getElementById(id),ua=navigator.userAgent,
 </div></section>
 </div>
 <script>addEventListener("error",()=>{const l=document.getElementById("load");if(l)l.textContent="This device could not start 3D graphics. Close other tabs and reload, or try another browser."})</script>
-<script src="js/screen.js?v=3504"></script>
-<script src="js/three.min.js?v=3504"></script>
-<script src="js/world.js?v=3504"></script>
-<script src="js/audio.js?v=3504"></script>
-<script src="js/samples.js?v=3504"></script>
-<script src="js/car.js?v=3504"></script>
-<script src="js/fx.js?v=3504"></script>
-<script src="js/rigs.js?v=3504"></script>
-<script src="js/rides.js?v=3504"></script>
-<script src="js/weather.js?v=3504"></script>
-<script src="js/cockpit.js?v=3504"></script>
-<script src="js/cabin.js?v=3504"></script>
-<script src="js/map.js?v=3504"></script>
-<script src="js/quests.js?v=3504"></script>
-<script src="js/life.js?v=3504"></script>
-<script src="js/danger.js?v=3504"></script>
-<script src="js/patrol.js?v=3504"></script>
-<script src="js/finds.js?v=3504"></script>
-<script src="js/craft.js?v=3504"></script>
-<script src="js/deco.js?v=3504"></script>
-<script src="js/regions.js?v=3504"></script>
-<script src="js/hits.js?v=3504"></script>
-<script src="js/chase.js?v=3504"></script>
-<script src="js/storm.js?v=3504"></script>
-<script src="js/lesson.js?v=3504"></script>
-<script src="js/town.js?v=3504"></script>
-<script src="js/notes.js?v=3504"></script>
-<script src="js/missions.js?v=3504"></script>
-<script src="js/light.js?v=3504"></script>
-<script src="js/game.js?v=3504"></script>
+<script src="js/screen.js?v=3505"></script>
+<script src="js/three.min.js?v=3505"></script>
+<script src="js/world.js?v=3505"></script>
+<script src="js/audio.js?v=3505"></script>
+<script src="js/samples.js?v=3505"></script>
+<script src="js/car.js?v=3505"></script>
+<script src="js/fx.js?v=3505"></script>
+<script src="js/rigs.js?v=3505"></script>
+<script src="js/rides.js?v=3505"></script>
+<script src="js/weather.js?v=3505"></script>
+<script src="js/cockpit.js?v=3505"></script>
+<script src="js/cabin.js?v=3505"></script>
+<script src="js/map.js?v=3505"></script>
+<script src="js/quests.js?v=3505"></script>
+<script src="js/life.js?v=3505"></script>
+<script src="js/danger.js?v=3505"></script>
+<script src="js/patrol.js?v=3505"></script>
+<script src="js/finds.js?v=3505"></script>
+<script src="js/craft.js?v=3505"></script>
+<script src="js/deco.js?v=3505"></script>
+<script src="js/regions.js?v=3505"></script>
+<script src="js/hits.js?v=3505"></script>
+<script src="js/chase.js?v=3505"></script>
+<script src="js/storm.js?v=3505"></script>
+<script src="js/lesson.js?v=3505"></script>
+<script src="js/town.js?v=3505"></script>
+<script src="js/notes.js?v=3505"></script>
+<script src="js/missions.js?v=3505"></script>
+<script src="js/light.js?v=3505"></script>
+<script src="js/game.js?v=3505"></script>
 <script>
 // Updates: compare this page's version with version.json, skipping every cache, and reload when it is behind.
-{const BUILD=3504,v=document.getElementById('ver');let busy=false;v.textContent='Version '+verName(BUILD);
+{const BUILD=3505,v=document.getElementById('ver');let busy=false;v.textContent='Version '+verName(BUILD);
 async function check(tapped){
   if(busy||G.mode==='run'||G.mode==='pause')return;busy=true;if(tapped)v.textContent='Checking';
   try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'}),n=(await r.json()).build;
