@@ -51,7 +51,7 @@ const Craft=(()=>{
   function begin(){D();was=p.hull;calm=0;look=1}
   function step(dt){if(G.lesson||p.dead)return;
     if(p.hull<was-.01)calm=0;else calm+=dt;if(has('mend')&&calm>8&&p.hull<p.maxHull){p.hull=Math.min(p.maxHull,p.hull+p.maxHull/110*dt);if(Math.random()<dt*3)puff(p.x+rr2(1.2),p.y+1.4,p.z+rr2(1.2),{life:.7,vx:p.vx,vz:p.vz,vy:1.5,s:.14,s1:.02,a:1,add:1,c:'#9fe08a',k:2})}was=p.hull;
-    if((look-=dt)<0){look=1;const b=save.build;if(b&&Date.now()>=b.end){const q=byId(b.id)||Biomes.GEAR.find(g=>g.id===b.id);Biomes.ready();if(q)say(q.n+' is finished. It is waiting at home.','#8fd0ff')}}}
+    if(!focus()&&(look-=dt)<0){look=1;const b=save.build;if(b&&Date.now()>=b.end){const q=byId(b.id)||Biomes.GEAR.find(g=>g.id===b.id);Biomes.ready();if(q)say(q.n+' is finished. It is waiting at home.','#8fd0ff')}}}
   const count=()=>D().got.length;
   return{LIST,D,has,find,leader,next,begin,step,html,tap,leave,done,keeps,ready,pieces,count,total:LIST.reduce((a,q)=>a+q.at.length,0),note:id=>{const q=byId(id);return waiting(q)?'Building':whole(q)?'Build it':pieces(q)+' of '+q.at.length}};
 })();

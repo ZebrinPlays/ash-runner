@@ -198,7 +198,7 @@ const Cabin=(()=>{
     const sw=G.t*2.2;for(let i=0;i<8;i++){g.fillStyle='rgba(164,234,170,.045)';g.beginPath();g.moveTo(0,0);g.arc(0,0,R+1,sw+i*.1,sw+.8);g.fill()}line(0,0,Math.cos(sw+.8)*R,Math.sin(sw+.8)*R,1.2,'rgba(190,244,190,.6)');
     const co=Math.cos(p.h),si=Math.sin(p.h),at=(x,z,lim)=>{const dx=x-p.x,dz=z-p.z,rx=(-dx*co+dz*si)/8.5,ry=(dx*si+dz*co)/8.5,m=Math.hypot(rx,ry)/(R-4);return m>1&&!lim?null:[rx/Math.max(1,m),-ry/Math.max(1,m)]};
     for(const k of G.caches)if(!k.got&&!k.boss)disc(...at(k.x,k.z,true),3.4,K.cyan);
-    if(G.job&&Meet.knows('job')){const[x,y]=at(G.job.x,G.job.z,true);if(G.t%.8<.6)poly('#ffd84a',[x,y-5,x+4.6,y,x,y+5,x-4.6,y])}if(G.homeward||G.free){const[x,y]=at(HAVEN.x,HAVEN.z,true);poly(K.green,[x,y-5,x+4.6,y-.6,x+3.2,y+4,x-3.2,y+4,x-4.6,y-.6])}
+    if(G.job&&Meet.knows('job')){const[x,y]=at(G.job.x,G.job.z,true);if(G.t%.8<.6)poly('#ffd84a',[x,y-5,x+4.6,y,x,y+5,x-4.6,y])}if(!G.lesson){const[x,y]=at(HAVEN.x,HAVEN.z,true);poly(K.green,[x,y-5,x+4.6,y-.6,x+3.2,y+4,x-3.2,y+4,x-4.6,y-.6])}
     for(const e of G.foes)if(Meet.hunts(e)){const big=e.type==='rig'||e.type==='hauler',q=at(e.x,e.z,big);if(q)disc(...q,big?5:e.type==='biker'?1.8:e.K.mass>1.8?3.6:2.8,(big||e.type==='bomber'&&e.atk>0)&&G.t%.4<.2?'#ffe08a':'#ff6a45')}
     poly(K.cream,[0,-6,-4.4,5,0,2.6,4.4,5]);SC.t.needsUpdate=true}
 
@@ -235,7 +235,7 @@ const Cabin=(()=>{
   function compass(G,dt){const p=G.p,b=((-p.h%6.2832)+6.2832)%6.2832;TP.t.offset.x=b/6.2832-SPAN/2;const rel=(x,z)=>{const a=Math.atan2(x-p.x,z-p.z)-p.h;return-Math.atan2(Math.sin(a),Math.cos(a))},put=(m,o)=>{if(!o){m.visible=false;return}const a=rel(o.x,o.z);m.visible=Math.abs(a)<1.28;m.position.x=a*PX};
     for(const k in W_.mk)W_.mk[k].visible=false;const M=Meet.marks,hit=(a,o)=>Math.abs(rel(o.x,o.z)-a)*PX<13,gl=G.goal;
     M.forEach((m,i)=>{const a=rel(m.o.x,m.o.z);if(gl&&hit(a,gl)||Math.hypot(m.o.x-p.x,m.o.z-p.z)>m.R)return;for(let j=i+1;j<M.length;j++)if(hit(a,M[j].o))return;put(W_.mk[m.k],m.o);if(m.k==='ore')W_.mk.ore.material.color.set(m.c)});
-    if(G.free&&!G.homeward&&!(gl&&hit(rel(HAVEN.x,HAVEN.z),gl)))put(W_.mk.home,HAVEN);const q=G.goal;W_.mGoal.visible=W_.mSide.visible=false;
+    if(!G.lesson&&!(gl&&!gl.pass&&Math.hypot(gl.x-HAVEN.x,gl.z-HAVEN.z)<60)&&!(G.homeward&&!gl?.pass)){const a=rel(HAVEN.x,HAVEN.z),m=W_.mk.home;let h=clamp(a,-1.13,1.13);if(gl){const t=clamp(rel(gl.x,gl.z),-1.24,1.24),w=15/PX;if(Math.abs(t-h)<w)h=Math.abs(a)>1.13?t-Math.sign(a)*w:t+(h<t?-w:w)}m.visible=true;m.position.x=h*PX}const q=G.goal;W_.mGoal.visible=W_.mSide.visible=false;
     if(q){const a=rel(q.x,q.z),lim=1.24,Q=Math.abs(a);if(Q<lim)S.side=0;else if(!S.side||Q<2.5)S.side=a<0?-1:1;const tx=S.side?S.side*lim*PX:a*PX;S.gx+=(tx-S.gx)*(Math.abs(tx-S.gx)<9?1:Math.min(1,dt*16));const m=S.side?W_.mSide:G.homeward&&!q.pass?W_.mk.home:W_.mGoal;m.visible=true;m.position.x=S.gx;m.rotation.z=S.side<0?Math.PI:0;if(m!==W_.mk.home)m.material.color.set(q.c)}
   }
   // ---- drawing. Most of the dash never moves, so it is kept as a picture (with a margin for shake) and only repainted a few times a second,

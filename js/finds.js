@@ -58,7 +58,7 @@ const Finds=(()=>{
   function clear(){T_=V_=F_=met=null;thing.visible=view.visible=folk.visible=camp.visible=pole.visible=flare.visible=false;run&&(run.load=null)}
   function begin(){clear();D();scan=0;run.finds=[];cool=0}
   function pickNear(l,R,skip){let b=null,bd=R;for(const o of l){const d=near_(o,p);if(d<bd&&!skip(o)){bd=d;b=o}}return b}
-  function step(dt){
+  function step(dt){if(focus())return;
     const d=D();if((scan-=dt)<0){scan=.5;const was=[T_,V_,F_];T_=pickNear(THINGS,430,o=>d.k.includes(o.i));V_=pickNear(VIEWS,760,o=>d.p.includes(o.i));F_=pickNear(FOLK,760,()=>false);
       for(const o of[T_,V_,F_])if(o)settle(o);
       for(const o of[V_,F_])if(o&&o.ok&&near_(o,p)<480){const k=o.kind+o.i;if(!d.s.includes(k)){d.s.push(k);store()}}
@@ -108,7 +108,7 @@ const Finds=(()=>{
   function talk(o){
     met=who=o;const d=D(),n=d.f[o.i]||0;G.mode='shop';touches={};for(const k in keys)keys[k]=false;p.lever=0;p.vx=p.vz=p.speed=0;Sound.drive({speed:0,throttle:0,boost:0,slip:0,storm:0,on:false});Sound.play.squelch();
     const $_=id=>document.getElementById(id),busy=o.job!=='ore'&&(G.job&&G.job.folk?'Finish what you are doing first.':G.homeward?'The storm is coming. Go home, and come back another day.':''),poor=o.job==='ore'&&have(o.l)<bag(o);
-    $_('meetName').textContent=o.n;$_('meetSay').textContent='“'+LINE[Math.min(3,n)][o.job]+'”';$_('meetAsk').textContent=busy||ASK[o.job](o);$_('meetPay').innerHTML=busy?'':'Pays about <b>'+fee(o)+'</b> scrap';
+    $_('meetName').textContent=o.n;$_('meetSay').textContent='“'+LINE[Math.min(3,n)][o.job]+'”';$_('meetAsk').textContent=busy||ASK[o.job](o);$_('meetPay').innerHTML=busy?'':'Reward: about <b>'+fee(o)+'</b> scrap';
     $_('meetTrust').innerHTML='Trust '+[0,1,2].map(i=>`<i${i<n?' class="on"':''}></i>`).join('')+(n<MAX?' <span>Fill it for a gift</span>':'');$_('meetYes').hidden=!!busy;$_('meetYes').disabled=poor;$_('meetYes').textContent=o.job==='ore'?(poor?'Not enough yet':'Hand them over'):'I will do it';$_('meetNo').textContent=busy||poor?'Drive on':'Not now';show('meet')}
   function accept(){const o=who;if(!o||G.mode!=='shop')return;
     if(o.job==='ore'){let n=bag(o);if(have(o.l)<n)return;const pay_=fee(o);if(run.mats){const a=Math.min(n,run.mats[o.l]);run.mats[o.l]-=a;n-=a}save.mats[o.l]-=n;leaveShop();pop(pay_,'Parts for '+o.n,WHITE);helped(o);return}

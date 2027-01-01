@@ -51,7 +51,7 @@ const Meet=(()=>{
     outpost:T_('Outpost','Stop here to bank your scrap. It is as safe as home.',{icon:'outpost',color:'#8fe07a',on:500,see:()=>{const q=close(Regions.posts(),260,36);return q&&{x:q.x,z:q.z,y:2.5,r:9,d:20,up:6}}}),
   };
   function foeRig(){return car(close(G.foes.filter(e=>e.alive&&e.type==='rig'),210),{d:24,up:5})}
-  const ORDER=Object.keys(DEF),colour=k=>({goal:'#6fe3f2',home:'#9be886'})[k]||(DEF[k]?DEF[k].color:'#ffd84a');
+  const SIDE=new Set(['ore','person','photo','keepsake','outpost','fort','job']),ORDER=Object.keys(DEF),colour=k=>({goal:'#6fe3f2',home:'#9be886'})[k]||(DEF[k]?DEF[k].color:'#ffd84a');
   const forts=()=>FORTS.filter(q=>!save.forts.includes(q.n)),lost=()=>Finds.THINGS.filter(o=>o.ok&&!D().k.includes(o.i));
   // lands you have no gear for each get their own card
   const LAND=[null,['Too hot for this car. Turn back and build a cooling rig.','#ffe0a0'],['Sharp stone is tearing the car. Turn back and build rock skirts.','#ff8a5a'],['The ground burns the car. Turn back and build heat plates.','#ff6a3a'],['The air is poison. Turn back and build an air filter.','#b4e07a']];
@@ -78,11 +78,11 @@ const Meet=(()=>{
     if(G.lesson||open||G.mode!=='run')return;if(run!==was){was=run;since=-4;wait=[];ready();hush()}since+=dt;if((tick-=dt)>0)return;tick=.2;look_();if(p.dead)return;
     wait=wait.filter(w=>!save.met[w.k]&&G.t-w.t<25);for(const w of wait)if(can(w.d)){wait=wait.filter(o=>o!==w);return show_(w.k,w.d,w.d.see?w.d.see()||{}:{})}
     const l=wrongLand();if(l){const d={...DEF.land,name:LANDS[l].replace('The ',''),text:LAND[l][0],color:LAND[l][1]};if(can(d))return show_('land'+l,d,{})}
-    for(const k of ORDER){if(save.met[k]||k==='land')continue;const t=DEF[k].see();if(t&&can(DEF[k]))return show_(k,DEF[k],t)}}
+    for(const k of ORDER){if(save.met[k]||k==='land'||SIDE.has(k)&&focus())continue;const t=DEF[k].see();if(t&&can(DEF[k]))return show_(k,DEF[k],t)}}
   // ---- what the compass shows besides where you are going: the nearest of each kind you have met, close by ----
   function look_(){
     lit.length=0;const g=G.goal,lens=Craft.has('lens'),add=(k,o,R=DEF[k].on,c=DEF[k].color)=>{if(!o||!save.met[k])return;const d=far(o);if(d>R||g&&Math.hypot(o.x-g.x,o.z-g.z)<40)return;lit.push({k,o,c,R})};
-    if(G.lesson)return;add('fort',close(forts(),500));add('outpost',close(Regions.posts(),500));for(const[o]of Finds.marks())if(o.kind==='p')add('photo',o);else if(o.kind==='f')add('person',o);
+    if(G.lesson||focus())return;add('fort',close(forts(),500));add('outpost',close(Regions.posts(),500));for(const[o]of Finds.marks())if(o.kind==='p')add('photo',o);else if(o.kind==='f')add('person',o);
     add('keepsake',close(lost(),lens?430:150),lens?430:150);const ore=Biomes.found;if(ore&&ore.alive)add('ore',ore,250,Biomes.COL[+ore.type[3]]);add('patrol',close(Patrols.marks(),lens?700:360),lens?700:360);
     lit.sort((a,b)=>far(b.o)-far(a.o));if(lit.length>4)lit.splice(0,lit.length-4);if(G.job)add('job',G.job)}
   // ---- a picture of the thing, taken on the spot ----

@@ -1,13 +1,12 @@
-// The paper map: only what you have driven past is drawn in. Tap it to switch between the area around you and the whole waste.
+// The paper map: driving uncovers it. Only the ground you have been near is drawn in. Tap it to switch between the area around you and the whole waste.
 const Chart=(()=>{
   const INK='#2b1a17',HAND='"Patrick Hand SC",cursive';let wide=false,zoom=0;// 0: around the car, 1: a good part of the country, 2: all of it
   const seen=new Set();let last=NaN;
   function load(){seen.clear();for(const k of save.tiles||[])seen.add(k);last=NaN}
-  // remember the tile the car is in, and its neighbours by road
-  function visit(x,z){const i=Math.round(x/S),j=Math.round(z/S),k=tk(i,j);if(k===last)return;last=k;let n=0;for(const[a,b]of[[0,0],[1,0],[-1,0],[0,1],[0,-1]])if(Math.abs(i+a)<=RN&&Math.abs(j+b)<=RN&&!seen.has(tk(i+a,j+b))){seen.add(tk(i+a,j+b));n++}if(n)save.tiles=[...seen]}
-  // driven past, or lit up by a radio tower
+  // remember the tile the car is in and the ones around it. Past the Open Waste the country is open and you see farther
+  function visit(x,z){const i=Math.round(x/S),j=Math.round(z/S),k=tk(i,j);if(k===last)return;last=k;let n=0;const R_=landAt(x,z)?2:1;for(let a=-R_;a<=R_;a++)for(let b=-R_;b<=R_;b++)if(Math.abs(a)+Math.abs(b)<=R_&&Math.abs(i+a)<=RN&&Math.abs(j+b)<=RN&&!seen.has(tk(i+a,j+b))){seen.add(tk(i+a,j+b));n++}if(n)save.tiles=[...seen]}
+  // driven past, or in a region you have finished
   const known=(i,j)=>seen.has(tk(i,j))||Regions.litAt(i*S,j*S);let sheet=null;
-  const share=()=>seen.size/((2*RN+1)**2);
   function draw(cv){
     const w=cv.clientWidth,h=cv.clientHeight,d=Math.min(devicePixelRatio||1,2);if(!w)return;cv.width=w*d;cv.height=h*d;const g=cv.getContext('2d');g.scale(d,d);
     const span=[cv.mid?2700:1500,5600,HALF*1.02][zoom],mid=cv.mid||p,cx=zoom>1?0:clamp(mid.x,-HALF+span,HALF-span),cz=zoom>1?0:clamp(mid.z,-HALF+span,HALF-span),k=Math.min(w,h)/2/span,X=x=>w/2-(x-cx)*k,Y=z=>h/2-(z-cz)*k;sheet={w,h,cx,cz,k};// north (+z) is up, and east is to the right
@@ -40,7 +39,7 @@ const Chart=(()=>{
     if(G.job){const x=clamp(X(G.job.x),9,w-9),y=clamp(Y(G.job.z),9,h-9);g.fillStyle=INK;g.beginPath();g.moveTo(x,y-9);g.lineTo(x+9,y);g.lineTo(x,y+9);g.lineTo(x-9,y);g.fill();g.fillStyle='#ffd84a';g.beginPath();g.moveTo(x,y-6);g.lineTo(x+6,y);g.lineTo(x,y+6);g.lineTo(x-6,y);g.fill()}
     g.save();g.translate(X(p.x),Y(p.z));g.rotate(-p.h);g.fillStyle='#fff3d6';g.strokeStyle=INK;g.lineWidth=2.4;g.beginPath();g.moveTo(0,-10);g.lineTo(7,8);g.lineTo(0,4);g.lineTo(-7,8);g.closePath();g.stroke();g.fillStyle='#c2452d';g.fill();g.restore();
     for(const[n,x,y]of names)label(n,x,y,13);
-    g.font='12px '+HAND;g.textAlign='left';if(cv.id!=='bigChart')label(Regions.count().l+' of 40 towers lit',56,h-7,12);if(cv.id!=='bigChart')label(zoom>1?'tap to zoom in':zoom?'tap for all':'tap for more',w-42,h-7,12);
+    g.font='12px '+HAND;g.textAlign='left';if(cv.id!=='bigChart')label(Regions.share()+'% explored',46,h-7,12);if(cv.id!=='bigChart')label(zoom>1?'tap to zoom in':zoom?'tap for all':'tap for more',w-42,h-7,12);
   }
-  return{draw,visit,load,share,view(z){zoom=z;wide=zoom>0},at:(x,y)=>[sheet.cx-(x-sheet.w/2)/sheet.k,sheet.cz+(sheet.h/2-y)/sheet.k],flip(cv){zoom=(zoom+1)%3;wide=zoom>0;draw(cv)}};
+  return{draw,visit,load,has:k=>seen.has(k),get size(){return seen.size},view(z){zoom=z;wide=zoom>0},at:(x,y)=>[sheet.cx-(x-sheet.w/2)/sheet.k,sheet.cz+(sheet.h/2-y)/sheet.k],flip(cv){zoom=(zoom+1)%3;wide=zoom>0;draw(cv)}};
 })();

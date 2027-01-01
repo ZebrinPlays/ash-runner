@@ -48,7 +48,7 @@ const Biomes=(()=>{
     else run.harm=Math.max(0,run.harm-dt);
     // the nearest thing worth picking up, for the compass and a glint in the air
     if((look-=dt)<0){look=.4;found=null;let bd=230;for(const t of tiles.values()){if(Math.abs(t.i*S-p.x)>440||Math.abs(t.j*S-p.z)>440)continue;for(let i=0;i<5;i++)for(const o of t.by['ore'+i]||NONE)if(o.alive){const d=Math.hypot(o.x-p.x,o.z-p.z);if(d<bd){bd=d;found=o}if(d<150&&Math.random()<.5)puff(o.x+rr2(.8),o.y+.6+Math.random(),o.z+rr2(.8),{life:.9,vy:1.6,s:.14,s1:.02,a:1,add:1,c:COL[i],k:2})}}
-      if(found&&!save.tipOre&&bd<130&&!G.radio&&!queue.length){save.tipOre=1;store();say('See that shine? Drive over it. We can use it.')}}
+      if(found&&!focus()&&!save.tipOre&&bd<130&&!G.radio&&!queue.length){save.tipOre=1;store();say('See that shine? Drive over it. We can use it.')}}
     if(run.toast&&(run.toast.t-=dt)>0&&!G.hint)G.hint=run.toast.s;
   }
   // when the target is in another land, point at the pass that leads there

@@ -72,7 +72,7 @@ const Coach=(()=>{
     target=at}
   const unmenu=()=>{delete el.dataset.menu;el.dataset.say='';want=target=null;word.classList.remove('left');quiet()};
   // ---- on a real trip: what to do, and help the moment somebody is stuck ----
-  const VERB={salvage:M=>'Grab the '+M.n+' blue lights',courier:M=>'Drive through the blue lights',rescue:M=>'Stop at the blue lights',haul:M=>'Stop at the blue lights',stunt:M=>'Jump and grab things',race:M=>'Drive through the gates',scout:M=>'Drive to the blue lights',hold:M=>'Stay by the blue light',fragile:M=>'Do not crash',hunt:M=>'Wreck the boss',convoy:M=>'Wreck the truck',cull:M=>'Wreck every car there',fort:M=>'Blow up the towers',rig:M=>'Wreck the war rig'};
+  const VERB={salvage:M=>'Grab the blue lights',deliver:M=>'Stop at the blue light',rescue:M=>'Stop at the blue light',race:M=>'Go to the start',convoy:M=>'Find the truck',sneak:M=>'Find the camp',hunt:M=>'Wreck the boss',hold:M=>'Guard the pump',fort:M=>'Blow up the towers',rig:M=>'Wreck the war rig'};
   let Q={};
   function begin(){unmenu();Q={idle:0,away:0,jam:0};hold=cutT=0;cutDo=null;el.classList.remove('cut');if(pad())Pad.only(null);if(!newbie()||G.lesson)return;if(!G.free&&save.day<3){G.time+=save.day===1?70:35;run.total=G.time;run.jobT=1e6}const M=G.mission,v=M&&VERB[M.kind];shout(v?v(M):'Follow the arrow',{c:'#8ff0ff',big:2.2,life:3.6,freeze:1.5})}
   const once=(k,f)=>{save.saw=save.saw||{};if(save.saw[k])return;save.saw[k]=1;store();f()};

@@ -1,4 +1,4 @@
-// Things to do besides the caches: strongholds, radio jobs, survivors who join the crew, badges and paint.
+// Things to do besides the missions: strongholds, small jobs on a free drive, survivors who join the crew, badges and paint.
 const YEL='#ffd84a';
 const CREW=[
   {id:'wrench',n:'Nan Wrench',d:'Repairs cost a quarter less',c:'#4c7f7a',say:'Get me to a workshop and I will fix anything with wheels.'},
@@ -6,7 +6,7 @@ const CREW=[
   {id:'fuel',n:'Juno',d:'Your boost refills a third faster',c:'#c98a2c',say:'I can make fuel out of boot leather. Nearly.'},
   {id:'medic',n:'Doc Marrow',d:'Repair kits mend half as much again',c:'#d9d0bf',say:'I patch people. Cars are easier, they complain less.'},
   {id:'tread',n:'Old Mose',d:'Tyres last twice as long',c:'#4a3a30',say:'Drive on the smooth bits, child. That is the whole secret.'},
-  {id:'radio',n:'Sparks',d:'Radio jobs come twice as often',c:'#5d8fb0',say:'I hear everything out here. Everything.'},
+  {id:'radio',n:'Sparks',d:'Jobs on free drives come twice as often',c:'#5d8fb0',say:'I hear everything out here. Everything.'},
   {id:'rocket',n:'Bishop',d:'Missiles reload a third faster',c:'#8f2418',say:'Bless this tube and all who are in front of it.'},
   {id:'boost',n:'Kit',d:'Your boost lasts a quarter longer',c:'#e0793a',say:'You lift too early. I would never lift that early.'},
   {id:'trade',n:'Ada Coin',d:'Everything you bank is worth 15% more',c:'#5f7340',say:'You have been selling scrap at what price? Oh, darling.'},
@@ -15,12 +15,12 @@ const has=id=>save.crew.includes(id);
 const BADGES=[
   ['First blood','Wreck 10 raiders',()=>save.kills>=10],['Road menace','Wreck 250 raiders',()=>save.kills>=250],['Extinction','Wreck 1000 raiders',()=>save.kills>=1000],
   ['Gate crasher','Take a stronghold',()=>save.forts.length>=1],['Warlord','Take 8 strongholds',()=>save.forts.length>=8],['Sightseer','Find 10 places',()=>places()>=10],['Cartographer','Find 60 places',()=>places()>=60],
-  ['Good company','Bring home 3 survivors',()=>save.crew.length>=3],['Full house','Bring home every survivor',()=>save.crew.length>=CREW.length],['Odd jobs','Finish 5 radio jobs',()=>save.st.jobs>=5],['Reliable','Finish 30 radio jobs',()=>save.st.jobs>=30],
-  ['Flag to flag','Win a road race',()=>save.st.race>=1],['Scrap king','Have 3000 scrap in the bank',()=>save.bank>=3000],['Bounty hunter','Collect 3 bounties',()=>save.st.bounty>=3],
+  ['Good company','Bring home 3 survivors',()=>save.crew.length>=3],['Full house','Bring home every survivor',()=>save.crew.length>=CREW.length],['Odd jobs','Finish 5 side jobs',()=>save.st.jobs>=5],['Reliable','Finish 30 side jobs',()=>save.st.jobs>=30],
+  ['Flag to flag','Win a road race',()=>save.st.race>=1],['Ghost','Rob a raider camp unseen',()=>save.st.ghost>=1],['Safe hands','Deliver a load without a scratch',()=>save.st.whole>=1],
   ['Rig breaker','Destroy a war rig',()=>save.st.rig>=1],['Ten days','Survive ten days',()=>save.day>10],['Long haul','Drive 100 km',()=>save.st.km>=100],['Unscathed','Finish a day above 90% health',()=>save.st.clean>=1],
   ['Battering ram','Smash 30 raiders while boosting',()=>save.st.ram>=30],
   ['Magpie eye','Find 10 keepsakes',()=>Finds.count().k>=10],['Whole set','Complete a set of keepsakes',()=>[0,1,2,3,4].some(Finds.set)],['Shutterbug','Take 10 photos',()=>Finds.count().p>=10],['Friend of the road','Do 10 jobs for people you meet',()=>Finds.count().f>=10],
-  ['On the air','Fix a radio tower',()=>Regions.count().l>=1],['Night light','Fix 10 radio towers',()=>Regions.count().l>=10],['Home from home','Open an outpost',()=>Regions.posts().length>=1],['Every corner','Finish 20 regions',()=>Regions.count().d>=20],
+  ['Trailblazer','Explore a whole region',()=>Regions.count().d>=1],['Wanderer','Explore 10 regions',()=>Regions.count().d>=10],['Home from home','Find an outpost',()=>Regions.posts().length>=1],['Every corner','Explore 20 regions',()=>Regions.count().d>=20],
 ];
 const places=()=>save.found.reduce((a,q)=>a+(typeof q==='number'?1:0),0);
 // the conditions only matter for saves from before the regions: every paint is now a prize somewhere on the map
@@ -46,7 +46,7 @@ const Quests=(()=>{
   const LEAD=['Rusty Jack','Mother Knuckle','The Dentist','Slow Eddie','Queen Gasket','Lefty Two-Thumbs','Granny Shrapnel','Baron Von Bolt','Cousin Diesel','The Accountant'];
   const reward=(n,label)=>{const folk=G.job&&G.job.folk;if(folk&&G.job.kind!=='haul')n*=1.35;n=Math.round(n);G.scrap+=n;run.style+=n;say(label+'  +'+n+(!G.free&&!G.homeward?'. Storm slowed 20s.':''),YEL);Sound.play.win();save.st.jobs++;store();if(folk)Finds.helped(folk);if(!G.free&&!G.homeward){G.time+=20}for(let i=0;i<16;i++)puff(p.x+rr2(2),p.y+1,p.z+rr2(2),{life:.9,vx:p.vx*.7+rr2(8),vy:3+Math.random()*8,vz:p.vz*.7+rr2(8),s:.3,s1:.1,a:1,add:1,c:YEL,k:2})};
   const over=(msg)=>{if(msg)say(msg,WARN);const j=G.job;if(j&&j.kind==='haul')run.load=null;if(j&&j.e&&j.e.alive&&j.e.type==='magpie'){j.e.alive=false;j.e.m.visible=false}G.job=null;person.visible=false;for(const m of gates)m.visible=false;run.jobT=(G.free?16:34)+Math.random()*18};
-  // ---- the jobs. Every one is optional: ignore it and it goes away ----
+  // ---- small jobs, on a free drive only: a mission already has enough going on. Ignore one and it goes away. Race and bounty are also what some people you meet ask for ----
   const JOB={
     rescue(){const s=roadSpot(260,560,9),l=CREW.filter(c=>!has(c.id));if(!s||run.aboard)return;const who=l.length?pick(l):null;person.position.set(s.x,terrain(s.x,s.z),s.z);person.visible=true;say((who?who.n:'A traveller')+' is stranded. Stop by the red flare.',YEL);
       return{...s,title:'Rescue',t:150,step(dt){const d=Math.hypot(s.x-p.x,s.z-p.z);person.rotation.y=Math.atan2(p.x-s.x,p.z-s.z);person.position.y=terrain(s.x,s.z)+Math.abs(Math.sin(G.t*7))*.14;if(d<700&&Math.random()<dt*16)puff(s.x+.6,person.position.y+2.8,s.z,{life:3.4,vx:2+rr2(.5),vy:7,vz:rr2(.6),s:.8,s1:6,a:.5,c:'#e0402a',k:1.5});
@@ -54,25 +54,21 @@ const Quests=(()=>{
     bounty(){const s=roadSpot(300,600,26);if(!s)return;const n=pick(LEAD),type=pick(['buggy','gunner','brute','flamer','plated'].filter((k,i)=>G.L>=[1,2,4,4,5][i]));say('Bounty: find and wreck '+n+'.',YEL);let e=null;
       return{...s,title:'Bounty: '+n,t:170,step(){const d=Math.hypot(this.x-p.x,this.z-p.z);if(!e&&d<290){e=this.e=spawn(type,s.x,s.z,true);e.hp=e.max*=2.6;e.name=n;e.m.scale.setScalar(1.28);for(let i=0;i<Math.min(3,G.L/2|0);i++)spawn(ground(),s.x+rr2(16),s.z+rr2(16),true)}
         if(e){this.x=e.x;this.z=e.z;if(!e.guard&&!this.seen){this.seen=1;Sound.play.horn()}if(!e.alive){save.st.bounty++;reward(150+G.L*22,'Bounty paid');for(let i=0;i<5;i++)drop(e.x+rr2(5),e.z+rr2(5),false);drop(e.x,e.z,'ammo');over()}}}}},
-    convoy(){const i=clamp(Math.round(p.x/S)+pick([-1,1]),3-RN,RN-3),j=clamp(Math.round(p.z/S)+pick([-1,1]),3-RN,RN-3);if(Math.abs(i)+Math.abs(j)<2||edgeAt(i*S,j*S)<1300)return;say('Supply truck nearby. Wreck it for scrap.',YEL);const e=spawn('hauler',0,0);Object.assign(e,{ci:i,cj:j,axis:1,k:i,s:j*S+36,dir:-1,last:0});e.x=roadV(i,e.s);e.z=e.s;e.h=Math.PI;let met=false;
-      return{e,x:e.x,z:e.z,title:'Supply truck',t:170,step(){this.x=e.x;this.z=e.z;const d=Math.hypot(e.x-p.x,e.z-p.z);if(!met){met=true;Patrols.escort(e,clamp(1.3+G.L*.35,1,4))}if(!e.alive){save.st.convoy++;reward(130+G.L*20,'Truck emptied');for(let i=0;i<9;i++)drop(e.x+rr2(6),e.z+rr2(6),false);drop(e.x+2,e.z,'boost');drop(e.x-2,e.z,'ammo');over()}},end(){if(e.alive){e.alive=false;e.m.visible=false}}}},
     magpie(){const q=sideSpot(46);if(!q||run.fight||run.wave>0)return;const e=spawn('magpie',q[0],q[1]),v=p.speed+10;e.h=run.fh;e.vx=Math.sin(e.h)*v;e.vz=Math.cos(e.h)*v;Sound.play.pickup();say('Magpie! Catch the gold car.',YEL,true);
       return{e,x:e.x,z:e.z,title:'Catch the Magpie',t:36,step(){this.x=e.x;this.z=e.z;if(!e.alive){reward(90+G.L*12,'Magpie plucked');for(let i=0;i<9;i++)drop(e.x+rr2(6),e.z+rr2(6),false);drop(e.x,e.z,true);over()}}}},
     race(){const s=roadSpot(140,380,0);if(!s)return;const n=7,gap=120,dir=(s.v?p.z-s.t:p.x-s.t)>0?-1:1,G_=[];for(let i=0;i<n;i++){const t=s.t+dir*gap*i;if(Math.abs(t)>HALF-260)return;const[x,z,h]=roadAt(s.v,s.k,t,0);if(edgeAt(x,z)<150)return;G_.push({x,z,h})}let i=0,limit=0;
       say('Road race. Go through the first gate.',YEL);const pose=()=>gates.forEach((m,k)=>{const q=G_[i+k];m.visible=!!q;if(q){m.position.set(q.x,terrain(q.x,q.z)-.3,q.z);m.rotation.y=q.h;m.scale.setScalar(k?.82:1)}});pose();let px=p.x,pz=p.z;
       return{x:G_[0].x,z:G_[0].z,title:'Road race',t:120,step(){const q=G_[i],s_=Math.sin(q.h),c_=Math.cos(q.h),a=(px-q.x)*s_+(pz-q.z)*c_,b=(p.x-q.x)*s_+(p.z-q.z)*c_,o=Math.abs((p.x-q.x)*c_-(p.z-q.z)*s_);px=p.x;pz=p.z;
         if(a*b<=0&&o<10&&Math.abs(b)<30){Sound.play.ready();if(!i)this.t=limit=gap*(n-1)/(24+Math.min(G.L,10)*.7);i++;if(i>=n){save.st.race++;reward(80+G.L*10+Math.ceil(this.t)*12,'Race won');return over()}this.title='Race: gate '+(i+1)+' of '+n;this.x=G_[i].x;this.z=G_[i].z;pose()}}}},
-    parcel(){const s=roadSpot(480,900,8);if(!s)return;const d=Math.hypot(s.x-p.x,s.z-p.z),t=Math.round(d/21+14),what=pick(['medicine','live chickens','a wedding cake','an old piano','water filters']);say('Deliver '+what+' to the yellow light.',YEL);
-      return{...s,title:'Delivery',t,beam:true,step(){if(Math.hypot(s.x-p.x,s.z-p.z)<13){reward(70+G.L*8+Math.ceil(this.t)*4,'Delivered');over()}}}},
   };
-  const DECK=['rescue','bounty','race','magpie','rescue','convoy','parcel'];let deck=[];
-  function offer(){for(let n=0;n<4;n++){if(!deck.length)deck=[...DECK].sort(()=>Math.random()-.5);const k=deck.pop(),M=G.mission;if(M&&(k==='race'&&(M.kind==='race'||M.kind==='stunt')||k==='rescue'&&M.kind==='rescue'||k==='convoy'&&M.kind==='convoy'))continue;const j=JOB[k]();if(j){G.job=j;j.kind=k;Sound.play.squelch();return}}run.jobT=8}
+  const DECK=['rescue','bounty','magpie'];let deck=[];
+  function offer(){for(let n=0;n<4;n++){if(!deck.length)deck=[...DECK].sort(()=>Math.random()-.5);const k=deck.pop(),j=JOB[k]();if(j){G.job=j;j.kind=k;Sound.play.squelch();return}}run.jobT=8}
   const ground=()=>{for(;;){const k=kind();if(!KIND[k].solo)return k}};
   // ---- strongholds ----
   function fort(dt){
     if((F.t-=dt)<0){F.t=.5;let b=null,bd=1e9;for(const q of FORTS){const d=Math.hypot(q.x-p.x,q.z-p.z);if(d<bd){bd=d;b=q}}
       if(F.q&&(F.q!==b||bd>430)){for(const e of F.foes)if(e.alive){e.alive=false;e.m.visible=false}F.q=null;F.foes=[]}
-      if(!F.q&&b&&bd<330&&!save.forts.includes(b.n)){F.q=b;F.said=false;F.foes=[];for(let s=0;s<4;s++){const c=local(b.x,b.z,s*Math.PI/2,FORT_R-1,FORT_R-1),e=spawn('turret',c[0],c[1]);e.y=terrain(c[0],c[1])+7.1;e.shoot=1+s*.7;F.foes.push(e)}F.foes.push(spawn('depot',b.x,b.z));for(let i=0;i<Math.min(4,1+G.L/3|0);i++){const a=Math.random()*6.28;spawn(ground(),b.x+Math.cos(a)*20,b.z+Math.sin(a)*20,true)}}
+      if(!F.q&&b&&bd<330&&(!focus()||G.mission&&G.mission.kind==='fort')&&!save.forts.includes(b.n)){F.q=b;F.said=false;F.foes=[];for(let s=0;s<4;s++){const c=local(b.x,b.z,s*Math.PI/2,FORT_R-1,FORT_R-1),e=spawn('turret',c[0],c[1]);e.y=terrain(c[0],c[1])+7.1;e.shoot=1+s*.7;F.foes.push(e)}F.foes.push(spawn('depot',b.x,b.z));for(let i=0;i<Math.min(4,1+G.L/3|0);i++){const a=Math.random()*6.28;spawn(ground(),b.x+Math.cos(a)*20,b.z+Math.sin(a)*20,true)}}
       if(F.q&&bd<115){run.spawn=Math.max(run.spawn,6);if(!F.said){F.said=true;if(!save.st.fortSeen){save.st.fortSeen=1;say('Stronghold. Wreck 4 towers and the fuel.',WARN)}}}}
     if(F.q&&F.foes.length){const left=F.foes.filter(e=>e.alive).length;F.left=left;
       if(!left){const q=F.q,n=Math.round(170+G.L*40);save.forts.push(q.n);run.fortAt=landAt(q.x,q.z);F.q=null;F.foes=[];F.left=undefined;G.scrap+=n;run.style+=n;Sound.play.win();say('Stronghold taken!  +'+n,GOOD,true);Craft.find(run.fortAt);if(!G.free&&!G.homeward)G.time+=30;for(const m of special)if(m.name==='flag'&&Math.hypot(m.position.x-q.x,m.position.z-q.z)<30)m.geometry=flagGeo(true);for(let i=0;i<8;i++)drop(p.x+rr2(12)+Math.sin(p.h)*14,p.z+rr2(12)+Math.cos(p.h)*14,i===0?true:i===1?'boost':i<4?'ammo':false);store()}}
@@ -100,9 +96,9 @@ const Quests=(()=>{
     e.shoot-=dt;const al=(e.x-p.x)*Fx+(e.z-p.z)*Fz;if(e.shoot<0&&al>14&&al<48&&!p.dead){e.shoot=2.6+Math.random()*1.6;const m=mines.find(q=>!q.visible);if(m){m.visible=true;m.age=0;m.fuse=.8;m.fall=1;m.vy=-2;m.scale.setScalar(.75);m.position.set(e.x+rr2(2),e.y-.8,e.z+rr2(2));Sound.play.thunk()}}
   }
   function step(dt){
-    fort(dt);stepHook(dt);const st=save.st;if(run.drift>st.drift)st.drift=run.drift;if(p.air>st.air)st.air=p.air;
+    fort(dt);stepHook(dt);
     if(!p.dead){const j=G.job;if(j){j.t-=dt;j.step(dt);if(G.job===j&&(j.t<0||G.homeward&&!j.e)){if(j.end)j.end();over(j.t<0?(j.kind==='rescue'?'They walked off':'Too late for that job'):'')}}
-      else if((save.day>1||G.free)&&!G.homeward&&G.time>45){run.jobT-=dt*(has('radio')?2:1);if(run.jobT<0&&!run.fight&&!F.q&&!G.radio&&!queue.length)offer()}}
+      else if(G.free){run.jobT-=dt*(has('radio')?2:1);if(run.jobT<0&&!run.fight&&!F.q&&!G.radio&&!queue.length)offer()}}
     const j=G.job;jobBeam.visible=!!j;if(j){const dx=j.x-camera.position.x,dz=j.z-camera.position.z,d=Math.hypot(dx,dz),f=Math.min(1,900/d),w=Math.max(.7,Math.min(d,900)*.004);jobBeam.position.set(camera.position.x+dx*f,f<1?camera.position.y-30:terrain(j.x,j.z),camera.position.z+dz*f);jobBeam.scale.set(w,j.e?34:70,w)}
     if((run.bt=(run.bt||0)-dt)<0){run.bt=1.5;for(let i=0;i<BADGES.length;i++)if(!save.badges.includes(i)&&BADGES[i][2]()){save.badges.push(i);G.scrap+=60;run.style+=60;(run.badges=run.badges||[]).push(BADGES[i][0]);store();break}}
   }
@@ -115,7 +111,7 @@ const Quests=(()=>{
 const Book=(()=>{let tab='crew';
   function draw(){const el=document.getElementById('bookBody');for(const b of document.querySelectorAll('#haven [data-tab]'))b.classList.toggle('on',b.dataset.tab===tab);
     el.className=tab==='deco'?'paint':tab;el.scrollTop=0;
-    if(tab==='crew')el.innerHTML=CREW.map(c=>{const h=has(c.id);return`<div class="who${h?'':' off'}"><i style="background:${h?c.c:'#cdb98c'}"></i><b>${h?c.n:'Still out there'}</b><span>${h?c.d:'Answer rescue calls on the radio'}</span></div>`}).join('');
+    if(tab==='crew')el.innerHTML=CREW.map(c=>{const h=has(c.id);return`<div class="who${h?'':' off'}"><i style="background:${h?c.c:'#cdb98c'}"></i><b>${h?c.n:'Still out there'}</b><span>${h?c.d:'Look for red flares out there'}</span></div>`}).join('');
     else if(tab==='paint')el.innerHTML=PAINTS.map(([id,n])=>{const o=Regions.has(id),c=PAINT[id],need=id==='gold'?'All 40 regions':'In '+Regions.whereIs(id);return`<button data-p="${id}" ${o?'':'disabled'} class="${save.paint===id?'sel':''}"><i style="background:linear-gradient(90deg,${c[0]} 0 38%,${c[2]} 38% 62%,${c[0]} 62%)"></i><b>${n}</b><span>${o?(save.paint===id?'On the car':'Tap to spray'):need}</span></button>`}).join('');
     else if(tab==='deco')el.innerHTML=Deco.page();else if(tab==='things'||tab==='photos')el.innerHTML=Finds.page(tab);
     else el.innerHTML=BADGES.map(([n,d],i)=>`<div class="who${save.badges.includes(i)?'':' off'}"><i class="star">${save.badges.includes(i)?'★':'☆'}</i><b>${n}</b><span>${d}</span></div>`).join('')}
