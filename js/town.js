@@ -120,7 +120,7 @@ const Town=(()=>{
     if(document.body.dataset.screen==='town'){const k=[W,H,pan|0,UI.k,$('town').dataset.v].join();if(k!==key){key=k;signs(W,H)}}
     return true}
   // ---- signs: each button covers its whole building, the name hangs on top ----
-  const NEWS={garage:()=>Object.keys(UP).some(k=>save.up[k]<5&&COST[save.up[k]]<=save.bank),paint:()=>paints()>(save.seen.paint??1),crew:()=>save.crew.length>(save.seen.crew??0),badges:()=>tro()>(save.seen.badges??0),lot:()=>lot()&&!!(Rides.news&&Rides.news())};
+  const NEWS={garage:()=>Biomes.can()||Craft.ready()||Object.keys(UP).some(k=>save.up[k]<5&&COST[save.up[k]]<=save.bank),paint:()=>paints()>(save.seen.paint??1),crew:()=>save.crew.length>(save.seen.crew??0),badges:()=>tro()>(save.seen.badges??0),lot:()=>lot()&&!!(Rides.news&&Rides.news())};
   const tro=()=>save.badges.length+Finds.total(),paints=()=>PAINTS.filter(q=>q[3]()).length,lot=()=>typeof Rides!=='undefined'&&!!Rides.open;
   function signs(W,H){const s=home(W,H),el=$('town'),cs=getComputedStyle(el),L=parseFloat(cs.paddingLeft),R=W-parseFloat(cs.paddingRight),y=CAM.y,put=[];
     for(const k of FAR){const q=SITE_[k],b=$('b_'+k);b.hidden=k==='lot'&&!lot();if(b.hidden)continue;const d=CAM.z-q.z,m=s.f/d,top=s.hor-(q.h-y)*m,bot=s.hor+(y-(q.y0||0))*m;let x0=s.cx+(q.x-q.w/2-s.x)*m,x1=s.cx+(q.x+q.w/2-s.x)*m,y0=Math.min(top,bot-46),y1=bot;if(x1-x0<64){const c=(x0+x1)/2;x0=c-32;x1=c+32}
@@ -139,7 +139,7 @@ const Town=(()=>{
     if(k==='garage')wait(garage);else if(k==='board')typeof Missions!=='undefined'?wait(()=>Missions.board()):startRun();else if(k==='lot')wait(()=>Rides.open());else if(k==='roam')startRun(true);
     else if(k==='map')wait(()=>{show('maproom');const c=$('bigChart');p.x=HAVEN.x;p.z=HAVEN.z;p.h=Math.PI;Chart.draw(c);$('mapNote').innerHTML=mapNote()});
     else wait(()=>{seen(k,k==='paint'?paints():k==='crew'?save.crew.length:tro());$('bookTitle').textContent=SITE_[k].n;$('haven').dataset.b=k;Book.set(k);show('haven')})}
-  const mapNote=()=>{const n=save.found.filter(q=>typeof q==='number').length,s=save.found.length-n;return[[n,'places found'],[s,'repair shops'],[save.forts.length,'strongholds taken'],[Finds.count().k+' of 40','keepsakes'],[Finds.count().p+' of 25','photos']].map(([a,b])=>`<li><b>${a}</b> ${b}</li>`).join('')};
+  const mapNote=()=>{const n=save.found.filter(q=>typeof q==='number').length,s=save.found.length-n;return[[n,'places found'],[s,'repair shops'],[save.forts.length,'strongholds taken'],[Finds.count().k+' of 40','keepsakes'],[Finds.count().p+' of 25','photos'],[Craft.count()+' of '+Craft.total,'blueprint pieces']].map(([a,b])=>`<li><b>${a}</b> ${b}</li>`).join('')};
   // the signs and the yard are wired up once; dragging looks around when the town is wider than the screen
   {const el=document.getElementById('town');el.insertAdjacentHTML('afterbegin',FAR.map(k=>`<button class="bld" id="b_${k}"><span>${SITE_[k].n}</span></button>`).join(''));let d=null,moved=0;
     el.addEventListener('pointerdown',e=>{d=e.clientX;moved=0});el.addEventListener('pointermove',e=>{if(d===null)return;const m=e.clientX-d;moved+=Math.abs(m);pan+=m;d=e.clientX});for(const v of['pointerup','pointercancel'])el.addEventListener(v,()=>d=null);

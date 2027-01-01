@@ -29,7 +29,7 @@ const Patrols=(()=>{
   function rest(P){for(const e of P.cars)if(e.alive){e.alive=false;e.m.visible=false}P.kinds=P.cars.filter(e=>e.hp>0).map(e=>e.type);P.cars=[];if(P.flag)P.flag.visible=false;P.flag=null;P.mode='calm';P.aware=0}
   // ---- being seen ----
   function hidden(e){const n=6,y0=e.y+1.8,y1=p.y+1.4;for(let i=1;i<n;i++){const f=i/n;if(terrain(lerp(e.x,p.x,f),lerp(e.z,p.z,f))>lerp(y0,y1,f)+.3)return true}return false}
-  const noise=()=>(run.load?1.35:1)*(p.b>.3?200:p.speed>24?135:p.speed>11?95:55)*(mood.lamp>.5?.8:1)*(1-.25*Weather.S.rain)*(1-.7*Math.min(1,storm));
+  const noise=()=>(Rides.current().id==='moth'?.45:1)*(run.load?1.35:1)*(p.b>.3?200:p.speed>24?135:p.speed>11?95:55)*(mood.lamp>.5?.8:1)*(1-.25*Weather.S.rain)*(1-.7*Math.min(1,storm));
   function alert(P,why){if(P.mode==='chase')return;P.mode='chase';P.aware=1;P.lose=0;P.bang=G.t;run.met=true;for(const e of P.cars)if(e.alive){e.guard=false;e.lost=0}if(!why){Sound.play.honk(1);say_('seen','They have seen you. Fight, or lose them.',WARN,true)}}
   function calm(P){P.mode='calm';P.aware=0;P.blind=7;P.lose=0;const c=P.cars.filter(e=>e.alive),e=P.lead&&P.lead.alive?P.lead:c[0];if(!e||!seat(P,e.x,e.z)){for(const q of c){q.flee=true;q.pat=null}P.dead=true;return}for(const q of c){q.guard=true;q.atk=0;q.duck=0}if(p.dead)return;Sound.play.squelch();say_('lost','You lost them.',GOOD)}
   function look(P,dt){if(p.dead)return;
@@ -53,9 +53,9 @@ const Patrols=(()=>{
   // where a car on patrol steers: [x, z, speed]
   function aim(e){const P=e.pat,q=back(P,(P.truck?16:0)+e.row*GAP);const d=Math.hypot(q[0]-e.x,q[1]-e.z);return[q[0],q[1],P.slow?4:clamp(SPEED+(d-14)*.5,3,24)]}
   // a car of a patrol was wrecked. Without the leader the rest lose their nerve
-  function down(e){const P=e.pat;if(!P)return;P.kills=(P.kills||0)+1;if(!e.lead)return;drop(e.x+rr2(3),e.z+rr2(3),true);const c=P.cars.filter(q=>q.alive&&q!==e);if(!c.length)return;let n=0;for(const q of c){q.guard=false;if(q.hp/q.max<.5||Math.random()<.7){q.flee=true;n++}}if(P.mode!=='chase')alert(P,1);if(n){say_('lead','Leader down. The others are running!',GOOD,true);award(14*loot())}}
+  function down(e){const P=e.pat;if(!P)return;P.kills=(P.kills||0)+1;if(!e.lead)return;Craft.leader(e.x,e.z);drop(e.x+rr2(3),e.z+rr2(3),true);const c=P.cars.filter(q=>q.alive&&q!==e);if(!c.length)return;let n=0;for(const q of c){q.guard=false;if(q.hp/q.max<.5||Math.random()<.7){q.flee=true;n++}}if(P.mode!=='chase')alert(P,1);if(n){say_('lead','Leader down. The others are running!',GOOD,true);award(14*loot())}}
   // hit before they knew you were there
-  function surprise(e,n){const P=e.pat;if(P.mode==='chase')return n;alert(P,1);if(!p.dead&&Math.hypot(e.x-p.x,e.z-p.z)<170){award(10*loot());run.toast={t:1.8,s:'Ambush! Triple damage'};Sound.play.pickup();return n*3}return n}
+  function surprise(e,n){const P=e.pat;if(P.mode==='chase')return n;alert(P,1);if(!p.dead&&Math.hypot(e.x-p.x,e.z-p.z)<170){award(10*loot());const k=Rides.current().id==='moth'?5:3;run.toast={t:1.8,s:'Ambush! '+k+' times the damage'};Sound.play.pickup();return n*k}return n}
   // ---- on screen: an eye over each patrol you can see, filling up as they notice you ----
   function draw(g,K){
     if(G.lesson||p.dead)return;g.save();g.lineJoin='round';for(const P of L){const e=P.lead&&P.lead.alive?P.lead:P.cars.find(q=>q.alive);if(!e||!P.known&&P.aware<=0)continue;const ch=P.mode==='chase';if(ch&&G.t-P.bang>1.6)continue;const d=Math.hypot(e.x-p.x,e.z-p.z);if(d>360)continue;const s=project(e.x,e.y+4.2,e.z);if(s.behind||s.x<20||s.x>K.W-20)continue;
@@ -63,6 +63,6 @@ const Patrols=(()=>{
       g.globalAlpha=ch?1:a>.02?.95:.7;g.fillStyle='rgba(30,19,16,.6)';g.beginPath();g.arc(x,y,r*1.45,0,7);g.fill();if(a>.02){g.strokeStyle=c;g.lineWidth=2.6;g.beginPath();g.arc(x,y,r*1.45,-Math.PI/2,-Math.PI/2+TAU*a);g.stroke()}
       if(ch){g.fillStyle=c;g.font=r*2.2+'px "Patrick Hand SC",cursive';g.textAlign='center';g.fillText('!',x,y+r*.75)}else{g.strokeStyle=c;g.lineWidth=1.7;g.beginPath();g.moveTo(x-r,y);g.quadraticCurveTo(x,y-r*1.15,x+r,y);g.quadraticCurveTo(x,y+r*1.15,x-r,y);g.stroke();g.fillStyle=c;g.beginPath();g.arc(x,y,r*.32,0,7);g.fill()}}
     g.restore()}
-  const marks=()=>L.filter(P=>P.mode==='calm'&&P.known&&P.cars.length&&P.d<360);
+  const marks=()=>{const far=Craft.has('lens');return L.filter(P=>P.mode==='calm'&&!P.dead&&(far?Math.hypot(P.x-p.x,P.z-p.z)<700:P.known&&P.cars.length&&P.d<360))};
   return{begin,clear,step,aim,down,surprise,draw,escort,marks,alert,get list(){return L}};
 })();

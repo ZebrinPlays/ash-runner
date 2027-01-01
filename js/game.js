@@ -67,7 +67,7 @@ function startRun(roam,lesson,o){
   run={fh:0,rk:1,atk:3,wave:0,stag:0,slo:0,style:0,kills:0,seen:{},spawn:16,caches:0,total:D.time,D,driven:0,teach:save.taught?9:0,warned:false};storm=0;slow=1;
   cacheMeshes.forEach((m,i)=>{const c=G.caches[i];m.visible=!!c&&!c.boss&&!c.task;m.beam.visible=!!c&&!c.boss;if(c&&!c.boss){m.position.set(c.x,terrain(c.x,c.z),c.z);m.rotation.y=i;m.beam.position.copy(m.position);c.m=m}});
   Biomes.begin();G.L=danger(p.x,p.z);Quests.begin();Hits.clear();Chase.reset();Life.clear();setMood(D.mood);Weather.start(lesson?2:roam?1+Math.random()*9|0:save.day);hero.visible=false;hood.visible=true;buildGuns(u.guns);show(null);Sound.setMode('run');Sound.setTune(save.day);
-  Patrols.begin();Finds.begin();Missions.ready();if(big)spawnRig();else for(const c of G.caches)if(!c.task)if(Math.random()<Math.min(.9,danger(c.x,c.z)*.2-.1))spawn(kind({gyro:9}),c.x+rr2(25),c.z+rr2(25),true);
+  Patrols.begin();Finds.begin();Craft.begin();Missions.ready();if(big)spawnRig();else for(const c of G.caches)if(!c.task)if(Math.random()<Math.min(.9,danger(c.x,c.z)*.2-.1))spawn(kind({gyro:9}),c.x+rr2(25),c.z+rr2(25),true);
   if(lesson)return;
   if(roam)say('No storm. Stop at the gate to bank scrap.');else say(Missions.opening(),big?WARN:AMBER);
   if(!save.tipRam&&!save.st.ram){save.tipRam=1;store();say('Tip: full boost into a raider smashes it.')}
@@ -118,8 +118,8 @@ function drop(x,z,fix){// false scrap, true repair kit, 'boost', 'ammo' (missile
 function hurt(n,why,at,slow_){if(p.dead||p.inv>0)return;n*=HARD[OPT.hard].hurt*strain();p.hull-=n;if(slow_)Hits.drain();else Hits.take(n,at,why==='Shot to pieces');if(p.hull<=0){p.hull=0;die(why)}else if(p.hull<p.maxHull*.3&&!run.warned){run.warned=true;Sound.play.alarm();say('Nearly wrecked! Find a white repair kit.',WARN,true)}}
 // four tyres, each with its own health. Front left, front right, rear left, rear right
 const fitOut=()=>{Sound.engine(Rides.current().id);Rides.fit()};
-function hurtTire(i,n){if(p.dead)return;const a=p.tire[i];if(a<=0)return;p.tire[i]=Math.max(0,a-n*(1-save.up.tires*.1)*(has('tread')?.5:1));if(p.tire[i]<=0){Sound.play.boom(.35);p.w+=(i%2?-1:1)*.7;p.shake=Math.max(p.shake,.3);if(!run.wt){run.wt=1;say('Tyre burst. Find a repair shop.',WARN)}}}
-function die(why){p.dead=.001;run.why=why;explode(p.x+Math.sin(p.h)*4,p.y+1,p.z+Math.cos(p.h)*4,1.6);Sound.play.boom(1);slow=.35;p.lever=0;Sound.setMode('off');Sound.play.lose()}
+function hurtTire(i,n){if(p.dead||Craft.has('flat'))return;const a=p.tire[i];if(a<=0)return;p.tire[i]=Math.max(0,a-n*(1-save.up.tires*.1)*(has('tread')?.5:1));if(p.tire[i]<=0){Sound.play.boom(.35);p.w+=(i%2?-1:1)*.7;p.shake=Math.max(p.shake,.3);if(!run.wt){run.wt=1;say('Tyre burst. Find a repair shop.',WARN)}}}
+function die(why){if(Rides.reborn())return;p.dead=.001;run.why=why;explode(p.x+Math.sin(p.h)*4,p.y+1,p.z+Math.cos(p.h)*4,1.6);Sound.play.boom(1);slow=.35;p.lever=0;Sound.setMode('off');Sound.play.lose()}
 // ---- rigid bodies ----
 // Each car is a chain of circles along its length with mass m, turning inertia I and yaw rate w,
 // so where it gets hit decides how it spins. body(): {offs, rad, m, I}
@@ -175,7 +175,7 @@ function tyres(b,dt,grip,limit){
 }
 function flip(e,up){if(e.K.solo&&e.type!=='magpie'||!e.alive)return;e.tum=1.1;e.y+=.3;e.vy=Math.max(e.vy||0,up/Math.sqrt(e.K.mass));e.rr=(Math.random()<.5?-1:1)*(4+Math.random()*4)/Math.sqrt(e.K.mass)}
 // cliffs are too steep to climb: gravity wins and slides you back down
-function steep(b,dt){const gx=(terrain(b.x+2.5,b.z)-terrain(b.x-2.5,b.z))/5,gz=(terrain(b.x,b.z+2.5)-terrain(b.x,b.z-2.5))/5,s=Math.hypot(gx,gz);if(s>.5){const k=34*smooth(.5,1,s)*(1+1.3*clamp(s-1,0,1.4))*dt;b.vx-=gx*k;b.vz-=gz*k;if(s>.95&&b.vy>3)b.vy=3}}
+function steep(b,dt){const climb=b===p&&Rides.climbs(),gx=(terrain(b.x+2.5,b.z)-terrain(b.x-2.5,b.z))/5,gz=(terrain(b.x,b.z+2.5)-terrain(b.x,b.z-2.5))/5,s=Math.hypot(gx,gz);if(s>.5){const k=(climb?3:34)*smooth(.5,1,s)*(1+1.3*clamp(s-1,0,1.4))*dt;b.vx-=gx*k;b.vz-=gz*k;if(s>.95&&b.vy>3&&!climb)b.vy=3}}
 function shockwave(x,z,pow){
   for(const b of[p,...G.foes]){if(b!==p&&(!b.alive||b.K.mass>10||b.K.fly))continue;const dx=b.x-x,dz=b.z-z,d=Math.hypot(dx,dz)||1;if(d>14)continue;const m=b===p?1:b.K.mass,k=pow*(1-d/14)/m;b.vx+=dx/d*k;b.vz+=dz/d*k;b.w+=rr2(k*.09);b.loose=.6;if(b===p){if(k>5&&p.air<=0){p.y+=.2;p.vy=k*.35}}else if(k>7)flip(b,k*.7)}
 }
@@ -261,7 +261,7 @@ function stepFoe(e,dt){
         if(rv>3&&e.cd<=0){e.cd=.35;e.back=.8;const pf=Math.max(0,px*nx+pz*nz),ef=Math.max(0,-(fx*nx+fz*nz)),mx=p.x+ax,mz=p.z+az;
           if(rv*pf>17&&K.mass<2)flip(e,rv*.24);
           sparks(mx,p.y+1,mz,14);debris(mx,p.y,mz,2,p.vx,p.vz,.6);Sound.play.crash(clamp(rv/25,.2,1));p.shake=Math.max(p.shake,clamp(rv/28,.15,.8));if(OPT.buzz&&navigator.vibrate)navigator.vibrate(60);
-          hurt(rv*(.4+.5*ef+(e.atk>0?.5+G.L*.05:0))*Math.min(1.7,.7+K.mass*.3)*(1-save.up.armor*.05)*(tk?.12:1),'Rammed off the road',e);e.atk=0;if(tk&&takedown(e,rv))return;hurtFoe(e,rv*(.7+2.3*pf+(G.lesson?2.4:3.8)*(1-pf)*Math.min(1,Math.abs(p.steer)*1.5))*(1+save.up.armor*.12)*(p.b>.5?1.5:1),true)}}}}
+          hurt(rv*(.4+.5*ef+(e.atk>0?.5+G.L*.05:0))*Math.min(1.7,.7+K.mass*.3)*(1-save.up.armor*.05)*(tk?.12:1),'Rammed off the road',e);e.atk=0;if(tk&&takedown(e,rv))return;hurtFoe(e,rv*(.7+2.3*pf+(G.lesson?2.4:3.8)*(1-pf)*Math.min(1,Math.abs(p.steer)*1.5))*(1+save.up.armor*.12)*(p.b>.5?1.5:1)*(Craft.has('spike')?1.5:1),true)}}}}
 }
 // exact shapes: loose props are one or more small circles, cars are oriented boxes. Paint has to touch paint.
 const SHAPE={ore:[1.7,0,[0]],cone:[.25,0,[0]],tent:[1.4,0,[0]],barrel:[.42,0,[0]],crate:[.58,0,[0]],sign:[.15,0,[0]],pole:[.2,0,[0]],tree:[.28,0,[0]],cactus:[.3,0,[0]],tyres:[.58,0,[0]],barrier:[.36,1,[-1.15,0,1.15]],fence:[.12,1,[-1.9,-.95,0,.95,1.9]],wreck:[.85,2,[-1.25,0,1.25]]};
@@ -295,7 +295,7 @@ function stepPlayer(dt){
   if(p.speed>2&&p.air<=0){const n=p.speed*dt*(road?9e-6:2.4e-5)+(p.drift?.022*dt:0);for(let i=0;i<4;i++)if(K_[i]>0)hurtTire(i,n*(i>1?1.3:1))}p.cruise=cruise;p.top=top;
   // held past the bottom of the lever: brake to a stop, then back up
   {const T=Object.values(touches),press=T.some(t=>t.rev);if(press)p.lever=0;p.revHeld=press||!!keys.down;const held=!p.dead&&(press||brake&&(keys.down||T.some(t=>t.side>0&&t.over>10))),f=p.vx*Math.sin(p.h)+p.vz*Math.cos(p.h);p.rev=held&&f<1.5?p.rev+dt:0;if(p.rev>0){p.back=0;p.jam=0;if(p.rev>.18)run.reversed=true}}
-  const hill=1-.4*Math.sin(clamp(p.pitch,-.6,.6)),reverse=p.rev>.18,target=reverse?-11:p.back>0?-11:(boost?top:brake||coast?0:clamp((p.lever-.06)/.62,0,1)*cruise)*hill;p.hop-=dt;p.loose-=dt;p.back-=dt;
+  const hill=1-(Rides.climbs()?.12:.4)*Math.sin(clamp(p.pitch,-.6,.6)),reverse=p.rev>.18,target=reverse?-11:p.back>0?-11:(boost?top:brake||coast?0:clamp((p.lever-.06)/.62,0,1)*cruise)*hill;p.hop-=dt;p.loose-=dt;p.back-=dt;
   const ground=p.air<=0;let v=Math.hypot(p.vx,p.vz);
   if(ground){
     const hard=Math.abs(p.steer),flick=brake&&!reverse&&hard>.45&&v>12;
@@ -354,7 +354,7 @@ function fireRocket(){
   const fx=Math.sin(p.h),fz=Math.cos(p.h);r.on=r.m.visible=true;r.t=0;r.e=G.lock?G.lock.e:null;r.x=p.x+fx*3.2+fz*.9;r.z=p.z+fz*3.2-fx*.9;r.y=p.y+1.05;r.v=Math.max(30,p.speed+22);r.dx=fx;r.dz=fz;r.dy=.05;
   p.shake=Math.max(p.shake,.3);p.recoil=2;Sound.play.rocket();if(OPT.buzz&&navigator.vibrate)navigator.vibrate(35);for(let i=0;i<4;i++)puff(r.x,r.y,r.z,{life:.35,vx:p.vx+rr2(3),vz:p.vz+rr2(3),vy:-.5,s:.15,s1:.7,a:.2,c:'#8a7d70'});return true}
 function stepArms(dt){
-  const u=save.up.guns;if(run.rk<1){run.rk+=dt/(8.5-u*.8)*Rides.stat.reload*(has('rocket')?1.4:1);if(run.rk>=1){run.rk=1;Sound.play.ready()}}
+  const u=save.up.guns;if(run.rk<1){run.rk+=dt/(8.5-u*.8)*Rides.stat.reload*(has('rocket')?1.4:1)*(Craft.has('over')?1.6:1);if(run.rk>=1){run.rk=1;Sound.play.ready()}}
   for(const r of rockets)if(r.on){r.t+=dt;r.v=Math.min(125,r.v+90*dt);let e=r.e;if(e&&!e.alive)e=r.e=null;
     if(e){const h=e.type==='rig'?3:1.1,X=e.x+e.vx*.06-r.x,Y=e.y+h-r.y,Z=e.z+e.vz*.06-r.z,D=Math.hypot(X,Y,Z)||1,k=Math.min(1,(4+r.t*22)*dt);r.dx+=(X/D-r.dx)*k;r.dy+=(Y/D-r.dy)*k;r.dz+=(Z/D-r.dz)*k;const l=Math.hypot(r.dx,r.dy,r.dz);r.dx/=l;r.dy/=l;r.dz/=l}else r.dy-=.12*dt;
     let hit=false;const n=4;for(let i=0;i<n&&!hit;i++){r.x+=r.dx*r.v*dt/n;r.y+=r.dy*r.v*dt/n;r.z+=r.dz*r.v*dt/n;for(const o of G.foes)if(o.alive&&Math.hypot(o.x-r.x,o.z-r.z)<o.K.r+.9&&r.y<o.y+(o.type==='rig'?8:3.5)){hit=true;break}if(r.y<terrain(r.x,r.z)+.1||r.t>.12&&!free(r.x,r.z,.1)&&r.y<terrain(r.x,r.z)+3)hit=true}
@@ -410,7 +410,7 @@ function stepRules(dt){
   // first-drive prompts
   G.hint='';if(!G.lesson&&!save.rk&&G.lock&&run.rk>=1&&run.fight)G.hint='Tap the screen to fire a missile';if(im0>0&&p.speed<6&&!p.dead)G.hint=p.rev>.18?'':'Hold REVERSE to back out';
   if(sd<34&&run.served!==G.shop&&!p.dead){G.hint='Stop under the roof for repairs';if(sd<12.5&&p.speed<6)return openShop(G.shop)}
-  Biomes.step(dt);Patrols.step(dt);if(run.quit)G.hint='Stop here to give up the job';if(!G.lesson){Quests.step(dt);Missions.step(dt);if(G.mode==='run')Finds.step(dt);if(G.mode!=='run')return}Life.step(dt);
+  Biomes.step(dt);Patrols.step(dt);if(run.quit)G.hint='Stop here to give up the job';if(!G.lesson){Quests.step(dt);Missions.step(dt);if(G.mode==='run'){Finds.step(dt);Craft.step(dt)}if(G.mode!=='run')return}Life.step(dt);
   if(run.teach===0){G.hint='Slide your right thumb up to go';if(p.speed>12){run.teach=1;run.tt=0}}
   else if(run.teach===1){G.hint='Slide your left thumb to steer';run.tt+=(Math.abs(p.steer)+.12)*dt;if(run.tt>1){run.teach=2;run.tt=0}}
   else if(run.teach===2&&p.speed>22){G.hint='Slide up into the red to boost';run.tt+=dt;if(p.b>.8||run.tt>7){run.teach=9;save.taught=true;store()}}
@@ -459,21 +459,21 @@ function finish(ok,bail){
   const big=M&&M.kind==='rig';if(ok&&!G.free&&!bail){save.best=Math.max(save.best,day);if(big&&++save.rigs>1&&!save.won)ending=save.won=true;save.day++}store();run.again=ok?null:M;$('again').textContent=G.free?'Straight back out':ok?'Next job':'Try that again';
   $('rTitle').textContent=ok?(G.free?'Back in Haven':bail?'Job left undone':ending?'The road is open':'Day '+day+' survived'):run.why||'Wrecked';
   $('rNote').textContent=ok?(G.free?(run.driven/1000).toFixed(1)+' km driven, '+G.got+(G.got===1?' cache':' caches')+' found, '+run.kills+' raiders wrecked.':bail?'The scrap is yours. The job is still on the board.':ending?'Two war rigs burned, '+day+' storms beaten. Haven has enough to move the whole town to green country, and you drove every mile of it. The wastes go on if you want more.':big?M.who+' is smoking in a ditch. '+tale():tale()||'The gate shut behind you with the ash already falling.'):'Haven dragged you back. Half the scrap made it.';if(joined)$('rNote').innerHTML='<b>'+joined+'</b>';
-  $('rRows').innerHTML=rows.map(([a,b])=>`<div><span>${a}</span><b>${b<0?'−':'+'}${Math.abs(b)}</b></div>`).join('')+ores+`<div class="sum"><span>Banked</span><b>${total}</b></div>`;
+  $('rRows').innerHTML=rows.map(([a,b])=>`<div><span>${a}</span><b>${b==='★'?b:(b<0?'−':'+')+Math.abs(b)}</b></div>`).join('')+ores+`<div class="sum"><span>Banked</span><b>${total}</b></div>`;
   show('result');
 }
 // ---- menus ----
 function show(id){for(const s of document.querySelectorAll('.screen'))s.hidden=s.id!==id;$('pauseBtn').hidden=!!id;document.body.dataset.screen=id||'run';$('lesson').hidden=!!id||!G.lesson;Promise.resolve().then(tighten)}
 // last resort before anything scrolls or clips: if this phone draws the text bigger than expected, shrink this one card a little
-function tighten(){const c=document.querySelector('.screen:not([hidden]) .card');if(!c)return;c.style.removeProperty('--k');if(innerWidth<innerHeight*1.25)return;const L=[c,...c.querySelectorAll('.rows,#rRows,.up,.paint button')].filter(e=>e.offsetParent),over=()=>L.some(e=>e.scrollHeight>e.clientHeight+3);for(let k=UI.k,n=0;n<9&&over();n++)c.style.setProperty('--k',(k*=.965).toFixed(3))}
+function tighten(){const c=document.querySelector('.screen:not([hidden]) .card');if(!c)return;c.style.removeProperty('--k');if(innerWidth<innerHeight*1.25)return;const L=[c,...c.querySelectorAll('.rows:not(.long),#rRows,.up,.paint button')].filter(e=>e.offsetParent),over=()=>L.some(e=>e.scrollHeight>e.clientHeight+3);for(let k=UI.k,n=0;n<9&&over();n++)c.style.setProperty('--k',(k*=.965).toFixed(3))}
 addEventListener('resize',()=>setTimeout(tighten,60));document.fonts&&document.fonts.ready.then(tighten);
 function hub(){TINT.w.fill(0);Patrols.clear();Finds.clear();G.cabin=false;G.lesson=false;Tour.close();Weather.calm();hood.visible=false;hero.visible=true;for(const e of G.foes)e.m.visible=false;G.foes=[];clearArms();for(const m of cacheMeshes)m.visible=m.beam.visible=false;for(const m of pickups)m.on=m.visible=false;for(const m of treats)m.visible=false;storm=0;Quests.clear();Missions.clear();Life.clear();Car.dress(hero,save.up);paintHood()}
 function title(){G.mode='title';hub();setMood(MOODS[0]);Sound.setMode('menu');$('go').textContent=save.day>1||save.bank?'Continue, day '+save.day:'Start driving';$('fresh').hidden=!(save.day>1||save.bank);$('best').textContent=save.best?'Best: '+save.best+(save.best>1?' days':' day')+' survived, '+save.kills+' raiders wrecked':'Ten days. Two war rigs. One way out.';News.badge();show('title')}
-let gearUp=false;
+let bay='ups';
 function garage(){
   G.mode='garage';hub();setMood(MOODS[(save.day-1)%4]);Sound.setMode('menu');$('bank').textContent=save.bank;
   $('brief').textContent='';
-  $('ups').innerHTML=gearUp?Biomes.html():upsHtml(save.bank);$('toGear').textContent=gearUp?'Upgrades':'Travel gear'+(Biomes.can()?' !':'');show('garage');
+  $('ups').innerHTML=bay==='gear'?Biomes.html():bay==='plans'?Craft.html():upsHtml(save.bank);$('ups').classList.toggle('long',bay==='plans');for(const b of document.querySelectorAll('#garage nav button')){b.classList.toggle('on',b.dataset.bay===bay);b.classList.toggle('new',b.dataset.bay==='gear'?Biomes.can():b.dataset.bay==='plans'&&Craft.ready())}show('garage');
 }
 const GIVES={
   engine:l=>'Top speed '+mph(l)+(l>4?'':' to '+mph(l+1))+' mph',
@@ -482,16 +482,16 @@ const GIVES={
   guns:l=>l>4?'Full power, '+(6+l+Rides.stat.missiles)+' missiles':'Guns '+Math.round(200/(4.6+l*2))+'% stronger, '+(7+l+Rides.stat.missiles)+' missiles',
   tires:l=>l>4?'Best grip, hard to burst':'More grip, harder to burst'},mph=l=>Math.round((43+l*2.4)*MPH*Rides.stat.top),lasts=l=>((1+l*.26)/.17*Rides.stat.tank/(has('boost')?.75:1)).toFixed(0);
 function upsHtml(cash){return Object.entries(UP).map(([k,v])=>{const l=save.up[k],c=COST[l];return`<button class="up" data-k="${k}" ${l>4?'disabled':''} ${c>cash?'data-poor':''}><span class="n">${v.name}<span class="d">${GIVES[k](l)}</span></span><span class="pips">${[0,1,2,3,4].map(i=>`<i${i<l?' class="on"':''}></i>`).join('')}</span><span class="c">${l>4?'Max':c}</span></button>`}).join('')}
-setInterval(()=>{if(G.mode==='garage'&&gearUp&&Biomes.building&&!$('garage').hidden){const was=save.gear.length;Biomes.ready();if(save.gear.length>was){Sound.play.win();garage()}else{const q=$('buildT');if(q)q.textContent=Biomes.left()}}},500);
-$('toGear').onclick=()=>{Sound.play.click();gearUp=!gearUp;garage()};
-$('ups').onclick=e=>{const b=e.target.closest('.up');if(!b)return;if(b.dataset.g){const g=b.dataset.g;if(!Biomes.buy(g)){Sound.play.deny();b.classList.remove('no');void b.offsetWidth;b.classList.add('no');return}Sound.play.buy();garage();document.querySelector(`[data-g="${g}"]`).classList.add('yes');return}const k=b.dataset.k,l=save.up[k],c=COST[l];if(l>4)return;if(save.bank<c){Sound.play.deny();b.classList.remove('no');void b.offsetWidth;b.classList.add('no');return}save.bank-=c;save.up[k]++;store();Sound.play.buy();garage();const n=document.querySelector(`[data-k=${k}]`);n.classList.add('yes');n.focus({preventScroll:true})};
+setInterval(()=>{if(G.mode==='garage'&&Biomes.building&&!$('garage').hidden){Biomes.ready();if(!save.build){Sound.play.win();const y=$('ups').scrollTop;garage();$('ups').scrollTop=y}else{const q=$('buildT');if(q)q.textContent=Biomes.left()}}},500);
+for(const b of document.querySelectorAll('#garage nav button'))b.onclick=()=>{Sound.play.click();Craft.leave();bay=b.dataset.bay;garage();$('ups').scrollTop=0};
+$('ups').onclick=e=>{const b=e.target.closest('.up');if(!b)return;if(b.dataset.b){const id=b.dataset.b,r=Craft.tap(id);if(!r){Sound.play.deny();b.classList.remove('no');void b.offsetWidth;b.classList.add('no');return}Sound.play[r==='look'?'click':'buy']();const y=$('ups').scrollTop;garage();$('ups').scrollTop=y;const q=document.querySelector(`[data-b="${id}"]`);q.scrollIntoView({block:'nearest'});if(r!=='look')q.classList.add('yes');return}if(b.dataset.g){const g=b.dataset.g;if(!Biomes.buy(g)){Sound.play.deny();b.classList.remove('no');void b.offsetWidth;b.classList.add('no');return}Sound.play.buy();garage();document.querySelector(`[data-g="${g}"]`).classList.add('yes');return}const k=b.dataset.k,l=save.up[k],c=COST[l];if(l>4)return;if(save.bank<c){Sound.play.deny();b.classList.remove('no');void b.offsetWidth;b.classList.add('no');return}save.bank-=c;save.up[k]++;store();Sound.play.buy();garage();const n=document.querySelector(`[data-k=${k}]`);n.classList.add('yes');n.focus({preventScroll:true})};
 $('fixes').onclick=e=>{const b=e.target.closest('.up');if(!b)return;const k=b.dataset.f;if(!mend(k)){Sound.play.deny();b.classList.remove('no');void b.offsetWidth;b.classList.add('no');return}Sound.play.repair();shopDraw();document.querySelector(`[data-f=${k}]`).classList.add('yes')};
 $('fixAll').onclick=()=>{if(cash()<1)return Sound.play.deny();for(const k of['hull','tire','ammo'])mend(k);Sound.play.repair();shopDraw()};
 $('toUps').onclick=()=>{Sound.play.click();shopUps=!shopUps;shopDraw()};
 $('shopUps').onclick=e=>{const b=e.target.closest('.up');if(!b)return;const k=b.dataset.k,l=save.up[k],c=COST[l];if(l>4)return;if(cash()<c){Sound.play.deny();b.classList.remove('no');void b.offsetWidth;b.classList.add('no');return}pay(c);save.up[k]++;store();if(k==='armor'){p.maxHull+=35;p.hull+=35}fitOut();if(k==='guns')buildGuns(save.up.guns);paintHood();Sound.play.buy();shopDraw();$('shopUps').querySelector(`[data-k=${k}]`).classList.add('yes')};
 const tap=(id,fn)=>$(id).onclick=()=>{Sound.init();Sound.play.click();fn()};
 tap('go',()=>save.day>1||save.bank?Town.open():save.taught?Town.go('board'):Lesson.start());tap('learn',()=>Lesson.start());tap('ready',()=>Lesson.leave());tap('relearn',()=>Lesson.start());tap('guide',()=>Tour.open(Tour.ALL,()=>show('paused')));
-tap('drive',()=>Town.go('board'));tap('next',Town.open);tap('townOut',Town.back);tap('mapBack',Town.back);tap('again',()=>G.free?startRun(true):run.again?startRun(false,false,run.again):Town.go('board'));tap('take',()=>startRun(false,false,Missions.chosen()));tap('boardBack',Town.back);tap('lotBack',Town.back);tap('resume',resume);tap('view',()=>{OPT.view=OPT.view==='behind'?'seat':'behind';keepOpt();resume()});tap('quit',()=>{if(G.lesson)return Lesson.skip();Sound.setMode('menu');Town.open()});tap('back',title);tap('bookBack',Town.back);
+tap('drive',()=>{Craft.leave();Town.go('board')});tap('next',Town.open);tap('townOut',Town.back);tap('mapBack',Town.back);tap('again',()=>G.free?startRun(true):run.again?startRun(false,false,run.again):Town.go('board'));tap('take',()=>startRun(false,false,Missions.chosen()));tap('boardBack',Town.back);tap('lotBack',Town.back);tap('resume',resume);tap('view',()=>{OPT.view=OPT.view==='behind'?'seat':'behind';keepOpt();resume()});tap('quit',()=>{if(G.lesson)return Lesson.skip();Sound.setMode('menu');Town.open()});tap('back',title);tap('bookBack',Town.back);
 for(const b of document.querySelectorAll('#haven [data-tab]'))b.onclick=()=>{Sound.play.click();Book.set(b.dataset.tab)};
 $('bookBody').onclick=e=>{const b=e.target.closest('[data-p]');if(!b)return;save.paint=b.dataset.p;store();Sound.play.buy();Car.dress(hero,save.up);paintHood();Book.draw()};tap('leave',leaveShop);tap('meetNo',()=>{Sound.play.click();leaveShop()});tap('meetYes',()=>Finds.accept());for(const b of document.querySelectorAll('#haven [data-tab]'))b.onclick=()=>{Sound.play.click();Book.set(b.dataset.tab);tighten()};
 tap('fresh',()=>{$('fresh').hidden=true;$('sure').hidden=false});tap('keep',()=>{$('sure').hidden=true;$('fresh').hidden=false});tap('wipe',()=>{save=fresh();Finds.wipe();Chart.load();store();$('sure').hidden=true;title()});

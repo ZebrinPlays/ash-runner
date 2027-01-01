@@ -13,6 +13,7 @@ const Samples=(()=>{
     muscle:{idle:780,top:5600,vol:1.15,on:[['v8_idle',805],['v8_low',1443],['v8_mid',2265],['v8_high',6485]]},
     van:{idle:740,top:4700,vol:1,on:[['six_idle',759],['six_low',1419],['six_high',3532]]},
     hauler:{idle:600,top:2050,vol:1.2,on:[['semi_idle',700],['semi_rev',1752]]}};// lorry
+  ENGINE.moth={...ENGINE.van,vol:.14};ENGINE.phoenix={...ENGINE.muscle,idle:900,vol:.95};
   const SAME={pickup:'truck',suv:'van'};
   let ax,out,rig,id='runner',R=0,last=0,voices=0;const buf={},bad={},seen={};
   const set=(p,v,t=.06)=>p.setTargetAtTime(v,ax.currentTime,t);
@@ -48,7 +49,10 @@ const Samples=(()=>{
       R=R?R+(want-R)*(1-Math.exp(-dt/.09)):want;const x=Math.max(0,(R-e.idle)/(e.top-e.idle)),pull=Math.min(1,load*1.2);
       if(on){mix(E.on,R,E.off.length?Math.sqrt(pull):1);if(E.off.length)mix(E.off,R,Math.sqrt(1-pull))}
       set(E.f.frequency,750+x*2400+load*1500+s.boost*1800);set(E.g.gain,on*e.vol*(.34+.12*x+.16*load+.1*s.boost),.1);done.eng=1}
-    const B=make('boost',['rocket_loop'],()=>{const g=gain(0,out);loop('rocket_loop',g);return g});if(B)set(B.gain,on*s.boost*.3,.12);
+    const B=make('boost',['rocket_loop'],()=>{const g=gain(0,out);loop('rocket_loop',g);return g});if(B)set(B.gain,on*(s.boost*.3+(id==='phoenix'?.05+.11*Math.min(1,v/45):0)),.12);
+    // the electric one sings instead of roaring
+    const V=id==='moth'||rig.ev?make('ev',[],()=>{const g=gain(0,out),f=low(1800,g),l=[['sine',1],['triangle',2.01],['sine',5.03]].map(([y,m],i)=>{const o=ax.createOscillator();o.type=y;o.connect(gain([.6,.25,.1][i],f));o.start();return{o,m}});return{g,l}}):null;
+    if(V){set(V.g.gain,id==='moth'?on*(.035+.05*load+.04*s.boost)*Math.min(1,.3+v/12):0,.1);for(const q of V.l)set(q.o.frequency,(95+v*11+load*30)*q.m,.08)}
     const W=make('wind',['wind'],()=>{const g=gain(0,out),f=low(500,g);loop('wind',f);return{g,f}});
     if(W){set(W.g.gain,on?.05+Math.pow(v/55,2)*.38+s.storm*.6:s.storm*.2+.03,.2);set(W.f.frequency,350+v*16+s.storm*900);done.wind=1}
     // rain from inside the car: the cabin recording opens up as it gets heavier, and the drumming on the roof joins in

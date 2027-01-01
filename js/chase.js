@@ -12,7 +12,7 @@ const Chase=(()=>{
   let yaw=0,cy=0,far=8,tilt=0,ox=1e9,oz=0;const turnTo=(a,b)=>{const d=b-a;return Math.atan2(Math.sin(d),Math.cos(d))};
   function pose(L,dt,sh){
     dress();if(!was){was=true;ox=1e9;hoodMesh.visible=false}
-    const big=({hauler:1.22,van:1.1,truck:1.1})[save.ride]||1,v=Math.hypot(p.vx,p.vz),fwd=p.vx*Math.sin(p.h)+p.vz*Math.cos(p.h),want=v>7&&fwd>0?p.h+turnTo(p.h,Math.atan2(p.vx,p.vz))*.55:p.h,jump=Math.hypot(p.x-ox,p.z-oz)>25;ox=p.x;oz=p.z;
+    const big=({hauler:1.22,van:1.1,truck:1.1,goat:1.14,phoenix:1.06})[save.ride]||1,v=Math.hypot(p.vx,p.vz),fwd=p.vx*Math.sin(p.h)+p.vz*Math.cos(p.h),want=v>7&&fwd>0?p.h+turnTo(p.h,Math.atan2(p.vx,p.vz))*.55:p.h,jump=Math.hypot(p.x-ox,p.z-oz)>25;ox=p.x;oz=p.z;
     if(jump){yaw=p.h;cy=p.y;far=8*big;tilt=0}
     yaw+=p.dead?dt*.35:turnTo(yaw,want)*Math.min(1,5*dt);cy+=(p.y-cy)*Math.min(1,(p.y<cy?7:11)*dt);tilt+=(p.pitch*.3-tilt)*Math.min(1,3*dt);
     let D=(lerp(9,6.4,Math.min(1,storm))+p.b*.9+(L.land?0:1.2))*big;const si=Math.sin(yaw),co=Math.cos(yaw);

@@ -120,7 +120,7 @@ const Finds=(()=>{
       if(!run.load){run.load={o,hull:p.hull};Object.assign(this,{x:b.x,z:b.z,title:'Deliver '+what,t:t(b)});Sound.play.thunk();say('Loaded. Raiders can hear you now, so go round them.',YEL);p.shake=.3}
       else{const w=clamp(1-(run.load.hull-p.hull)/p.maxHull*.8,.4,1);run.load=null;Quests.reward(fee(o)*w,w>.97?'Delivered without a scratch':'Delivered, '+Math.round(w*100)+'% in one piece');Quests.over()}},end(){run.load=null}}}
   // someone you helped. At full trust they hand over a gift and tell you where something is hidden
-  function helped(o){const d=D(),n=d.f[o.i]=(d.f[o.i]||0)+1;if(n===MAX){const k=THINGS.find(q=>q.l===o.l&&!d.k.includes(q.i)&&!d.h.includes(q.i));if(k)d.h.push(k.i);pop(260*loot(),o.n+' gives you a gift'+(k?' and marks something on your map':''),WHITE)}store()}
+  function helped(o){const d=D(),n=d.f[o.i]=(d.f[o.i]||0)+1;if(n===MAX){const k=THINGS.find(q=>q.l===o.l&&!d.k.includes(q.i)&&!d.h.includes(q.i));if(k)d.h.push(k.i);pop(260*loot(),o.n+' gives you a gift'+(k?' and marks something on your map':''),WHITE);Craft.find(o.l)}store()}
   // ---- for the rest of the game ----
   const set=l=>count(l,D().k,8)===8;
   function dirn(o){const a=((Math.atan2(-o.q.x,o.q.z)/TAU*8+8.5)|0)%8;return['north','north-east','east','south-east','south','south-west','west','north-west'][a]}
@@ -131,7 +131,7 @@ const Finds=(()=>{
   const wipe=()=>{album={};try{localStorage.removeItem(KEY)}catch(e){}};
   const total=()=>D().k.length+D().p.length;
   // what the compass shows: views and people within reach
-  const marks=()=>{const a=[];if(V_&&V_.ok&&near_(V_,p)<620)a.push([V_,PINK]);if(F_&&F_.ok&&near_(F_,p)<620)a.push([F_,WHITE]);return a};
+  const marks=()=>{const a=[];if(V_&&V_.ok&&near_(V_,p)<620)a.push([V_,PINK]);if(F_&&F_.ok&&near_(F_,p)<620)a.push([F_,WHITE]);if(T_&&T_.ok&&Craft.has('lens'))a.push([T_,'#ffe9a0']);return a};
   // and the paper map: everyone you have seen, and what they told you
   const chart=()=>{const d=D();return[...FOLK.filter(o=>d.s.includes('f'+o.i)).map(o=>[o,'f',o.n]),...VIEWS.filter(o=>d.s.includes('p'+o.i)&&!d.p.includes(o.i)).map(o=>[o,'p','']),...THINGS.filter(o=>d.h.includes(o.i)).map(o=>[o,'k',''])]};
   return{begin,clear,step,marks,chart,page,set,total,wipe,helped,accept,talk,snap,settle,D,THINGS,VIEWS,FOLK,SETS,count:()=>({k:D().k.length,p:D().p.length,f:D().f.reduce((a,n)=>a+(n||0),0)})};

@@ -11,6 +11,10 @@ const Rides=(()=>{
     {id:'muscle',name:'Brimstone',price:6000,reach:6.5,built:'the near Cinders',line:'The fastest thing on tarmac. Slides a lot, hates sand.',trick:'Shock ram: hit a raider at full boost and the blast throws everyone near it.',top:1.3,cruise:1.26,pull:1.5,grip:.84,dirt:.9,turn:1.02,hp:.9,mass:1.1,missiles:-1,tank:.85,eye:-.12},
     {id:'van',name:'Hornet',price:13000,reach:10,built:'the Deadlands',line:'A heavy van with a missile rack on the roof.',trick:'Swarm: one tap fires ten small missiles at everyone in front of you.',top:1.04,cruise:1.06,pull:.88,grip:.95,dirt:.98,turn:.9,hp:1.5,mass:1.8,missiles:-1,tank:1,reload:.85,eye:.18},
     {id:'hauler',name:'Thunderhead',price:24000,reach:12,built:'the Deadlands, right to the edge',line:'Six wheels of armour. Slow, and very hard to stop.',trick:'Storm coil: lightning jumps to any raider that gets close.',top:1,cruise:1,pull:.78,grip:1,dirt:1.05,turn:.84,hp:2.2,mass:3,missiles:2,tank:.95,eye:.32},
+    // these three cannot be bought: craft.js builds them from blueprints
+    {id:'goat',name:'Billy Goat',price:Infinity,bp:true,reach:8.5,built:'the near Deadlands',line:'Huge wheels on long springs. Happiest where there is no road.',trick:'Climber: drives straight up hills and cliffs that stop everything else.',top:1,cruise:1.08,pull:1.3,grip:1.14,dirt:1.25,turn:1.12,hp:1.3,mass:1.5,missiles:0,tank:1.1,eye:.26},
+    {id:'moth',name:'Moth',price:Infinity,bp:true,reach:9.5,built:'the Deadlands',line:'Electric, quick and nearly silent.',trick:'Silent: raiders notice you from less than half as far, and ambushes hit five times as hard.',top:1.24,cruise:1.22,pull:1.7,grip:1.08,dirt:1,turn:1.12,hp:1.05,mass:1,missiles:0,tank:1.3,eye:-.12},
+    {id:'phoenix',name:'Phoenix',price:Infinity,bp:true,reach:13,built:'anywhere',line:'Two jet engines and nothing to prove. The best there is.',trick:'Reborn: boosting leaves a trail of fire. Once a trip, it rises again after a wreck.',top:1.42,cruise:1.34,pull:1.7,grip:1.12,dirt:1.14,turn:1.06,hp:1.9,mass:2,missiles:2,tank:1.4,reload:1.3,eye:.08},
   ],BASE={top:1,cruise:1,pull:1,grip:1,dirt:1,turn:1,hp:1,mass:1,missiles:0,tank:1,reload:1,eye:0};
   for(const r of LIST)for(const k in BASE)r[k]??=BASE[k];
   const byId=id=>LIST.find(r=>r.id===id),owned=()=>{if(!Array.isArray(save.rides))save.rides=['runner'];if(!save.rides.includes('runner'))save.rides.unshift('runner');return save.rides},owns=id=>owned().includes(id);
@@ -18,7 +22,7 @@ const Rides=(()=>{
   const current=()=>typeof save!=='undefined'&&owns(save.ride)&&byId(save.ride)||LIST[0],shown_=()=>view||current();
 
   // the free paint leaves each one in the colours it was found in; any other paint covers them all
-  const FOUND={buggy:['#d9a032','#a87420','#2b2f3a'],truck:['#5d7a5a','#435c43','#e6d2a4'],muscle:['#a8281c','#26201f','#f0dfb6'],van:['#5f8795','#3f5f6c','#e0793a'],hauler:['#7a7455','#55513c','#d99a22']};
+  const FOUND={buggy:['#d9a032','#a87420','#2b2f3a'],truck:['#5d7a5a','#435c43','#e6d2a4'],muscle:['#a8281c','#26201f','#f0dfb6'],van:['#5f8795','#3f5f6c','#e0793a'],hauler:['#7a7455','#55513c','#d99a22'],goat:['#b85a2a','#4a4038','#f0dfb6'],moth:['#343148','#211e30','#a98aff'],phoenix:['#e6d8b8','#8e2a1c','#e8882a']};
   let now='runner';const paintJob=()=>save.paint==='rust'&&FOUND[now]||PAINT[save.paint]||PAINT.rust;
 
   // ---- parts every body shares ----
@@ -192,10 +196,11 @@ const Rides=(()=>{
         tails(k,.8,1.14,-2.98);aerial(k,-.88,2.0,-2.4,S_);k.out()},
       glass:[[[-.86,2.06,.44],[-.04,2.06,.44],[-.04,1.5,.73],[-.88,1.5,.73],0,0],[[.04,2.06,.44],[.86,2.06,.44],[.88,1.5,.73],[.04,1.5,.73],0],[[1.01,2.04,.3],[1.01,2.04,-.4],[1.01,1.62,-.4],[1.01,1.62,.48],0],[[-1.01,2.04,-.4],[-1.01,2.04,.3],[-1.01,1.62,.48],[-1.01,1.62,-.4],0]]},
   };
+  Object.assign(BODY_,RIGS({JUNK,F,box,cyl,ball,donut,cone,turn,tube,spring,plate,sheet,bar,bolt,grade,sum,panel,wheels,axles,flank,lip,lampR,bottles,seats,aerial,guns,tails,motor,grille,rise,clear,dents,paintJob,plates}));
   // windows, cut for each body: corners go top left, top right, bottom right, bottom left
   const paneGeo=l=>{const P=[],V=[],I=[];for(const[a,b,c,d,bow,half=1]of l){const A=[a,b,c,d].map(v=>new T.Vector3(...v)),n=A[1].clone().sub(A[0]).cross(A[3].clone().sub(A[0])).normalize(),o=P.length/3,N=6;for(let j=0;j<=N;j++)for(let i=0;i<=N;i++){const u=i/N,v=j/N,q=A[0].clone().lerp(A[1],u).lerp(A[3].clone().lerp(A[2],u),v).addScaledVector(n,bow*(1-(2*u-1)**2)*(1-(2*v-1)**4));P.push(q.x,q.y,q.z);V.push((u+half)*.5,1-v);if(i<N&&j<N){const k=o+j*(N+1)+i;I.push(k,k+N+1,k+1,k+1,k+N+1,k+N+2)}}}
     const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(P,3));g.setAttribute('uv',new T.Float32BufferAttribute(V,2));g.setIndex(I);g.computeVertexNormals();return g};
-  const SIZE={buggy:1.18,truck:1.24,muscle:1,van:1.1,hauler:1.22};
+  const SIZE={buggy:1.18,truck:1.24,muscle:1,van:1.1,hauler:1.22,goat:1.4,moth:1.06,phoenix:1.16};
   const bodyGeo=(u,id)=>{now=id;Car.US.uRust.value=wear(u);const k=Kit(.95,31);BODY_[id].body(k,u);return k.done()};
 
   // the rest of the game asks Car for the garage model and the bonnet; answer for whichever one is out
@@ -206,7 +211,7 @@ const Rides=(()=>{
   Car.heroGeo=u=>{const id=shown_().id;return id==='runner'?old.heroGeo(u):bodyGeo(u,id)};
 
   // ---- numbers: called by fitOut, so at the start of a run and after every upgrade ----
-  function fit(){view=null;const r=current(),full=p.hull>=p.maxHull-.01,u=save.up;p.maxRockets=Math.max(3,6+u.guns+r.missiles)+(Finds.set(1)?2:0);p.rockets=Math.min(p.rockets,p.maxRockets);p.maxHull=Math.round((100+u.armor*35)*r.hp)+(Finds.set(0)?15:0);p.hull=full?p.maxHull:Math.min(p.hull,p.maxHull);MYBODY.m=r.mass;MYBODY.I=4.2*r.mass;const s=R_;Object.assign(s,{charge:0,hop:0,air:0,gun:0,queue:[],said:0,t:0});for(const m of swarm)m.on=m.m.visible=false;for(const b of bolts)b.visible=false;if(hoodOf!==r.id)paintHood()}
+  function fit(){view=null;if(!run.driven)flames.length=0;const r=current(),full=p.hull>=p.maxHull-.01,u=save.up;p.maxRockets=Math.max(3,6+u.guns+r.missiles)+(Finds.set(1)?2:0);p.rockets=Math.min(p.rockets,p.maxRockets);p.maxHull=Math.round((100+u.armor*35)*r.hp)+(Finds.set(0)?15:0);p.hull=full?p.maxHull:Math.min(p.hull,p.maxHull);MYBODY.m=r.mass;MYBODY.I=4.2*r.mass;const s=R_;Object.assign(s,{charge:0,hop:0,air:0,gun:0,queue:[],said:0,t:0});for(const m of swarm)m.on=m.m.visible=false;for(const b of bolts)b.visible=false;if(hoodOf!==r.id)paintHood()}
   const R_={charge:0,hop:0,air:0,gun:0,queue:[],said:0,t:0};
 
   // ---- tricks ----
@@ -235,7 +240,7 @@ const Rides=(()=>{
   // one call a frame, between the guns and the missiles
   function step(dt){
     for(const b of bolts)if(b.visible&&(b.life-=dt)<=0)b.visible=false;for(const q of R_.queue)if((q.t-=dt)<=0){q.t=0;q.go=1;if(!p.dead)launch(q)}R_.queue=R_.queue.filter(q=>!q.go);fly(dt);
-    if(p.dead||G.lesson)return;const r=current(),u=save.up;R_.t+=dt;
+    if(p.dead||G.lesson)return;const r=current(),u=save.up;R_.t+=dt;burn(dt);
     if(!R_.said&&R_.t>7&&!G.radio&&!queue.length){R_.said=1;save.rideTips=save.rideTips||{};if(!save.rideTips[r.id]&&r.id!=='runner'){save.rideTips[r.id]=1;store();say(TIP[r.id])}}
     if(r.id==='runner'){for(const m of pickups)if(m.on){const dx=p.x-m.position.x,dz=p.z-m.position.z,d=Math.hypot(dx,dz);if(d<32&&d>10){const s=dt*(20+p.speed)/d;m.position.x+=dx*s;m.position.z+=dz*s;m.position.y+=(terrain(m.position.x,m.position.z)+.9-m.position.y)*Math.min(1,9*dt);if(Math.random()<dt*9)puff(m.position.x,m.position.y,m.position.z,{life:.35,s:.2,s1:.05,a:.9,add:1,c:'#ffd27a',k:2})}}}
     else if(r.id==='buggy'){R_.hop-=dt;if(p.air>0){p.inv=Math.max(p.inv,.05);R_.air=Math.max(R_.air,p.air)}else if(R_.air>0){if(R_.air>.5){const big=Math.min(1.6,.7+R_.air*.45);slam(p.x+p.vx*.05,p.z+p.vz*.05,15*big,(48+u.guns*12+u.armor*8)*big,17,null);Sound.play.boom(.6);p.shake=Math.max(p.shake,.4);buzz(70)}R_.air=0}}
@@ -244,7 +249,16 @@ const Rides=(()=>{
     else if(r.id==='muscle'){for(const e of G.foes)if(e.tk&&!e.boomed){e.boomed=1;const x=e.x,z=e.z;explode(x,p.y+1,z,1.5);slam(x,z,17,70+u.armor*14+u.engine*8,20,e);Sound.play.boom(.85);p.tank=Math.min(1,p.tank+.06)}if(p.b>.6&&p.air<=0)for(const s of[-1,1])if(Math.random()<dt*50)puff(p.x-Math.sin(p.h)*.6+Math.cos(p.h)*s*1.3,p.y+.5,p.z-Math.cos(p.h)*.6-Math.sin(p.h)*s*1.3,{life:.25,vx:p.vx*.7,vz:p.vz*.7,s:.35,s1:1.1,a:.8,add:.8,c:'#ff7a2a',k:2})}
     else if(r.id==='hauler'){R_.charge+=dt/(1.9-u.guns*.14);if(R_.charge>=1){const l=G.foes.filter(e=>e.alive&&!e.guard&&gap(e)<30+e.K.r).sort((a,b)=>gap(a)-gap(b)).slice(0,u.guns>2?4:3);if(l.length){R_.charge=0;hood.updateWorldMatrix(true,false);const near=s=>hood.localToWorld(new T.Vector3(s*.9,.11,2.3)),c=near(1),d=near(-1),f=l[0];let A=Math.hypot(c.x-f.x,c.z-f.z)<Math.hypot(d.x-f.x,d.z-f.z)?c:d;l.forEach((e,i)=>{const Bb=new T.Vector3(e.x,high(e),e.z);zap(A,Bb,i?.07:.035);A=Bb;sparks(Bb.x,Bb.y,Bb.z,9,1.2);e.loose=Math.max(e.loose,.7);e.w+=rr2(2.5)/Math.sqrt(e.K.mass);if(e.K.mass<10){e.vx*=.72;e.vz*=.72}e.atk=Math.min(e.atk,0);hurtFoe(e,(56+u.guns*18)*(1-i*.15),true)});blast.position.copy(A).y+=2;blast.intensity=Math.max(blast.intensity,300);Sound.play.smash();Sound.play.ping();Sound.play.shot(1)}else R_.charge=1}}
   }
-  const TIP={buggy:'Nobody in your sights? Tap the screen to leap.',truck:'Your gunner is in the back. They cover every side.',muscle:'Ram a raider at full boost. The blast throws the rest.',van:'Tap the screen to let the whole rack go.',hauler:'The coil is live. Let them come close.'};
+  // ---- Phoenix: fire on the ground behind you, and one more life ----
+  const flames=[];let drip=0,bite=0;
+  function burn(dt){drip-=dt;if(current().id==='phoenix'&&p.b>.6&&p.air<=0&&p.speed>14&&drip<0){drip=.11;flames.push({x:p.x-Math.sin(p.h)*3,z:p.z-Math.cos(p.h)*3,t:3.2});if(flames.length>32)flames.shift()}
+    for(const f of flames){f.t-=dt;if(Math.random()<dt*7*Math.min(1,f.t))puff(f.x+rr2(1.3),terrain(f.x,f.z)+.3,f.z+rr2(1.3),{life:.55,vy:4,s:.9,s1:.3,a:.85,add:.9,c:Math.random()<.5?'#ff7a2a':'#ffb03a',k:1.8})}
+    if(current().id==='phoenix'&&p.b>.3)for(const s of[-1,1])if(Math.random()<dt*45)puff(p.x-Math.sin(p.h)*3+Math.cos(p.h)*s*.62,p.y+1.45,p.z-Math.cos(p.h)*3-Math.sin(p.h)*s*.62,{life:.18,vx:p.vx*.8,vz:p.vz*.8,s:.5,s1:.15,a:.9,add:1,c:'#ffa04a',k:2});
+    while(flames.length&&flames[0].t<=0)flames.shift();if((bite-=dt)<0){bite=.25;if(flames.length)for(const e of[...G.foes])if(e.alive&&!e.K.fly&&flames.some(f=>gap(e,f.x,f.z)<3+e.K.r))hurtFoe(e,20+u_()*4)}}
+  const u_=()=>save.up.guns;
+  function reborn(){if(current().id!=='phoenix'||run.reborn||G.lesson)return false;run.reborn=1;p.hull=p.maxHull*.5;p.inv=3;p.tank=1;p.spent=false;G.hook=null;explode(p.x,p.y+1,p.z,1.6);slam(p.x,p.z,22,150+u_()*20,24,null);for(let i=0;i<30;i++){const a=i/30*6.283;puff(p.x+Math.sin(a)*2,p.y+1,p.z+Math.cos(a)*2,{life:1,vx:p.vx+Math.sin(a)*16,vz:p.vz+Math.cos(a)*16,vy:6,s:1.2,s1:.3,a:1,add:1,c:i%2?'#ff7a2a':'#ffd06a',k:2})}Sound.play.boom(1);Sound.play.win();buzz(120);say('Reborn! That only works once a trip.','#ffb04a',true);return true}
+  const climbs=()=>current().id==='goat';
+  const TIP={goat:'Forget the road. Point it at a cliff and keep going.',moth:'They will not hear you coming. Hit them first.',phoenix:'Boost past them and leave them the fire.',buggy:'Nobody in your sights? Tap the screen to leap.',truck:'Your gunner is in the back. They cover every side.',muscle:'Ram a raider at full boost. The blast throws the rest.',van:'Tap the screen to let the whole rack go.',hauler:'The coil is live. Let them come close.'};
 
   // ---- the car lot ----
   const css=document.createElement('style');css.textContent='.ride{align-items:stretch;min-height:max-content!important;flex:none!important;padding:5px 4px!important}.ride .n{display:flex;flex-direction:column;justify-content:center;gap:1px}.ride .t{display:block;font-size:15px;line-height:1.05;color:#a93620}.ride .w{display:block;font-size:15px;line-height:1.05;color:#4f6b2c}.ride .s{display:none;gap:3px 9px;flex-wrap:wrap;margin-top:3px;font-size:14px;line-height:1;color:var(--soft)}.ride .s span{display:flex;align-items:center;gap:4px}.ride .s b{display:block;width:26px;height:9px;border:1.5px solid var(--ink);border-radius:4px;background:#dcc391;overflow:hidden}.ride .s b u{display:block;height:100%;background:#e0803a}.ride.sel{background:#e2b04a40}.ride.sel .s{display:flex}.ride .t{display:none}.ride.sel .t{display:block}.ride .c{align-self:center;min-width:64px}.ride.sel .c{background:#c2452d;color:#fff3d6}.ride.out .c{background:#8fae6d;color:var(--ink)}';document.head.append(css);
@@ -252,18 +266,18 @@ const Rides=(()=>{
   const gauge=(n,v)=>`<span>${n}<b><u style="width:${Math.round(clamp(v,.06,1)*100)}%"></u></b></span>`;
   // fills el with one row per vehicle. First tap shows it, second tap buys it or takes it out. changed(id) runs after either
   function draw(el,changed){sel=sel||current().id;const cur=current().id;
-    el.innerHTML=LIST.map(r=>{const own=owns(r.id),out=r.id===cur,s=r.id===sel;return`<button class="up ride${s?' sel':''}${out?' out':''}" data-ride="${r.id}" ${!own&&r.price>save.bank?'data-poor':''}><span class="n">${r.name}<span class="d">${r.line}</span><span class="w">Built for: ${r.built}</span><span class="t">${r.trick}</span><span class="s">${gauge('Speed',(r.top-.8)/.52)}${gauge('Health',r.hp/2.2)}${gauge('Grip',(r.grip-.7)/.42)}${gauge('Sand',(r.dirt-.8)/.42)}${gauge('Missiles',(6+r.missiles)/8)}</span></span><span class="c">${out?'In use':own?(s?'Drive':'Yours'):s?'Buy '+r.price:r.price}</span></button>`}).join('');
+    el.innerHTML=LIST.map(r=>{const own=owns(r.id),out=r.id===cur,s=r.id===sel;return`<button class="up ride${s?' sel':''}${out?' out':''}" data-ride="${r.id}" ${!own&&(r.bp||r.price>save.bank)?'data-poor':''}><span class="n">${r.name}<span class="d">${r.line}</span><span class="w">${r.bp&&!own?'Only from a blueprint, in the garage':'Built for: '+r.built}</span><span class="t">${r.trick}</span><span class="s">${gauge('Speed',(r.top-.8)/.52)}${gauge('Health',r.hp/2.2)}${gauge('Grip',(r.grip-.7)/.42)}${gauge('Sand',(r.dirt-.8)/.42)}${gauge('Missiles',(6+r.missiles)/8)}</span></span><span class="c">${out?'In use':own?(s?'Drive':'Yours'):r.bp?Craft.note(r.id):s?'Buy '+r.price:r.price}</span></button>`}).join('');
     el.onclick=e=>{const b=e.target.closest('[data-ride]');if(!b)return;const id=b.dataset.ride;if(id!==sel){sel=id;Sound.play.click();preview(id)}else if(id!==current().id){const r=owns(id)?select(id):buy(id);if(!r){Sound.play.deny();b.classList.remove('no');void b.offsetWidth;b.classList.add('no');return}Sound.play.buy();if(changed)changed(id)}else return;const y=el.scrollTop;draw(el,changed);el.scrollTop=y;const q=el.querySelector('.sel');if(q)q.scrollIntoView({block:'nearest'})}}
   function preview(id){view=byId(id)||null;if(view===current())view=null;Car.dress(hero,save.up)}
   function select(id){if(!owns(id))return false;save.ride=id;view=null;store();Car.dress(hero,save.up);paintHood();return true}
-  function buy(id){const r=byId(id);if(!r||owns(id)||save.bank<r.price)return false;save.bank-=r.price;save.rides.push(id);return select(id)}
+  function buy(id){const r=byId(id);if(!r||r.bp||owns(id)||save.bank<r.price)return false;save.bank-=r.price;save.rides.push(id);return select(id)}
   // call when the lot closes, so the stage goes back to the one you drive
   function leave(){sel=null;if(view){view=null;Car.dress(hero,save.up)}}
   // the car lot's own card, opened from the town
   const el_=i=>document.getElementById(i),till=()=>{el_('lotBank').textContent=save.bank};
   function open(){till();draw(el_('lotRows'),till);show('carlot');const q=el_('lotRows').querySelector('.sel');if(q)q.scrollIntoView({block:'nearest'});save.lotSeen=Math.max(save.lotSeen||0,save.bank);store()}
-  const news=()=>LIST.some(r=>!owns(r.id)&&r.price<=save.bank&&r.price>(save.lotSeen||0));
+  const news=()=>LIST.some(r=>!r.bp&&!owns(r.id)&&r.price<=save.bank&&r.price>(save.lotSeen||0));
   // how high the bonnet stands, for the guns in the view from behind
   const deck=()=>{const id=current().id;return id==='runner'?Car.deck(save.up):BODY_[id].Y+rise(save.up.tires,SIZE[id])};
-  return{open,news,deck,LIST,reach:()=>current().reach,get stat(){return current()},current,owns,buy,select,preview,draw,leave,fit,fire,step,get tyres(){return tyres_}};
+  return{reborn,climbs,open,news,deck,LIST,reach:()=>current().reach,get stat(){return current()},current,owns,buy,select,preview,draw,leave,fit,fire,step,get tyres(){return tyres_}};
 })();

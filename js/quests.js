@@ -73,7 +73,7 @@ const Quests=(()=>{
       if(!F.q&&b&&bd<330&&!save.forts.includes(b.n)){F.q=b;F.said=false;F.foes=[];for(let s=0;s<4;s++){const c=local(b.x,b.z,s*Math.PI/2,FORT_R-1,FORT_R-1),e=spawn('turret',c[0],c[1]);e.y=terrain(c[0],c[1])+7.1;e.shoot=1+s*.7;F.foes.push(e)}F.foes.push(spawn('depot',b.x,b.z));for(let i=0;i<Math.min(4,1+G.L/3|0);i++){const a=Math.random()*6.28;spawn(ground(),b.x+Math.cos(a)*20,b.z+Math.sin(a)*20,true)}}
       if(F.q&&bd<115){run.spawn=Math.max(run.spawn,6);if(!F.said){F.said=true;if(!save.st.fortSeen){save.st.fortSeen=1;say('Stronghold. Wreck 4 towers and the fuel.',WARN)}}}}
     if(F.q&&F.foes.length){const left=F.foes.filter(e=>e.alive).length;F.left=left;
-      if(!left){const q=F.q,n=Math.round(170+G.L*40);save.forts.push(q.n);F.q=null;F.foes=[];F.left=undefined;G.scrap+=n;run.style+=n;Sound.play.win();say('Stronghold taken!  +'+n,GOOD,true);if(!G.free&&!G.homeward)G.time+=30;for(const m of special)if(m.name==='flag'&&Math.hypot(m.position.x-q.x,m.position.z-q.z)<30)m.geometry=flagGeo(true);for(let i=0;i<8;i++)drop(p.x+rr2(12)+Math.sin(p.h)*14,p.z+rr2(12)+Math.cos(p.h)*14,i===0?true:i===1?'boost':i<4?'ammo':false);store()}}
+      if(!left){const q=F.q,n=Math.round(170+G.L*40);save.forts.push(q.n);run.fortAt=landAt(q.x,q.z);F.q=null;F.foes=[];F.left=undefined;G.scrap+=n;run.style+=n;Sound.play.win();say('Stronghold taken!  +'+n,GOOD,true);Craft.find(run.fortAt);if(!G.free&&!G.homeward)G.time+=30;for(const m of special)if(m.name==='flag'&&Math.hypot(m.position.x-q.x,m.position.z-q.z)<30)m.geometry=flagGeo(true);for(let i=0;i<8;i++)drop(p.x+rr2(12)+Math.sin(p.h)*14,p.z+rr2(12)+Math.cos(p.h)*14,i===0?true:i===1?'boost':i<4?'ammo':false);store()}}
   }
   // ---- harpoon ----
   function hook(e,dt,dist){
