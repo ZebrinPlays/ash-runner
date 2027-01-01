@@ -21,12 +21,25 @@ const HARD=[{n:'Easy',hurt:.6,pay:1},{n:'Normal',hurt:1,pay:1},{n:'Hard',hurt:1.
 const store=()=>{try{localStorage.setItem('ash.save',JSON.stringify(save))}catch(e){}};
 
 // ---- state ----
-const G={mode:'title',cabin:false,moving:false,t:0,foes:[],caches:[],marks:[],toasts:[],radio:null,lock:null,scrap:0,got:0,time:99,combo:0,comboT:0,homeward:false,hint:'',p:{x:0,z:0,y:0,h:0,speed:0,steer:0,lever:0,tank:1,spent:false,b:0,shake:0,flash:0,hull:100,maxHull:100,rockets:6,maxRockets:6,tire:[1,1,1,1]}};
+const G={mode:'title',cabin:false,moving:false,t:0,foes:[],caches:[],marks:[],radio:null,lock:null,scrap:0,got:0,time:99,combo:0,comboT:0,homeward:false,hint:'',p:{x:0,z:0,y:0,h:0,speed:0,steer:0,lever:0,tank:1,spent:false,b:0,shake:0,flash:0,hull:100,maxHull:100,rockets:6,maxRockets:6,tire:[1,1,1,1]}};
 const p=G.p,keys={};let touches={},storm=0,run={},queue=[],slow=1,bolt=0;
-const toast=(t,c='#ffe2b8',size=20,life=1.7)=>{G.toasts=G.toasts.filter(q=>q.t!==t);G.toasts.unshift({t,c,size,life,max:life});G.toasts.length=Math.min(4,G.toasts.length)};
-const say=(t,who='HAVEN RADIO')=>queue.push({t,who,life:2.6+t.length*.06});
+// The radio says one short thing at a time, whole, for long enough to read. Only things you need to act on or chose to do.
+// urgent ones cut in, and whatever they interrupted comes back afterwards. Anything that has waited too long is dropped.
+const AMBER='#ffc266',WARN='#ff8a5a',GOOD='#9be886',CYAN='#6fe3f2';
+function say(t,c=AMBER,urgent=false){
+  if(G.lesson||G.radio&&G.radio.t===t||queue.some(q=>q.t===t))return;const m={t,c,urgent,max:Math.max(3,1.7+t.length*.085),born:G.t};m.life=m.max;
+  if(urgent){const o=G.radio;if(o&&!o.urgent&&o.life>o.max*.35){o.life=o.max;queue.unshift(o)}G.radio=null;queue.unshift(m)}else queue.push(m);
+  if(queue.length>3)queue.length=3}
+function stepRadio(dt){
+  if(G.radio){G.radio.life-=dt;if(G.radio.life<=0){G.radio=null;G.quiet=.35}}else if((G.quiet=(G.quiet||0)-dt)<=0){while(queue.length&&!queue[0].urgent&&G.t-queue[0].born>14)queue.shift();
+    if(queue.length){G.radio=queue.shift();Sound.play.squelch();run.log=[G.radio,...(run.log||[]).filter(q=>q.t!==G.radio.t)].slice(0,4)}}}
+// what the radio shows when nobody is talking: the one thing to do next
+function goalText(){
+  if(G.lesson)return['Driving lesson','Follow the yellow note'];const q=Quests.fort;if(q.q&&q.said&&q.foes.length){const n=q.foes.filter(e=>e.alive).length;return['Stronghold',n+(n===1?' target left':' targets left'),WARN]}
+  if(G.homeward)return['Go home','Follow the green mark',GOOD];if(G.free)return['Free roam',G.got+(G.got===1?' cache found':' caches found')];
+  const n=G.caches.length;return run.goal&&run.goal.boss?['Wreck the war rig','Follow the red mark',WARN]:['Cache '+Math.min(n,G.got+1)+' of '+n,'Follow the blue mark',CYAN]}
 const pick=a=>a[Math.random()*a.length|0];
-function award(n,label){G.combo=G.comboT>0?Math.min(9,G.combo+1):1;G.comboT=4;n=Math.round(n*(1+(G.combo-1)*.15));G.scrap+=n;run.style+=n;if(label)toast(label+'  +'+n,'#f0b64a',17,1.3)}
+function award(n,label){G.combo=G.comboT>0?Math.min(9,G.combo+1):1;G.comboT=4;n=Math.round(n*(1+(G.combo-1)*.15));G.scrap+=n;run.style+=n}
 
 const isBoss=d=>d%5===0;
 // Each day has its own heading: a chain of places that leads out into the waste and back, further every day.
@@ -53,17 +66,15 @@ function startRun(roam,lesson){
   p.y=terrain(p.x,p.z);p.hull=p.maxHull;touches={};fitOut();Object.assign(p,{rockets:p.maxRockets,tire:[1,1,1,1]});G.shop=null;
   if(roam){G.caches=[];for(let i=0;i<5;i++){const c=wildCache(0,0,450,1500);if(c)G.caches.push(c)}}else G.caches=D.caches;
   G.caches=G.caches.map(c=>({...c,got:false}));if(big)G.caches.push({x:0,z:0,got:false,boss:true,place:'War Rig'});
-  Object.assign(G,{mode:'run',cabin:true,moving:true,scrap:0,got:0,time:D.time,combo:0,comboT:0,homeward:false,toasts:[],radio:null,lock:null,hint:''});queue=[];
+  Object.assign(G,{mode:'run',cabin:true,moving:true,scrap:0,got:0,time:D.time,combo:0,comboT:0,homeward:false,radio:null,lock:null,hint:''});queue=[];
   run={fh:0,rk:1,atk:3,wave:0,stag:0,slo:0,style:0,kills:0,seen:{},spawn:16,caches:0,total:D.time,D,driven:0,teach:save.taught?9:0,warned:false};storm=0;slow=1;
   cacheMeshes.forEach((m,i)=>{const c=G.caches[i];m.visible=m.beam.visible=!!c&&!c.boss;if(c&&!c.boss){m.position.set(c.x,terrain(c.x,c.z),c.z);m.rotation.y=i;m.beam.position.copy(m.position);c.m=m}});
   Quests.begin();Life.clear();setMood(D.mood);Weather.start(lesson?2:roam?1+Math.random()*9|0:save.day);hero.visible=false;hood.visible=true;buildGuns(u.guns);show(null);Sound.setMode('run');Sound.setTune(save.day);
   if(big)spawnRig();else for(const c of G.caches)if(save.day>1&&Math.random()<Math.min(.9,.2+save.day*.12))spawn(kind({gyro:9}),c.x+rr2(25),c.z+rr2(25),true);
   if(lesson)return;
-  toast(roam?'Free roam':'Day '+save.day,'#ffe2b8',34,2.6);
-  if(!save.tipRam&&!save.st.ram){save.tipRam=1;store();say('Try this. Get behind a raider, hold full boost, and drive straight through them.')}
-  if(roam)say('No storm today. Go as far as you dare, then come home and stop at the gate to bank it.');else if(isBoss(save.day)){const b=BOSS[(save.day/5-1)%BOSS.length];say(b[1]);say('It has one of our caches on board. Break it open.')}
-  else if(save.day===1)say('Blue mark on the compass is your next cache. Get them all, then follow green home.');
-  else say(TALE[save.day]||pick(['Clear road out. It never lasts.','Scouts marked '+G.caches.length+' caches. Get back before the sky turns.','Raiders are up early. So are you. Good.']));
+  if(roam)say('No storm. Stop at the gate to bank scrap.');else if(big)say('Find the war rig. It has a cache.',WARN);
+  else say('Day '+save.day+'. Find '+G.caches.length+' caches, then get home.');
+  if(!save.tipRam&&!save.st.ram){save.tipRam=1;store();say('Tip: full boost into a raider smashes it.')}
 }
 
 // ---- raiders ----
@@ -76,7 +87,7 @@ KIND.gunner.gun=[62,4,2.3,2.2,1];KIND.bomber.blow=14;KIND.flamer.blow=9;
 const poolCars={buggy:[],gunner:[],brute:[],biker:[],bomber:[],flamer:[],plated:[],rig:[],harpoon:[],gyro:[],magpie:[],hauler:[],turret:[],depot:[]};
 // [type, first day it shows up, how common, most in one pack]
 const ROSTER=[['buggy',1,3,99],['biker',2,2.2,3],['gunner',2,2,3],['bomber',3,1.5,2],['flamer',4,1.4,2],['brute',4,1,2],['plated',5,1.2,2],['gyro',6,1.1,2],['harpoon',7,1.2,1]];
-const INTRO={biker:'Bikes! They break if you look at them, but watch for what they throw back.',gunner:'That one has a gunner on the back. Weave, he cannot lead you.',bomber:'The one covered in red barrels wants to hug you. Shoot it early, ideally next to its friends.',flamer:'Flame truck. Never sit right behind it.',brute:'Big one. Missiles, or hit it with everything the car has.',gyro:'Look up! That whirlybird drops dynamite in your path. Your guns can reach it.',harpoon:'See the big reel on that one? It throws a harpoon. If it hooks you, boost and tear loose.',plated:'Steel plate on the back. Bullets bounce off. Use a missile, or ram it.'};
+const INTRO={biker:'Bikes. Weak, but they throw dynamite.',gunner:'Gunner. Keep weaving and it will miss.',bomber:'Red barrels: a bomb car. Shoot it early.',flamer:'Flame truck. Do not sit behind it.',brute:'Big one. Smash it or use missiles.',gyro:'Flyer above. It drops dynamite.',harpoon:'Harpoon truck. If it hooks you, boost.',plated:'Armoured. Smash it or use a missile.'};
 function kind(have={}){const l=ROSTER.filter(q=>save.day>=q[1]&&(have[q[0]]||0)<q[3]);let r=Math.random()*l.reduce((a,q)=>a+q[2]*(q[1]===save.day&&q[1]>1&&!have[q[0]]?4:1),0);for(const q of l)if((r-=q[2]*(q[1]===save.day&&q[1]>1&&!have[q[0]]?4:1))<=0)return q[0];return'buggy'}
 function muster(n){const have={},out=[];while(n>0){const k=kind(have);have[k]=(have[k]||0)+1;if(k==='biker'){out.push(k,k,k);n-=1.5}else{out.push(k);n--}}return out}
 function spawn(type,x,z,guard=false){
@@ -88,18 +99,17 @@ function spawn(type,x,z,guard=false){
 function spawnRig(){const e=spawn('rig',0,0),c=G.caches[0]||{x:0,z:0};e.hp=e.max=KIND.rig.hp+save.day*55;e.boss=BOSS[(save.day/5-1)%BOSS.length][0];e.phase=0;e.m.scale.setScalar(1+Math.min(3,save.day/5-1)*.07);e.ci=clamp(Math.round(c.x/S),2-RN,RN-2);e.cj=clamp(Math.round(c.z/S),2-RN,RN-2);if(!e.ci&&!e.cj)e.ci=1;e.axis=1;e.k=e.ci;e.s=e.cj*S+36;e.dir=-1;e.last=0;e.x=roadV(e.k,e.s);e.z=e.s}
 // Raiders pull in from the side, just outside the windscreen, already at speed. The fight happens in front of you.
 function sideSpot(d){for(let i=0;i<14;i++){const a=run.fh+(i%2?-1:1)*(i<8?.95+Math.random()*.25:1.2+Math.random()*1.4),x=p.x+p.vx*.6+Math.sin(a)*d,z=p.z+p.vz*.6+Math.cos(a)*d;if(Math.max(Math.abs(x),Math.abs(z))<HALF-206&&free(x,z,4)&&Math.abs(terrain(x,z)-p.y)<9&&Math.hypot(x+6,z+45)>120)return[x,z]}}
-function spawnPack(type){const q=sideSpot(52+Math.random()*18);if(!q)return;const e=spawn(type,q[0],q[1]),v=Math.max(20,p.speed*1.1);e.h=run.fh;e.vx=Math.sin(run.fh)*v;e.vz=Math.cos(run.fh)*v;Sound.play.honk(type==='biker'?.35:.6);save.seen=save.seen||{};if(INTRO[type]&&!save.seen[type]){save.seen[type]=1;store();say(INTRO[type])}return e}
+function spawnPack(type){const q=sideSpot(52+Math.random()*18);if(!q)return;const e=spawn(type,q[0],q[1]),v=Math.max(20,p.speed*1.1);e.h=run.fh;e.vx=Math.sin(run.fh)*v;e.vz=Math.cos(run.fh)*v;Sound.play.honk(type==='biker'?.35:.6);save.seen=save.seen||{};if(!G.lesson&&INTRO[type]&&!save.seen[type]&&!queue.length&&G.t-(run.introT||-99)>22){run.introT=G.t;save.seen[type]=1;store();say(INTRO[type])}return e}
 function hurtFoe(e,n,byRam){
-  if(!e.alive)return;if(e.guard)for(const o of G.foes)if(o.guard&&Math.hypot(o.x-e.x,o.z-e.z)<60)o.guard=false;if(e.type==='magpie'&&(e.hp/e.max*7|0)!==(Math.max(0,e.hp-n)/e.max*7|0))drop(e.x+rr2(2),e.z+rr2(2),false);e.hp-=n;e.guard=false;if(e.type==='rig'&&e.hp>0){const ph=e.hp<e.max*.33?2:e.hp<e.max*.66?1:0;if(!e.phase&&!e.met){e.met=1;toast(e.boss,'#ff7a4a',28,2.6);Sound.play.horn()}if(ph>e.phase){e.phase=ph;Sound.play.horn();toast(ph>1?e.boss+' is burning!':'It is launching flyers!','#ff7a4a',22,2.4);for(let i=0;i<Math.min(3,ph+(save.day>9?1:0));i++){const g=spawn('gyro',e.x+rr2(5),e.z+rr2(5));g.y=e.y+7}explode(e.x,e.y+5,e.z,1.4);Sound.play.boom(.9);drop(e.x+rr2(8),e.z+rr2(8),'ammo');drop(e.x+rr2(8),e.z+rr2(8),true)}}if(e.hp>0)return;
+  if(!e.alive)return;if(e.guard)for(const o of G.foes)if(o.guard&&Math.hypot(o.x-e.x,o.z-e.z)<60)o.guard=false;if(e.type==='magpie'&&(e.hp/e.max*7|0)!==(Math.max(0,e.hp-n)/e.max*7|0))drop(e.x+rr2(2),e.z+rr2(2),false);e.hp-=n;e.guard=false;if(e.type==='rig'&&e.hp>0){const ph=e.hp<e.max*.33?2:e.hp<e.max*.66?1:0;if(!e.phase&&!e.met){e.met=1;say(e.boss+'! Stay close and keep firing.',WARN,true);Sound.play.horn()}if(ph>e.phase){e.phase=ph;Sound.play.horn();say(ph>1?'The rig is burning. Finish it!':'The rig is launching flyers!',WARN,true);for(let i=0;i<Math.min(3,ph+(save.day>9?1:0));i++){const g=spawn('gyro',e.x+rr2(5),e.z+rr2(5));g.y=e.y+7}explode(e.x,e.y+5,e.z,1.4);Sound.play.boom(.9);drop(e.x+rr2(8),e.z+rr2(8),'ammo');drop(e.x+rr2(8),e.z+rr2(8),true)}}if(e.hp>0)return;
   e.alive=false;e.m.visible=false;run.kills++;if(!G.lesson)save.kills++;const big=e.type==='rig',k=big?2.6:e.type==='depot'?3.2:e.type==='brute'||e.type==='hauler'?1.6:1;if(big)save.st.rig++;
   explode(e.x,e.y+1,e.z,k);debris(e.x,e.y,e.z,big?22:9,e.vx,e.vz,k);const d=Math.hypot(e.x-p.x,e.z-p.z);Sound.play.boom(clamp(1.1-d/160,.2,1));p.shake=Math.max(p.shake,clamp(.7-d/60,0,.6)*k);
   run.rk=Math.min(1,run.rk+(e.type==='biker'?.1:.3));if(d<80&&(byRam||big||!e.K.still&&G.foes.filter(o=>o.alive&&!o.guard).length===0))run.slo=big?.7:.3;
   if(e.K.blow){// its cargo goes up and takes its neighbours along
     const R=e.K.blow;explode(e.x,e.y+1.5,e.z,1.7);shockwave(e.x,e.z,17);if(d<R*.65)hurt((R>10?13:7)+save.day*.6,'Caught in a blast');for(const o of[...G.foes])if(o.alive&&o!==e){const q=Math.hypot(o.x-e.x,o.z-e.z);if(q<R)hurtFoe(o,(95+save.day*12)*(1-q/(R*1.5)),false)}}
-  award(e.K.pay,e.type==='turret'?'Gun tower down':e.type==='depot'?'Fuel dump burning':e.name?e.name+' is finished':byRam?(p.b>.5&&Math.hypot(e.x-p.x,e.z-p.z)<8?'Smashed':'Rammed'):big?'War rig down':'Raider down');
+  award(e.K.pay);
   for(let i=0;i<(big?9:e.type==='biker'&&Math.random()<.7?0:1);i++)drop(e.x+rr2(3*k),e.z+rr2(3*k),false);if(Math.random()<.1||big||e.type==='brute')drop(e.x,e.z,true);p.tank=Math.min(1,p.tank+.07);if(Math.random()<(p.rockets<2?.4:.16)||big)drop(e.x+rr2(3),e.z+rr2(3),'ammo');if(e.type!=='biker'&&Math.random()<.16||big)drop(e.x+rr2(3),e.z+rr2(3),'boost');
-  if(big){const c=G.caches.find(c=>c.boss);c.boss=false;c.x=e.x;c.z=e.z;const m=cacheMeshes[G.caches.indexOf(c)];m.position.set(c.x,terrain(c.x,c.z),c.z);m.beam.position.copy(m.position);m.visible=m.beam.visible=true;c.m=m;say('The rig is scrap! Its cache is yours, go get it.')}
-  else if(run.kills%4===1)say(pick(['One less set of headlights.','Nice shooting.','Haven heard that one from here.']));
+  if(big){const c=G.caches.find(c=>c.boss);c.boss=false;c.x=e.x;c.z=e.z;const m=cacheMeshes[G.caches.indexOf(c)];m.position.set(c.x,terrain(c.x,c.z),c.z);m.beam.position.copy(m.position);m.visible=m.beam.visible=true;c.m=m;say('War rig down! Grab its cache.',GOOD)}
 }
 // a boosted ram: you go through them, not into them. Light ones are finished, heavy ones lose a big bite. Either way some boost comes back
 function takedown(e,rv){
@@ -109,10 +119,10 @@ function takedown(e,rv){
   return true}
 function drop(x,z,fix){// false scrap, true repair kit, 'boost', 'ammo' (missiles)
   const m=pickups.find(k=>!k.on);if(!m)return;m.on=true;m.visible=true;m.fix=fix;m.geometry=fix==='boost'?fuelGeo:fix==='ammo'?ammoGeo:fix?wrenchGeo:gearGeo;m.position.set(x,terrain(x,z)+.9,z);m.age=0}
-function hurt(n,why){if(p.dead||p.inv>0)return;n*=HARD[OPT.hard].hurt;p.hull-=n;p.flash=Math.min(.8,p.flash+.1+n*.018);if(p.hull<=0){p.hull=0;die(why)}else if(p.hull<p.maxHull*.3&&!run.warned){run.warned=true;Sound.play.alarm();say('Your hull is nearly gone. Raiders drop repair kits, red cross on white.')}}
+function hurt(n,why){if(p.dead||p.inv>0)return;n*=HARD[OPT.hard].hurt;p.hull-=n;p.flash=Math.min(.8,p.flash+.1+n*.018);if(p.hull<=0){p.hull=0;die(why)}else if(p.hull<p.maxHull*.3&&!run.warned){run.warned=true;Sound.play.alarm();say('Nearly wrecked! Find a white repair kit.',WARN,true)}}
 // four tyres, each with its own health. Front left, front right, rear left, rear right
 const fitOut=()=>{const u=save.up;p.maxRockets=6+u.guns};
-function hurtTire(i,n){if(p.dead)return;const a=p.tire[i];if(a<=0)return;p.tire[i]=Math.max(0,a-n*(1-save.up.tires*.1)*(has('tread')?.5:1));if(p.tire[i]<=0){Sound.play.boom(.35);p.w+=(i%2?-1:1)*.7;p.shake=Math.max(p.shake,.3);toast('Tyre burst','#ff7a4a',24,2);if(!run.wt){run.wt=true;say('You have lost a tyre. She will pull to that side until a repair shop sees to it.')}}}
+function hurtTire(i,n){if(p.dead)return;const a=p.tire[i];if(a<=0)return;p.tire[i]=Math.max(0,a-n*(1-save.up.tires*.1)*(has('tread')?.5:1));if(p.tire[i]<=0){Sound.play.boom(.35);p.w+=(i%2?-1:1)*.7;p.shake=Math.max(p.shake,.3);if(!run.wt){run.wt=1;say('Tyre burst. Find a repair shop.',WARN)}}}
 function die(why){p.dead=.001;run.why=why;explode(p.x+Math.sin(p.h)*4,p.y+1,p.z+Math.cos(p.h)*4,1.6);Sound.play.boom(1);slow=.35;p.lever=0;Sound.setMode('off');Sound.play.lose()}
 // ---- rigid bodies ----
 // Each car is a chain of circles along its length with mass m, turning inertia I and yaw rate w,
@@ -177,7 +187,7 @@ function stepFoe(e,dt){
     // The pack drives ahead of you in loose lanes. One at a time drops back to slam or lays a mine; anyone left behind races past.
     const Fx=Math.sin(run.fh),Fz=Math.cos(run.fh),al=-dx*Fx-dz*Fz,lat=dx*Fz-dz*Fx,cruise=Math.max(p.speed,7),n=run.lead||1,i=e.slot||0;
     let ta,tl,want;e.ph+=dt;
-    if(e.guard){if(dist<135){for(const o of G.foes)if(o.guard&&Math.hypot(o.x-e.x,o.z-e.z)<60)o.guard=false;if(!run.met){run.met=true;toast('Raiders!','#ff7a4a',26)}}ta=al;tl=lat;want=0}
+    if(e.guard){if(dist<135){for(const o of G.foes)if(o.guard&&Math.hypot(o.x-e.x,o.z-e.z)<60)o.guard=false;run.met=true}ta=al;tl=lat;want=0}
     else if(e.type==='magpie'){ta=al+24;tl=Math.sin(e.ph*1.3)*13;want=Math.min(74,cruise+clamp((36-al)*.7,-9,17)+(al<4?14:0))}
     else if(e.duck>0&&run.idle>20){e.duck-=dt;ta=tl=0;want=Math.max(36,p.speed+16);if(e.cd>0)e.duck=0}
     else if(e.atk>0&&e.type==='bomber'){// runs straight at you, ticking faster as it closes
@@ -257,7 +267,7 @@ function stepPlayer(dt){
   if(p.dead){st=0;p.lever=0}
   st*=.55+.45*Math.abs(st);p.steer+=(st-p.steer)*Math.min(1,11*dt);p.lever=clamp(p.lever+((keys.up?1:0)-(keys.down?1:0))*1.8*dt,0,1);
   // the boost tank: empties while you hold the lever in the red, fills again on its own once you let go
-  if(p.tank<=0&&!p.spent){p.spent=true;Sound.play.alarm();toast('Boost empty','#ff7a4a',20)}if(p.tank>.22)p.spent=false;
+  if(p.tank<=0&&!p.spent){p.spent=true;Sound.play.alarm();}if(p.tank>.22)p.spent=false;
   const boost=p.lever>.8&&!p.spent&&!p.dead;if(boost&&p.b<.05)Sound.play.boost();p.b+=((boost?1:0)-p.b)*Math.min(1,5*dt);
   p.tank=clamp(p.tank+(boost?-.17*(has('boost')?.75:1)/(1+u.cooling*.26):(.055+u.cooling*.007)*(has('fuel')?1.35:1))*dt,0,1);
   const K_=p.tire,flats=(K_[0]<=0)+(K_[1]<=0)+(K_[2]<=0)+(K_[3]<=0),tread=(K_[0]+K_[1]+K_[2]+K_[3])/4,limp=1-flats*.1;if(flats&&p.speed>4&&!p.dead)p.steer=clamp(p.steer+((K_[1]<=0)*.8+(K_[3]<=0)*.5-(K_[0]<=0)*.8-(K_[2]<=0)*.5)*.9*dt,-1,1);
@@ -311,7 +321,7 @@ function stepGun(dt){
   _b.set(e.x,e.y+h,e.z).sub(hood.position).applyQuaternion(_q.copy(hood.quaternion).invert());aimY=Math.atan2(_b.x,_b.z);aimX=-Math.atan2(_b.y,Math.hypot(_b.x,_b.z));
   if(p.gun<=0&&!run.nogun){p.gun=.125-u*.007;p.recoil=1;const w=wingGuns[side^=1];w.kick=1;w.fl.rotation.z=Math.random()*6;
     const A=new T.Vector3(0,.01,GUN_LEN+.45).applyEuler(w.g.rotation).add(w.g.position).multiply(hood.scale).applyQuaternion(hood.quaternion).add(hood.position),Bb=new T.Vector3(e.x+rr2(.7),e.y+h+rr2(.5),e.z+rr2(.7));A.x+=p.vx*dt;A.z+=p.vz*dt;
-    tracer(A,Bb,0xffd27a,p.vx,p.vz);sparks(Bb.x,Bb.y,Bb.z,4,.8);if(Math.random()<.16)debris(Bb.x,Bb.y-1,Bb.z,1,e.vx,e.vz,.5);Sound.play.thunk();puff(A.x,A.y+.05,A.z,{life:.35,vx:p.vx*.9,vz:p.vz*.9,vy:1,s:.12,s1:.5,a:.22,c:'#8a7a6c'});Sound.play.gun();const pl=e.type==='plated'&&((e.x-p.x)*Math.sin(e.h)+(e.z-p.z)*Math.cos(e.h))/(d||1)>.55;if(pl&&Math.random()<.5){Sound.play.ping();sparks(Bb.x,Bb.y+.3,Bb.z,5,1.2)}const far=(e.K.still||e.type==='rig')&&d>82;if(far){if(Math.random()<.4)Sound.play.ping();if(!run.farSaid&&(run.farN=(run.farN||0)+1)>12){run.farSaid=1;say('Your rounds are bouncing off at that range. You have to get in close.')}}hurtFoe(e,(4.6+u*2)*(pl?.2:1)*(far?.08:1)*(has('guns')?1.2:1))}
+    tracer(A,Bb,0xffd27a,p.vx,p.vz);sparks(Bb.x,Bb.y,Bb.z,4,.8);if(Math.random()<.16)debris(Bb.x,Bb.y-1,Bb.z,1,e.vx,e.vz,.5);Sound.play.thunk();puff(A.x,A.y+.05,A.z,{life:.35,vx:p.vx*.9,vz:p.vz*.9,vy:1,s:.12,s1:.5,a:.22,c:'#8a7a6c'});Sound.play.gun();const pl=e.type==='plated'&&((e.x-p.x)*Math.sin(e.h)+(e.z-p.z)*Math.cos(e.h))/(d||1)>.55;if(pl&&Math.random()<.5){Sound.play.ping();sparks(Bb.x,Bb.y+.3,Bb.z,5,1.2)}const far=(e.K.still||e.type==='rig')&&d>82;if(far){if(Math.random()<.4)Sound.play.ping();if(!run.farSaid&&(run.farN=(run.farN||0)+1)>12){run.farSaid=1;say('Too far away. Get closer to hurt it.')}}hurtFoe(e,(4.6+u*2)*(pl?.2:1)*(far?.08:1)*(has('guns')?1.2:1))}
 }
 let im0=0,side=0,aimY=0,aimX=0;
 // ---- rockets: tap the glass. One in the tube, reloads by itself, faster when you kill ----
@@ -319,7 +329,7 @@ const rockets=Array.from({length:4},()=>{const m=new T.Mesh(build([[C(.09,.09,.8
 const mines=Array.from({length:10},()=>{const g=new T.Group(),b=new T.Mesh(build([[C(.62,.8,.3,9),'#2e2724',0,.15],[C(.3,.3,.14,8),'#7a3020',0,.36]],.08),MAT);g.lit=new T.Mesh(new T.IcosahedronGeometry(.2,1),new T.MeshBasicMaterial({color:'#ff3a20'}));g.lit.position.y=.55;g.add(b,g.lit);g.visible=false;scene.add(g);return g});
 function clearArms(){for(const r of rockets)r.on=r.m.visible=false;for(const m of mines)m.visible=false}
 function fireRocket(){
-  if(G.mode!=='run'||p.dead||run.rk<1)return false;if(p.rockets<=0){Sound.play.dry();toast('No missiles left','#ff7a4a',20,1.3);return false}const r=rockets.find(q=>!q.on);if(!r)return false;run.rk=0;p.rockets--;run.fired=true;if(!save.rk){save.rk=1;store()}
+  if(G.mode!=='run'||p.dead||run.rk<1)return false;if(p.rockets<=0){Sound.play.dry();return false}const r=rockets.find(q=>!q.on);if(!r)return false;run.rk=0;p.rockets--;run.fired=true;if(!save.rk){save.rk=1;store()}
   const fx=Math.sin(p.h),fz=Math.cos(p.h);r.on=r.m.visible=true;r.t=0;r.e=G.lock?G.lock.e:null;r.x=p.x+fx*3.2+fz*.9;r.z=p.z+fz*3.2-fx*.9;r.y=p.y+1.05;r.v=Math.max(30,p.speed+22);r.dx=fx;r.dz=fz;r.dy=.05;
   p.shake=Math.max(p.shake,.3);p.recoil=2;Sound.play.rocket();if(OPT.buzz&&navigator.vibrate)navigator.vibrate(35);for(let i=0;i<4;i++)puff(r.x,r.y,r.z,{life:.35,vx:p.vx+rr2(3),vz:p.vz+rr2(3),vy:-.5,s:.15,s1:.7,a:.2,c:'#8a7d70'});return true}
 function stepArms(dt){
@@ -337,7 +347,7 @@ function packBrain(dt){
   {const v=p.speed>6?Math.atan2(p.vx,p.vz):p.h,a=Math.atan2(Math.sin(v-run.fh),Math.cos(v-run.fh));run.fh+=a*Math.min(1,2.4*dt)}
   const act=G.foes.filter(e=>e.alive&&!e.guard&&!e.K.solo);const rank={harpoon:0,flamer:0,plated:1,brute:2,bomber:3,buggy:4,biker:5,gunner:6};act.sort((a,b)=>rank[a.type]-rank[b.type]);run.lead=act.length;act.forEach((e,i)=>e.slot=i);
   // parked, or going round and round on one spot: they stop circling and take turns driving into you
-  if(!run.at||Math.hypot(p.x-run.at[0],p.z-run.at[1])>190){run.at=[p.x,p.z];run.idle=0}run.idle=!G.lesson&&!p.dead&&act.length?run.idle+dt*(p.speed<7?4:1):0;const duck=run.idle>20;if(duck&&!run.duckSaid){run.duckSaid=1;toast('Keep moving!','#ff7a4a',24,2)}
+  if(!run.at||Math.hypot(p.x-run.at[0],p.z-run.at[1])>190){run.at=[p.x,p.z];run.idle=0}run.idle=!G.lesson&&!p.dead&&act.length?run.idle+dt*(p.speed<7?4:1):0;const duck=run.idle>20;if(duck&&!run.duckSaid){run.duckSaid=1;say('Keep moving! Parked cars get rammed.',WARN,true)}
   if(duck){run.duckT=(run.duckT||0)-dt;if(run.duckT<0){run.duckT=1.6;const e=act.filter(e=>!(e.duck>0)&&Math.hypot(e.x-p.x,e.z-p.z)<90).sort((a,b)=>Math.hypot(b.x-p.x,b.z-p.z)-Math.hypot(a.x-p.x,a.z-p.z))[0];if(e){e.duck=4;Sound.play.honk(1)}}}
   // one attack at a time, always announced
   run.atk-=dt;if(run.atk<0&&act.length&&!p.dead){const c=act.filter(e=>e.atk<=0&&e.type!=='gunner'&&e.type!=='flamer'&&e.type!=='harpoon'&&Math.hypot(e.x-p.x,e.z-p.z)<60&&(e.x-p.x)*Math.sin(run.fh)+(e.z-p.z)*Math.cos(run.fh)>12);run.atk=1;
@@ -351,25 +361,25 @@ function stepRules(dt){
   run.pay=Math.min(run.pay??9,HARD[OPT.hard].pay);
   if(G.lesson)Lesson.pre();
   G.time-=dt;const want=G.time>30?0:G.time>0?(30-G.time)/30*.4:Math.min(1,.4-G.time/25);storm+=(want-storm)*Math.min(1,dt);
-  if(G.time<30&&!run.w1){run.w1=true;Sound.play.alarm();toast('Storm closing in','#ff7a4a',24,2.4);say('Sky is turning. Whatever you have, bring it home now.')}
-  if(G.time<=0&&!p.dead){if(!run.w2){run.w2=true;Sound.play.thunder();say('It is on top of you! The ash eats steel. Get out of there!')}p.hull-=(1.6+save.day*.12)*dt;if(p.hull<=0){p.hull=0;die('Lost to the storm')}bolt-=dt;if(bolt<0){bolt=2+Math.random()*4;U.uFlash.value=1.6;Sound.play.thunder()}}
+  if(G.time<30&&!run.w1){run.w1=true;Sound.play.alarm();say('Storm coming. Head home now!',WARN,true)}
+  if(G.time<=0&&!p.dead){if(!run.w2){run.w2=true;Sound.play.thunder();say('The storm is here! Get home!',WARN,true)}p.hull-=(1.6+save.day*.12)*dt;if(p.hull<=0){p.hull=0;die('Lost to the storm')}bolt-=dt;if(bolt<0){bolt=2+Math.random()*4;U.uFlash.value=1.6;Sound.play.thunder()}}
   U.uFlash.value*=Math.exp(-7*dt);
   G.comboT-=dt;if(G.comboT<=0)G.combo=0;
-  if(!p.dead)for(const c of G.caches)if(!c.got&&!c.boss&&Math.hypot(c.x-p.x,c.z-p.z)<7.5&&p.y<terrain(c.x,c.z)+5){c.got=true;c.m.visible=c.m.beam.visible=false;G.got++;const n=G.free?Math.round(90+Math.hypot(c.x,c.z)*.06):90+save.day*12;G.scrap+=n;run.caches+=n;Sound.play.pickup();toast(G.free?'Cache  +'+n:'Cache '+G.got+' of '+G.caches.length+'  +'+n,'#6fe3f2',26,2.2);for(let i=0;i<20;i++)puff(c.x+rr2(1),p.y+1,c.z+rr2(1),{life:.8,vx:rr2(8),vy:2+Math.random()*8,vz:rr2(8),s:.3,s1:.1,a:1,add:1,c:'#6fe3f2',k:2});
+  if(!p.dead)for(const c of G.caches)if(!c.got&&!c.boss&&Math.hypot(c.x-p.x,c.z-p.z)<7.5&&p.y<terrain(c.x,c.z)+5){c.got=true;c.m.visible=c.m.beam.visible=false;G.got++;const n=G.free?Math.round(90+Math.hypot(c.x,c.z)*.06):90+save.day*12;G.scrap+=n;run.caches+=n;Sound.play.pickup();for(let i=0;i<20;i++)puff(c.x+rr2(1),p.y+1,c.z+rr2(1),{life:.8,vx:rr2(8),vy:2+Math.random()*8,vz:rr2(8),s:.3,s1:.1,a:1,add:1,c:'#6fe3f2',k:2});
     p.hull=Math.min(p.maxHull,p.hull+p.maxHull*.08);run.spawn=Math.min(run.spawn,save.day>1?1.5:5);
     if(G.lesson);else if(G.free){const w=wildCache(p.x,p.z,500,2400);if(w)setCache(G.caches.indexOf(c),{...w,got:false})}
-    else if(G.got===G.caches.length){G.homeward=true;Sound.play.horn();say('That is everything. Follow the green light home. They will all come for you now.')}}
-  for(const m of pickups)if(m.on){m.age+=dt;m.rotation.y+=dt*3;const dx=p.x-m.position.x,dz=p.z-m.position.z,d=Math.hypot(dx,dz);if(d<11&&!p.dead){const s=dt*(16+p.speed)/d;m.position.x+=dx*s;m.position.z+=dz*s}if(d<3){m.on=m.visible=false;if(m.fix==='boost'){p.tank=Math.min(1,p.tank+.45);Sound.play.repair();toast('Boost','#ffb84d',20,1.2)}else if(m.fix==='ammo'){p.rockets=Math.min(p.maxRockets,p.rockets+2);Sound.play.repair();toast('Missiles  +2','#ffb84d',20,1.2)}else if(m.fix){p.hull=Math.min(p.maxHull,p.hull+p.maxHull*(has('medic')?.38:.25));Sound.play.repair();toast('Hull repaired','#9be886',18)}else{G.scrap+=8;run.style+=8;Sound.play.scrap()}}else if(m.age>40)m.on=m.visible=false}
+    else if(G.got===G.caches.length){G.homeward=true;Sound.play.horn();say('All caches found. Follow green home!',GOOD,true)}}
+  for(const m of pickups)if(m.on){m.age+=dt;m.rotation.y+=dt*3;const dx=p.x-m.position.x,dz=p.z-m.position.z,d=Math.hypot(dx,dz);if(d<11&&!p.dead){const s=dt*(16+p.speed)/d;m.position.x+=dx*s;m.position.z+=dz*s}if(d<3){m.on=m.visible=false;if(m.fix==='boost'){p.tank=Math.min(1,p.tank+.45);Sound.play.repair();}else if(m.fix==='ammo'){p.rockets=Math.min(p.maxRockets,p.rockets+2);Sound.play.repair();}else if(m.fix){p.hull=Math.min(p.maxHull,p.hull+p.maxHull*(has('medic')?.38:.25));Sound.play.repair();}else{G.scrap+=8;run.style+=8;Sound.play.scrap()}}else if(m.age>40)m.on=m.visible=false}
   // raiders keep coming
   const alive=G.foes.filter(e=>e.alive&&!e.guard&&!e.K.free).length;
-  if(run.wave>0){run.stag-=dt;if(run.stag<0&&!p.dead){run.stag=run.pack[run.wave-1]==='biker'?.2:.5;if(spawnPack(run.pack[run.wave-1])){run.wave--;if(!run.met){run.met=true;toast('Raiders!','#ff7a4a',28,2.2);say('They will run in front of you. Good. Your guns swing by themselves, so just keep them in the glass.')}}}}
+  if(run.wave>0){run.stag-=dt;if(run.stag<0&&!p.dead){run.stag=run.pack[run.wave-1]==='biker'?.2:.5;if(spawnPack(run.pack[run.wave-1])){run.wave--;if(!run.met){run.met=true;if(save.day===1)say('Raiders! Keep them in your windscreen.',WARN)}}}}
   else if(alive){run.fight=true;run.fightT=(run.fightT||0)+dt}
-  else if(run.fight){run.fight=false;run.packs=(run.packs||0)+1;if(!p.dead){award(15+(run.size||2)*6,'Pack wiped out');if(p.hull<p.maxHull*.65)drop(p.x+Math.sin(p.h)*26,p.z+Math.cos(p.h)*26,true)}run.spawn=Math.max(run.spawn,Math.max(9,19-save.day*.7-(G.homeward?6:0)))}
-  else{run.spawn-=dt;if(run.spawn<0&&!p.dead&&(save.day>1||G.got>0)){run.pack=muster(save.day===1?2+G.got:Math.min(11,2+save.day*.85+(G.homeward?2:0)));run.wave=run.pack.length;run.size=run.wave;if(run.met)toast(run.wave>8?'War party!':'Raiders!','#ff7a4a',28,1.8);run.stag=0;run.spawn=12}}
+  else if(run.fight){run.fight=false;run.packs=(run.packs||0)+1;if(!p.dead){award(15+(run.size||2)*6);if(p.hull<p.maxHull*.65)drop(p.x+Math.sin(p.h)*26,p.z+Math.cos(p.h)*26,true)}run.spawn=Math.max(run.spawn,Math.max(9,19-save.day*.7-(G.homeward?6:0)))}
+  else{run.spawn-=dt;if(run.spawn<0&&!p.dead&&(save.day>1||G.got>0)){run.pack=muster(save.day===1?2+G.got:Math.min(11,2+save.day*.85+(G.homeward?2:0)));run.wave=run.pack.length;run.size=run.wave;run.stag=0;run.spawn=12}}
   G.foes=G.foes.filter(e=>e.alive);
-  for(const q of areaOf(placeMap,p.x,p.z))if(!run.seen[q.n]&&Math.hypot(q.x-p.x,q.z-p.z)<q.r+20){run.seen[q.n]=1;const first=!save.found.includes(q.n);toast(q.name,'#ffe2b8',28,2.4);if(first){save.found.push(q.n);store();G.scrap+=25;run.style+=25;toast('Discovered  +25','#6fe3f2',18,2.4)}}
+  for(const q of areaOf(placeMap,p.x,p.z))if(!run.seen[q.n]&&Math.hypot(q.x-p.x,q.z-p.z)<q.r+20){run.seen[q.n]=1;const first=!save.found.includes(q.n);if(first){save.found.push(q.n);store();G.scrap+=25;run.style+=25;run.places=(run.places||0)+1}}
   Chart.visit(p.x,p.z);
-  {const n=regionName(p.x,p.z);if(run.region&&n!==run.region)toast(n,'#ffe2b8',28,2.6);run.region=n}
+  {const n=regionName(p.x,p.z);run.region=n}
   // repair shops: roll in under the roof and stop
   run.ts=(run.ts||0)-dt;if(run.ts<=0){run.ts=.4;let b=null,bd=1e9;for(const q of SHOPS){const d=Math.hypot(q.x-p.x,q.z-p.z);if(d<bd){bd=d;b=q}}G.shop=b;if(b&&bd<700&&!save.found.includes('s'+b.n)){save.found.push('s'+b.n)}}
   const sd=G.shop&&!G.lesson?Math.hypot(G.shop.x-p.x,G.shop.z-p.z):1e9;if(sd>20)run.served=null;
@@ -387,8 +397,7 @@ function stepRules(dt){
   else{const at=c=>c.boss?G.foes.find(f=>f.type==='rig'):c,D=c=>{const e=!c.got&&at(c);return e?Math.hypot(e.x-p.x,e.z-p.z):1e9};let b=null,bd=1e9;for(const c of G.caches){const d=D(c);if(d<bd){bd=d;b=c}}
     if(b&&(!run.goal||D(run.goal)*.7>bd))run.goal=b;const g=b&&run.goal,e=g&&at(g);G.goal=e?{x:e.x,z:e.z,c:g.boss?'#ff7a4a':'#6fe3f2'}:null}
   if(G.lesson)Lesson.step(dt);
-  for(const t of G.toasts)t.life-=dt;G.toasts=G.toasts.filter(t=>t.life>0);
-  if(G.toasts.length);else if(G.radio){G.radio.life-=dt;if(G.radio.life<=0)G.radio=null}else if(queue.length){G.radio=queue.shift();G.radio.max=G.radio.life;Sound.play.squelch()}
+  stepRadio(dt);
   let near_=0;for(const e of G.foes)if(!e.guard&&Math.hypot(e.x-p.x,e.z-p.z)<110)near_++;Sound.setHeat(clamp(near_*.35+(G.homeward?.4:0)+(storm>.1?.3:0)+(Quests.fort.q&&Quests.fort.said?.3:0),.1,1));
 }
 function step(dt){
@@ -418,14 +427,14 @@ function leaveShop(){if(G.mode!=='shop')return;G.mode='run';p.inv=2.5;show(null)
 const $=id=>document.getElementById(id);
 function finish(ok){
   G.mode='over';G.moving=false;G.hint='';G.lock=null;slow=1;const rows=[];let total=G.scrap,left=G.free?0:Math.max(0,Math.round(G.time));
-  rows.push(['Caches',run.caches],['Raiders, stunts and salvage',G.scrap+(run.spent||0)-run.caches]);if(run.spent)rows.push(['Spent at repair shops',-run.spent]);
+  const bd=run.badges||[];rows.push(['Caches',run.caches],['Raiders, stunts and salvage',G.scrap+(run.spent||0)-run.caches-bd.length*60-(run.places||0)*25]);if(run.places)rows.push(['New places found: '+run.places,run.places*25]);if(bd.length)rows.push([(bd.length>1?'Badges: ':'Badge: ')+bd.join(', '),bd.length*60]);if(run.spent)rows.push(['Spent at repair shops',-run.spent]);
   if(ok){if(!G.free){const b=left*2;total+=b;rows.push(['Time to spare, '+Cockpit.clock(left),b])}Sound.play.win()}else{total=Math.floor(total/2);rows.push(['Lost in the wreck',total-G.scrap])}
   if(ok&&has('trade')){const b=Math.round(total*.15);total+=b;rows.push(['Ada\'s prices',b])}if(ok&&!G.free&&p.hull>p.maxHull*.9)save.st.clean++;const joined=ok?Quests.home():'';Quests.clear();
   if(ok&&run.pay>1&&run.pay<9){const b=Math.round(total*(run.pay-1));total+=b;rows.push(['Hard road bonus',b])}
   Sound.setMode('menu');const day=save.day;save.bank+=total;let ending=false;
   if(ok&&!G.free){save.best=Math.max(save.best,day);save.day++;if(day===10&&!save.won)ending=save.won=true}store();
   $('rTitle').textContent=ok?(G.free?'Back in Haven':ending?'The road is open':'Day '+day+' survived'):run.why||'Wrecked';
-  $('rNote').textContent=ok?(G.free?(run.driven/1000).toFixed(1)+' km driven, '+G.got+(G.got===1?' cache':' caches')+' found, '+run.kills+' raiders wrecked.':ending?'Two war rigs burned, ten storms beaten. Haven has enough to move the whole town to green country, and you drove every mile of it. The wastes go on if you want more.':isBoss(day)?BOSS[(day/5-1)%BOSS.length][0]+' is smoking in a ditch and its cache is in our stores.':'The gate shut behind you with the ash already falling.'):'Haven dragged you back. Half the scrap made it.';if(joined)$('rNote').innerHTML='<b>'+joined+'</b>';
+  $('rNote').textContent=ok?(G.free?(run.driven/1000).toFixed(1)+' km driven, '+G.got+(G.got===1?' cache':' caches')+' found, '+run.kills+' raiders wrecked.':ending?'Two war rigs burned, ten storms beaten. Haven has enough to move the whole town to green country, and you drove every mile of it. The wastes go on if you want more.':isBoss(day)?BOSS[(day/5-1)%BOSS.length][0]+' is smoking in a ditch. '+(TALE[save.day]||''):TALE[save.day]||'The gate shut behind you with the ash already falling.'):'Haven dragged you back. Half the scrap made it.';if(joined)$('rNote').innerHTML='<b>'+joined+'</b>';
   $('rRows').innerHTML=rows.map(([a,b])=>`<div><span>${a}</span><b>${b<0?'−':'+'}${Math.abs(b)}</b></div>`).join('')+`<div class="sum"><span>Banked</span><b>${total}</b></div>`;
   show('result');
 }
@@ -438,7 +447,13 @@ function garage(){
   $('brief').innerHTML='<b>Day '+save.day+'</b> '+D.mood.name+', '+Weather.at(save.day).name.toLowerCase()+'. '+(D.caches.length+(isBoss(save.day)?1:0))+' caches'+(isBoss(save.day)?'. <em>War rig about.</em>':'.');
   $('ups').innerHTML=upsHtml(save.bank);show('garage');
 }
-function upsHtml(cash){return Object.entries(UP).map(([k,v])=>{const l=save.up[k],c=COST[l];return`<button class="up" data-k="${k}" ${l>4?'disabled':''} ${c>cash?'data-poor':''}><span class="n">${v.name}<span class="d">${v.d}</span></span><span class="pips">${[0,1,2,3,4].map(i=>`<i${i<l?' class="on"':''}></i>`).join('')}</span><span class="c">${l>4?'Max':c}</span></button>`}).join('')}
+const GIVES={
+  engine:l=>'Top speed '+mph(l)+(l>4?'':' to '+mph(l+1))+' mph',
+  armor:l=>'Health '+(100+l*35)+(l>4?'':' to '+(135+l*35)+', harder rams'),
+  cooling:l=>'Boost lasts '+lasts(l)+(l>4?'':' to '+lasts(l+1))+' seconds',
+  guns:l=>l>4?'Full power, '+(6+l)+' missiles':'Guns '+Math.round(200/(4.6+l*2))+'% stronger, '+(7+l)+' missiles',
+  tires:l=>l>4?'Best grip, hard to burst':'More grip, harder to burst'},mph=l=>Math.round((61+l*3)*2.4),lasts=l=>((1+l*.26)/.17/(has('boost')?.75:1)).toFixed(0);
+function upsHtml(cash){return Object.entries(UP).map(([k,v])=>{const l=save.up[k],c=COST[l];return`<button class="up" data-k="${k}" ${l>4?'disabled':''} ${c>cash?'data-poor':''}><span class="n">${v.name}<span class="d">${GIVES[k](l)}</span></span><span class="pips">${[0,1,2,3,4].map(i=>`<i${i<l?' class="on"':''}></i>`).join('')}</span><span class="c">${l>4?'Max':c}</span></button>`}).join('')}
 $('ups').onclick=e=>{const b=e.target.closest('.up');if(!b)return;const k=b.dataset.k,l=save.up[k],c=COST[l];if(l>4)return;if(save.bank<c){Sound.play.deny();b.classList.remove('no');void b.offsetWidth;b.classList.add('no');return}save.bank-=c;save.up[k]++;store();Sound.play.buy();garage();const n=document.querySelector(`[data-k=${k}]`);n.classList.add('yes');n.focus({preventScroll:true})};
 $('fixes').onclick=e=>{const b=e.target.closest('.up');if(!b)return;const k=b.dataset.f;if(!mend(k)){Sound.play.deny();b.classList.remove('no');void b.offsetWidth;b.classList.add('no');return}Sound.play.repair();shopDraw();document.querySelector(`[data-f=${k}]`).classList.add('yes')};
 $('fixAll').onclick=()=>{if(cash()<1)return Sound.play.deny();for(const k of['hull','tire','ammo'])mend(k);Sound.play.repair();shopDraw()};
@@ -471,7 +486,7 @@ function fit(){
   $('fit').textContent='Display '+Math.round(w)+' x '+Math.round(h)+' of '+(w>h?a+' x '+b:b+' x '+a)+', top inset '+Math.round(L.st||0)+'. Last drive: '+Math.round(1000/driveAvg)+' fps, sharpness '+quality;
 }
 setInterval(fit,1000);
-function pause(){if(G.mode!=='run')return;$('quit').textContent=G.lesson?'Skip the lesson':'Abandon run';$('pTitle').textContent=G.lesson?'Driving lesson':G.free?'Free roam':'Day '+save.day;G.mode='pause';touches={};for(const k in keys)keys[k]=false;Sound.drive({speed:0,throttle:0,boost:0,slip:0,storm:0,on:false});store();show('paused');Chart.draw($('chart'))}
+function pause(){if(G.mode!=='run')return;$('quit').textContent=G.lesson?'Skip the lesson':'Abandon run';$('pTitle').textContent=G.lesson?'Driving lesson':G.free?'Free roam':'Day '+save.day;G.mode='pause';touches={};for(const k in keys)keys[k]=false;Sound.drive({speed:0,throttle:0,boost:0,slip:0,storm:0,on:false});store();$('log').innerHTML=(run.log||[]).slice(0,3).map(m=>'<li>'+m.t+'</li>').join('')||'<li>Nothing yet.</li>';show('paused');Chart.draw($('chart'))}
 function resume(){if(G.mode==='pause'){G.mode='run';show(null);last=0;Sound.resume()}}
 $('pauseBtn').onclick=pause;document.addEventListener('visibilitychange',()=>{if(document.hidden){pause();Sound.suspend()}else Sound.resume()});
 

@@ -52,8 +52,8 @@ button:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
 #haven .card{height:min(100%,560px)}#bookBody{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;display:flex;flex-direction:column}#bookBody.paint{display:grid;grid-template-columns:1fr 1fr;gap:6px;align-content:start}
 .who,.paint button{display:grid;grid-template-columns:30px 1fr;column-gap:10px;padding:5px 2px;border-bottom:1px dashed #8f563688;text-align:left;align-items:center}.who i,.paint i{grid-row:1/3;width:28px;height:28px;border:2px solid var(--ink);border-radius:50% 46% 52% 48%;font-style:normal}.who .star{border:0;font-size:27px;line-height:26px;text-align:center;color:var(--red)}.who b,.paint b{font-weight:400;font-size:19px;line-height:1.05}.who span,.paint span{font-size:15px;line-height:1.1;color:var(--soft)}.who.off b{color:var(--soft)}.off .star{color:var(--soft)}
 .paint button{border:2px solid #8f563655;border-radius:9px 12px 8px 13px;padding:4px 7px;grid-template-columns:34px 1fr}.paint i{width:32px;height:24px;border-radius:5px 7px 4px 6px}.paint .sel{border-color:var(--red);background:#fff3d6}.paint button:disabled{color:var(--soft)}.paint button:disabled i{opacity:.45}
-.card header{display:flex;justify-content:space-between;align-items:center}.scrap{color:var(--soft)}.scrap b{font-size:28px;font-weight:400;line-height:1;color:var(--red)}
-#brief{font-size:17px;line-height:1.15;color:var(--soft)}#brief b{color:var(--ink);font-weight:400}#brief em{color:#a93620;font-style:normal}
+.card header{display:flex;justify-content:space-between;align-items:center}.scrap{color:var(--soft);white-space:nowrap}.cap{font-size:16px;color:var(--soft)}.scrap b{font-size:28px;font-weight:400;line-height:1;color:var(--red)}
+#brief{flex:1;padding:0 14px;font-size:16px;line-height:1.15;color:var(--soft)}#brief b{color:var(--ink);font-weight:400}#brief em{color:#a93620;font-style:normal}
 .rows{display:flex;flex-direction:column;border-top:2px solid var(--ink)}
 .up{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:2px 4px;border-bottom:1.5px dashed #8f5636aa}
 .up .n{flex:1;min-width:0;font-size:21px;line-height:1}.up .d{display:block;font-size:15px;line-height:1.05;color:var(--soft)}
@@ -72,10 +72,14 @@ button:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
 }
 @media(max-height:470px){
   .card{gap:5px;padding:10px 14px 6px}h2{font-size:30px}.main{font-size:22px;padding:6px 20px 8px}
-  .up{min-height:40px;padding:1px 4px}.up .d{display:none}#paused li{padding:1px 0}.card .text{padding:6px 7px}.card .acts{gap:4px 6px}#title{gap:6px}#title h1{font-size:96px}
+  .up{min-height:40px;padding:1px 4px}.up .n{font-size:20px}.up .d{font-size:15px;line-height:1}#paused li{padding:1px 0}.card .text{padding:6px 7px}.card .acts{gap:4px 6px}#title{gap:6px}#title h1{font-size:96px}
   #install .card{width:min(66%,470px)}#insSteps{font-size:18px}#insSteps li{padding:1px 0}#install .acts{position:sticky;bottom:-6px;margin:0;padding:4px 0;background:#efdfb8}
 }
 @media(prefers-reduced-motion:reduce){.up{animation:none!important}}
+/* the title and the buttons always stay put; only the list between them scrolls, and only if it must */
+#garage .card,#shop .card,#result .card{max-width:480px;overflow:hidden}#garage header,#garage .acts,#shop header,#shop .acts,#result h2,#result p,#result .acts{flex:none}#rNote{font-size:17px;line-height:1.12}#rNote b{font-weight:400;color:#a93620}#rRows,#ups,#fixes,#shopUps{min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch}#ups .up:last-child,#shopUps .up:last-child{border:0}
+@media(min-aspect-ratio:5/4){#garage .card,#shop .card,#result .card{width:min(56%,480px)}}
+@media(max-height:470px){#rRows div{padding:1px 0}#rRows .sum{font-size:23px}#optRows button{min-height:36px}}
 /* boxed in by the app's bar: melt the top edge into the strip around the page */
 body.boxed:not([data-screen=run]) #wrap::after{content:"";position:absolute;inset:0 0 auto;height:22%;background:linear-gradient(var(--soot),#160d0a00);pointer-events:none}
 body.boxed .screen{z-index:1}
@@ -109,8 +113,8 @@ body.boxed .screen{z-index:1}
   <div id="sure" hidden><span>Erase your progress?</span><button id="wipe" class="text">Erase</button><button id="keep" class="text">Keep it</button></div><button id="learn" class="text">Driving lesson</button><button class="text opts">Settings</button><button id="unbar" class="text" hidden>Hide the bar</button><button id="ver" class="text"></button></div>
 </section>
 <section id="garage" class="screen panel" hidden><div class="card">
-  <header><h2>Garage</h2><p class="scrap"><b id="bank">0</b> scrap</p></header>
-  <p id="brief"></p><div id="ups" class="rows"></div>
+  <header><h2>Garage</h2><p id="brief"></p><p class="scrap"><b id="bank">0</b> scrap</p></header>
+  <div id="ups" class="rows"></div>
   <div class="acts"><button id="drive" class="main">Drive out</button><button id="roam" class="text">Free roam</button><button id="book" class="text">Crew</button></div>
 </div></section>
 <section id="haven" class="screen panel" hidden><div class="card">
@@ -128,7 +132,7 @@ body.boxed .screen{z-index:1}
   <div class="acts"><button id="leave" class="main">Drive on</button><button id="fixAll" class="main alt"></button><button id="toUps" class="text">Upgrades</button></div>
 </div></section>
 <section id="options" class="screen panel" hidden><div class="card">
-  <header><h2>Settings</h2></header><div id="optRows"></div>
+  <header><h2>Settings</h2></header><div id="optRows"></div><p id="fit"></p>
   <div class="acts"><button id="optBack" class="main">Done</button><button class="text full" hidden>Full screen</button></div>
 </div></section>
 <section id="install" class="screen panel" hidden><div class="card">
@@ -151,28 +155,27 @@ body.boxed .screen{z-index:1}
 <section id="paused" class="screen" hidden><div class="card">
   <canvas id="chart" aria-label="Map"></canvas>
   <div class="side"><h2 id="pTitle">Paused</h2>
-  <ul><li><b>Left thumb</b> steers. <b>Right</b> slides up for speed, down to brake.</li><li><b>Tap the glass</b> to fire a missile.</li><li><b>Orange</b> is a repair shop, <b>yellow</b> is a job, <b>red</b> is a stronghold.</li></ul>
-  <div class="acts"><button id="resume" class="main">Keep driving</button><button id="guide" class="text">What is on my dash?</button><button class="text opts">Settings</button><button id="quit" class="text">Abandon run</button></div>
-  <p id="fit"></p></div>
+  <p class="cap">Last on the radio</p><ul id="log"></ul>
+  <div class="acts"><button id="resume" class="main">Keep driving</button><button id="guide" class="text">Dash guide</button><button class="text opts">Settings</button><button id="quit" class="text">Abandon run</button></div></div>
 </div></section>
 </div>
 <script>addEventListener("error",()=>{const l=document.getElementById("load");if(l)l.textContent="This device could not start 3D graphics. Close other tabs and reload, or try another browser."})</script>
-<script src="js/three.min.js?v=20"></script>
-<script src="js/world.js?v=20"></script>
-<script src="js/audio.js?v=20"></script>
-<script src="js/car.js?v=20"></script>
-<script src="js/fx.js?v=20"></script>
-<script src="js/weather.js?v=20"></script>
-<script src="js/cockpit.js?v=20"></script>
-<script src="js/cabin.js?v=20"></script>
-<script src="js/map.js?v=20"></script>
-<script src="js/quests.js?v=20"></script>
-<script src="js/life.js?v=20"></script>
-<script src="js/lesson.js?v=20"></script>
-<script src="js/game.js?v=20"></script>
+<script src="js/three.min.js?v=21"></script>
+<script src="js/world.js?v=21"></script>
+<script src="js/audio.js?v=21"></script>
+<script src="js/car.js?v=21"></script>
+<script src="js/fx.js?v=21"></script>
+<script src="js/weather.js?v=21"></script>
+<script src="js/cockpit.js?v=21"></script>
+<script src="js/cabin.js?v=21"></script>
+<script src="js/map.js?v=21"></script>
+<script src="js/quests.js?v=21"></script>
+<script src="js/life.js?v=21"></script>
+<script src="js/lesson.js?v=21"></script>
+<script src="js/game.js?v=21"></script>
 <script>
 // Updates: compare this page's version with version.json, skipping every cache, and reload when it is behind.
-{const BUILD=20,v=document.getElementById('ver');let busy=false;v.textContent='Version '+BUILD;
+{const BUILD=21,v=document.getElementById('ver');let busy=false;v.textContent='Version '+BUILD;
 async function check(tapped){
   if(busy||G.mode==='run'||G.mode==='pause')return;busy=true;if(tapped)v.textContent='Checking';
   try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'}),n=(await r.json()).build;

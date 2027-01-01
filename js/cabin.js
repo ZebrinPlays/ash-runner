@@ -182,15 +182,14 @@ const Cabin=(()=>{
   function pane(d,k,fn){if(d.k===k)return;d.k=k;g=DY.g;g.save();g.setTransform(d.s,0,0,d.s,d.x,d.y);g.beginPath();g.rect(0,0,d.w,d.h);g.clip();fn(d.w,d.h);g.restore();DY.t.needsUpdate=true}
   const digits=(d,t,size,col,bg='#17120f')=>pane(d,t+col,(w,h)=>{g.fillStyle=bg;g.fillRect(0,0,w,h);const q=g.createLinearGradient(0,0,0,h);q.addColorStop(0,'rgba(0,0,0,.4)');q.addColorStop(.3,'rgba(0,0,0,0)');g.fillStyle=q;g.fillRect(0,0,w,h);words(t,w/2,h/2+size*.32,size,col)});
   const glow=(x,y,r,rgb)=>{const q=g.createRadialGradient(x,y,0,x,y,r);q.addColorStop(0,'rgba('+rgb+',.5)');q.addColorStop(1,'rgba('+rgb+',0)');g.fillStyle=q;g.fillRect(x-r,y-r,r*2,r*2)};
-  let said=null,saidL=[],tick=0;
+  let said=null,saidL=[],saidS=19,tick=0;
   function radio(G,w,h){
-    const q=g.createLinearGradient(0,0,0,h);q.addColorStop(0,'#1b2a24');q.addColorStop(1,'#0f1815');g.fillStyle=q;g.fillRect(0,0,w,h);g.translate(-9,-9);const t=G.toasts[0],r=G.radio;glow(74,27,80,t?'120,150,90':'90,120,70');
-    if(t){const a=clamp(t.life*4,0,1);let s=21;g.font=s+'px '+HAND;const w=g.measureText(t.t).width;if(w>122)s*=122/w;g.globalAlpha=a*(t.max-t.life<.5&&G.t%.16<.06?.4:1);words(t.t,74,27.5+s*.32,s,t.c==='#ffe2b8'?K.amber:t.c);g.globalAlpha=1}
-    else if(r){const S=16.5,h=17;if(said!==r){said=r;saidL=wrap(r.t,123,S)}let left=Math.floor((r.max-r.life)/Math.max(1,r.max-1.9)*r.t.length)+1,at=0;for(;at<saidL.length-1&&left>saidL[at].length;at++)left-=saidL[at].length+1;
-      const first=Math.max(0,at-1);for(let i=first;i<=at;i++)words(i<at?saidL[i]:saidL[i].slice(0,Math.max(0,left)),12,(at?24:32)+(i-first)*h,S,K.amber,'left')}
-    else if(G.job){const o=G.job,d=Math.hypot(o.x-G.p.x,o.z-G.p.z);let s=16;g.font=s+'px '+HAND;const w=g.measureText(o.title).width;if(w>122)s*=122/w;words(o.title,74,24.5,s,'#ffd84a');words(d>=995?(d/1000).toFixed(1)+' km':Math.round(d/5)*5+' m',12,41,14.5,K.amber,'left');words(clock(o.t),135,41,14.5,o.t<10&&G.t%.4<.2?'#ff7a4a':K.amber,'right')}
-    else{words(Weather.S.kind.name,12,23,12.5,'rgba(255,184,77,.9)','left');for(let i=0;i<24;i++){const h=1.5+Math.abs(Math.sin(G.t*3+i*1.7)*Math.sin(G.t*1.3+i))*8;line(14+i*5.2,39-h*.5,14+i*5.2,39+h*.5,1.6,'rgba(255,184,77,.55)')}if(G.combo>1)words('x'+G.combo,134,23,14,K.amber,'right')}
-    if(r&&G.t%.7<.45)glow(132,42,9,'255,150,60');for(let y=11;y<46;y+=3)line(9,y,139,y,.6,'rgba(0,0,0,.2)')}
+    const q=g.createLinearGradient(0,0,0,h);q.addColorStop(0,'#1b2a24');q.addColorStop(1,'#0f1815');g.fillStyle=q;g.fillRect(0,0,w,h);g.translate(-9,-9);const r=G.radio;glow(74,27,80,r&&r.urgent?'190,90,50':'90,120,70');
+    // the whole message at once, as big as fits on two lines
+    if(r){if(said!==r){said=r;saidS=19;do saidL=wrap(r.t,124,saidS);while(saidL.length>2&&(saidS-=.5)>12)}const a=clamp(r.life*3,0,1),n=saidL.length,h=saidS*1.02;g.globalAlpha=a*(r.urgent&&r.max-r.life<1.2&&G.t%.3<.1?.45:1);saidL.forEach((l,i)=>words(l,74,27.5+saidS*.32+(i-(n-1)/2)*h,saidS,r.c));g.globalAlpha=1}
+    else{const o=G.job,[a,b,c]=o?[o.title,(d=>d>=995?(d/1000).toFixed(1)+' km':Math.round(d/5)*5+' m')(Math.hypot(o.x-G.p.x,o.z-G.p.z)),'#ffd84a']:goalText();let s=17.5;g.font=s+'px '+HAND;const w=g.measureText(a).width;if(w>122)s*=122/w;words(a,74,25,s,c||K.amber);
+      if(o){words(b,12,42,14.5,K.amber,'left');words(clock(o.t),136,42,14.5,o.t<10&&G.t%.4<.2?'#ff7a4a':K.amber,'right')}else words(b,74,41.5,13.5,'rgba(255,210,150,.85)')}
+    for(let y=11;y<46;y+=3)line(9,y,139,y,.6,'rgba(0,0,0,.16)')}
   function scope(G){
     g=SC.g;const p=G.p,R=33;g.setTransform(1,0,0,1,0,0);g.fillStyle='#13211d';g.fillRect(0,0,256,256);g.setTransform(3.6,0,0,3.6,128,128);const q=g.createRadialGradient(0,0,0,0,0,35);q.addColorStop(0,'#2a4d43');q.addColorStop(1,'#12201c');disc(0,0,36,q);
     for(const r of[12,23,33]){g.strokeStyle='rgba(164,224,170,.3)';g.lineWidth=.8;g.beginPath();g.arc(0,0,r,0,6.3);g.stroke()}line(-33,0,33,0,.6,'rgba(164,224,170,.22)');line(0,-33,0,33,.6,'rgba(164,224,170,.22)');
@@ -227,7 +226,7 @@ const Cabin=(()=>{
     compass(G,dt);
     // windows. Words tick over at about twenty a second, which is as fast as anyone reads
     S.roll=ease(S.roll,G.scrap,dt*6);if(Math.abs(G.scrap-S.roll)<1||G.scrap<S.roll)S.roll=G.scrap;tick+=dt;if(tick>.05){tick=tick%.05;const late=G.time<30;D.radio.k=null;pane(D.radio,1,(w,h)=>radio(G,w,h));
-      digits(D.mph,p.spent&&blink?'empty':''+Math.abs(Math.round(p.speed*2.4)),p.spent&&blink?13:16,p.spent?'#ff7a4a':b?'#ffb04a':'#f0dfb6');digits(D.storm,G.free?'none':G.time>0?clock(G.time):'here!',15,late&&!G.free?(blink?'#ff7a4a':'#a83a22'):'#ffb84d');const sr=''+Math.round(S.roll);digits(D.scrap,sr,sr.length>4?13:15.5,'#2b1a17','#ead6a6');digits(D.shots,''+p.rockets,17,p.rockets?'#ffb84d':blink?'#ff5a34':'#6a2418');digits(D.hp,''+Math.ceil(p.hull),16,lo?'#ff7a4a':'#c4e89a');if(G.free)digits(D.got,G.got+' found',11,K.cyan);
+      digits(D.mph,p.spent&&blink?'empty':''+Math.abs(Math.round(p.speed*2.4)),p.spent&&blink?13:16,p.spent?'#ff7a4a':b?'#ffb04a':'#f0dfb6');digits(D.storm,G.free?'none':G.time>0?clock(G.time):'here!',15,late&&!G.free?(blink?'#ff7a4a':'#a83a22'):'#ffb84d');if(G.scrap>S.was){S.gain=(S.gt>0?S.gain:0)+G.scrap-S.was;S.gt=1.3}S.was=G.scrap;S.gt-=.05;const won=S.gt>0&&S.gain>0,sr=won?'+'+Math.round(S.gain):''+Math.round(S.roll);digits(D.scrap,sr,sr.length>4?13:15.5,won?'#1d6b2c':'#2b1a17',won?'#cfe8a8':'#ead6a6');digits(D.shots,''+p.rockets,17,p.rockets?'#ffb84d':blink?'#ff5a34':'#6a2418');digits(D.hp,''+Math.ceil(p.hull),16,lo?'#ff7a4a':'#c4e89a');if(G.free)digits(D.got,G.got+' found',11,K.cyan);
       const q=G.goal;if(q){const d=Math.hypot(q.x-p.x,q.z-p.z);digits(D.dist,d>=995?(d/1000).toFixed(1)+' km':Math.round(d/5)*5+' m',13,'#2b1a17','#ead6a6')}else digits(D.dist,'',13,'#2b1a17','#ead6a6');
       if(G.hint)pane(D.note,G.hint,(w,h)=>{g.fillStyle='#f3e3a6';g.fillRect(0,0,w,h);const l=wrap(G.hint,106,14);l.forEach((t,i)=>words(t,w/2,h/2+4.6+(i-(l.length-1)/2)*15,14,INK))})}
     W_.note.visible=!!G.hint;if(Math.floor(G.t*20)!==S.sct){S.sct=Math.floor(G.t*20);scope(G)}}

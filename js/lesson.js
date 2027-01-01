@@ -22,11 +22,11 @@ const Tour=(()=>{
     wheel:['Wheel and missile button','Slide your left thumb to steer. Tap the glass, or this red button, to fire a missile. The ring round it fills as the next one loads.'],
     hull:['Health','How much more damage you can take. At zero you are wrecked and lose half your scrap. Repair kits and repair shops fill it up.'],
     storm:['Storm clock','Time until the ash storm arrives. Be home before it reaches zero, or the storm eats your car.'],
-    scrap:['Scrap','Your money from this run. You keep it when you get home, then spend it on upgrades in the garage.'],
+    scrap:['Scrap','Your money from this run. It turns green to show what you just earned. Get home to keep it, then buy upgrades in the garage.'],
     shots:['Missiles','How many you have left. Your guns never run out, missiles do. Wrecked raiders sometimes drop more.'],
     caches:['Caches','One light for every cache you need today. When they are all lit, the compass turns green and points home.'],
     scope:['Radar','You are the arrow in the middle, and up is straight ahead. It shows what is around you, even behind.',[['#6fe3f2','Cache'],['#9be886','Home'],['#ff9a3c','Repair shop'],['#ffd84a','Radio job'],['#ff4a2c','Raiders']]],
-    radio:['Radio','Messages from home, and news such as what you just picked up.'],
+    radio:['Radio','Tells you what to do next. News from home breaks in when it matters. Missed one? Pause shows the last few.'],
     tyres:['Tyres','Green is good, red is nearly gone. A burst tyre pulls you to one side. Repair shops fix them.'],
     rev:['Reverse','Stuck? Hold this. You brake first, then back up for as long as you hold it.'],
     pause:['Pause','Stops everything and opens the map. This guide is in there too.'],
@@ -77,7 +77,7 @@ const Lesson=(()=>{
   // before the rules run: nothing from a normal day may happen
   function pre(){G.time=150;run.spawn=run.jobT=run.atk=1e6;run.wave=0;p.inv=1;G.homeward=false}
   function step(dt){
-    lay();queue=[];if(won>0){won-=dt;if(won<=0){if(++n>=STEPS.length)return over();pageOn()}return}
+    lay();queue=[];G.radio=null;if(won>0){won-=dt;if(won<=0){if(++n>=STEPS.length)return over();pageOn()}return}
     if(STEPS[n][5](dt)){won=.9;slip.classList.add('yes');q('h3').textContent=['Good','That is it','Nice','Got it'][n%4];thumb.hidden=ring.hidden=true;Sound.play.ready();buzz(30)}
   }
   function over(){save.taught=true;store();touches={};for(const k in keys)keys[k]=false;G.mode='pause';Sound.drive({speed:0,throttle:0,boost:0,slip:0,storm:0,on:false});n=STEPS.length-1;for(const k of pickups)k.on=k.visible=false;
