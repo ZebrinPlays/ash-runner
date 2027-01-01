@@ -5,9 +5,11 @@
 <title>Ash Runner</title>
 <meta name="description" content="Drive out, fight for scrap, beat the storm home. A wasteland driving game that runs in your browser.">
 <link rel="canonical" href="https://zebrinplays.github.io/ash-runner/">
-<meta property="og:title" content="Ash Runner"><meta property="og:type" content="website"><meta property="og:url" content="https://zebrinplays.github.io/ash-runner/">
+<meta property="og:title" content="Ash Runner"><meta property="og:type" content="video.other"><meta property="og:url" content="https://zebrinplays.github.io/ash-runner/">
 <meta property="og:description" content="Drive out, fight for scrap, beat the storm home. A wasteland driving game that runs in your browser.">
-<meta property="og:image" content="https://zebrinplays.github.io/ash-runner/share.jpg"><meta name="twitter:card" content="summary_large_image">
+<meta property="og:image" content="https://zebrinplays.github.io/ash-runner/trailer.jpg"><meta property="og:image:width" content="1280"><meta property="og:image:height" content="720"><meta property="og:image:alt" content="Ash Runner trailer">
+<meta property="og:video" content="https://zebrinplays.github.io/ash-runner/trailer.mp4"><meta property="og:video:secure_url" content="https://zebrinplays.github.io/ash-runner/trailer.mp4"><meta property="og:video:type" content="video/mp4"><meta property="og:video:width" content="1280"><meta property="og:video:height" content="720">
+<meta name="twitter:card" content="summary_large_image">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -84,6 +86,7 @@ button:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
 #newsList article{padding:7px 4px 8px;border-bottom:1px dashed #8f563688}#newsList article:last-child{border:0}#newsList h3{margin:0;display:flex;justify-content:space-between;align-items:baseline;gap:10px;font-weight:400;font-size:21px;line-height:1.1}#newsList h3 span{font-size:15px;color:var(--soft);white-space:nowrap}#newsList h3 b{font-weight:400;color:#fff3d6;background:var(--red);border-radius:6px 8px 5px 7px;padding:0 7px;margin-right:5px}
 #newsList ul{display:block;margin:3px 0 0;padding:0 0 0 17px;list-style:disc}#newsList li{display:list-item;border:0;padding:1px 0;font-size:16px;line-height:1.15;color:var(--ink)}#newsDot{font-style:normal;display:inline-block;min-width:20px;margin-left:7px;padding:0 5px;border-radius:10px;background:#c2452d;color:#fff3d6;font-size:15px;line-height:20px;text-align:center;vertical-align:2px}#newsDot[hidden]{display:none}
 /* --k: how short this screen is compared with a normal phone on its side. Set by scaleMenus in game.js */
+#share .card{max-width:500px;overflow:hidden}.two{display:grid;grid-template-columns:minmax(0,310px) 128px;justify-content:space-between;gap:14px;align-items:center;min-height:0}#film{position:relative;aspect-ratio:16/9;border:2px solid var(--ink);border-radius:9px 12px 8px 13px;overflow:hidden;background:#160d0a}#film video{display:block;width:100%;height:100%;object-fit:cover}#filmGo{position:absolute;inset:0;width:100%;display:flex;align-items:center;justify-content:center;background:none;border:0}#filmGo svg{width:62px;height:62px;padding:10px 8px 10px 14px;border-radius:50%;background:#1d1210c9;fill:#f3e2bd}#film.on svg{opacity:0}#qr svg{display:block;width:100%;padding:8px;background:#fff6e0;border-radius:6px;stroke:#1d1210}#qr p{font-size:16px;line-height:1.1;text-align:center;margin-top:5px}#shareSay{font-size:18px;line-height:1.15}@container (min-aspect-ratio:5/4){#share .card{width:min(92%,500px)}}
 .card{zoom:var(--k)}
 /* the title and the buttons always stay put; only the list between them scrolls, and only if it must */
 #garage .card,#shop .card,#result .card{max-width:480px;overflow:hidden}#garage header,#garage .acts,#shop header,#shop .acts,#result h2,#result p,#result .acts{flex:none}#rNote{font-size:17px;line-height:1.12}#rNote b{font-weight:400;color:#a93620}#rRows,#ups,#fixes,#shopUps{min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch}#ups .up:last-child,#shopUps .up:last-child{border:0}
@@ -178,7 +181,7 @@ const GET=(()=>{const $_=id=>document.getElementById(id),ua=navigator.userAgent,
 <section id="title" class="screen" hidden>
   <h1>Ash<br>Runner</h1><p id="best"></p>
   <div class="acts"><button id="go" class="main">Start driving</button><button id="fresh" class="text" hidden>New game</button>
-  <div id="sure" hidden><span>Erase your progress?</span><button id="wipe" class="text">Erase</button><button id="keep" class="text">Keep it</button></div><button id="learn" class="text">Driving lesson</button><button id="newsBtn" class="text">What's new<i id="newsDot" hidden></i></button><button class="text opts">Settings</button><button id="unbar" class="text" hidden>Add to Home Screen</button><button id="ver" class="text"></button></div>
+  <div id="sure" hidden><span>Erase your progress?</span><button id="wipe" class="text">Erase</button><button id="keep" class="text">Keep it</button></div><button id="learn" class="text">Driving lesson</button><button id="newsBtn" class="text">What's new<i id="newsDot" hidden></i></button><button class="text opts">Settings</button><button class="text send">Share</button><button id="unbar" class="text" hidden>Add to Home Screen</button><button id="ver" class="text"></button></div>
 </section>
 <section id="town" class="screen" hidden>
   <div class="plate"><b id="townDay"></b><span id="townSky"></span><span class="scrap"><b id="townBank">0</b> scrap</span></div>
@@ -219,7 +222,7 @@ const GET=(()=>{const $_=id=>document.getElementById(id),ua=navigator.userAgent,
 </div></section>
 <section id="result" class="screen panel" hidden><div class="card">
   <h2 id="rTitle"></h2><p id="rNote"></p><div id="rRows"></div>
-  <div class="acts"><button id="next" class="main">Back to Haven</button><button id="again" class="text">Straight back out</button></div>
+  <div class="acts"><button id="next" class="main">Back to Haven</button><button id="again" class="text">Straight back out</button><button class="text send">Share</button></div>
 </div></section>
 <section id="shop" class="screen panel" hidden><div class="card">
   <header><h2>Repair shop</h2><p class="scrap"><b id="till">0</b> scrap</p></header>
@@ -238,6 +241,13 @@ const GET=(()=>{const $_=id=>document.getElementById(id),ua=navigator.userAgent,
   <header><h2>What's new</h2><p id="newsSince"></p></header><div id="newsList" tabindex="0"></div>
   <div class="acts"><button id="newsBack" class="main">Done</button></div>
 </div></section>
+<section id="share" class="screen panel" hidden><div class="card">
+  <header><h2>Send to a friend</h2></header>
+  <div class="two"><div id="film"><video playsinline loop preload="none" poster="trailer.jpg"></video><button id="filmGo" aria-label="Play the trailer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg></button></div>
+  <div id="qr"><svg viewBox="0 0 29 29" role="img" aria-label="Code that opens the game"><path transform="translate(0 .5)" d="M0 0.5h7m1 0h1m2 0h1m1 0h1m2 0h1m2 0h2m1 0h7m-29 1h1m5 0h1m1 0h2m1 0h3m2 0h3m3 0h1m5 0h1m-29 1h1m1 0h3m1 0h1m2 0h1m3 0h1m5 0h1m2 0h1m1 0h3m1 0h1m-29 1h1m1 0h3m1 0h1m1 0h2m1 0h7m1 0h1m2 0h1m1 0h3m1 0h1m-29 1h1m1 0h3m1 0h1m3 0h7m2 0h1m2 0h1m1 0h3m1 0h1m-29 1h1m5 0h1m3 0h1m1 0h1m1 0h1m1 0h1m2 0h2m1 0h1m5 0h1m-29 1h7m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h7m-21 1h1m1 0h3m1 0h2m1 0h1m1 0h1m-20 1h1m1 0h2m1 0h3m3 0h1m2 0h1m2 0h3m2 0h1m2 0h1m1 0h2m-28 1h3m3 0h1m1 0h1m1 0h1m4 0h1m2 0h6m3 0h1m-28 1h2m1 0h3m1 0h1m1 0h1m5 0h3m1 0h1m1 0h3m1 0h2m-28 1h3m1 0h1m3 0h1m1 0h2m1 0h2m3 0h1m1 0h3m5 0h1m-28 1h3m1 0h3m1 0h1m2 0h3m2 0h1m1 0h1m3 0h1m1 0h2m-27 1h1m1 0h4m3 0h1m1 0h2m2 0h1m1 0h1m1 0h2m1 0h1m3 0h3m-29 1h1m1 0h1m2 0h2m2 0h3m4 0h2m1 0h3m2 0h1m1 0h3m-27 1h2m3 0h1m2 0h1m4 0h1m2 0h2m1 0h2m1 0h1m2 0h1m-27 1h1m2 0h1m1 0h1m1 0h1m1 0h6m5 0h1m1 0h3m1 0h1m-27 1h1m3 0h1m3 0h3m3 0h1m1 0h1m2 0h2m1 0h1m1 0h3m-28 1h1m2 0h2m1 0h2m2 0h2m1 0h5m2 0h2m1 0h2m1 0h1m-25 1h2m3 0h1m1 0h1m2 0h1m2 0h1m1 0h1m2 0h1m5 0h1m-26 1h3m2 0h2m2 0h1m1 0h2m3 0h2m1 0h7m-19 1h2m1 0h1m4 0h5m3 0h5m-29 1h7m1 0h2m4 0h1m1 0h2m1 0h2m1 0h1m1 0h2m1 0h1m-28 1h1m5 0h1m1 0h1m2 0h3m2 0h1m1 0h1m1 0h1m3 0h2m1 0h2m-29 1h1m1 0h3m1 0h1m2 0h2m4 0h1m1 0h1m2 0h5m1 0h3m-29 1h1m1 0h3m1 0h1m1 0h2m1 0h1m1 0h4m2 0h3m1 0h3m2 0h1m-29 1h1m1 0h3m1 0h1m1 0h3m6 0h3m3 0h1m2 0h1m1 0h1m-29 1h1m5 0h1m2 0h1m1 0h1m2 0h1m1 0h1m3 0h1m1 0h1m2 0h1m1 0h1m-28 1h7m1 0h2m2 0h2m1 0h1m3 0h2m2 0h3m1 0h1"/></svg><p>Friend next to you? They can scan this.</p></div></div>
+  <p id="shareSay">It is free and plays right from the link, on a phone or a computer.</p>
+  <div class="acts"><button id="shareGo" class="main">Send the link</button><button id="shareCopy" class="text">Copy the link</button><button id="shareBack" class="text">Back</button></div>
+</div></section>
 <div id="lesson" hidden>
   <div class="ring"></div><i class="thumb"></i>
   <div class="slip"><h3></h3><p></p><div class="foot"><span class="dots"></span><button class="text">Skip</button></div></div>
@@ -255,43 +265,44 @@ const GET=(()=>{const $_=id=>document.getElementById(id),ua=navigator.userAgent,
   <canvas id="chart" aria-label="Map"></canvas>
   <div class="side"><h2 id="pTitle">Paused</h2><p id="pJob" class="cap"></p>
   <p class="cap">Last on the radio</p><ul id="log"></ul>
-  <div class="acts"><button id="resume" class="main">Keep driving</button><button id="view" class="text">Change view</button><button id="guide" class="text">Dash guide</button><button class="text opts">Settings</button><button id="quit" class="text">Abandon run</button></div></div>
+  <div class="acts"><button id="resume" class="main">Keep driving</button><button id="view" class="text">Change view</button><button id="guide" class="text">Dash guide</button><button class="text opts">Settings</button><button class="text send">Share</button><button id="quit" class="text">Abandon run</button></div></div>
 </div></section>
 </div>
 <script>addEventListener("error",()=>{const l=document.getElementById("load");if(l)l.textContent="This device could not start 3D graphics. Close other tabs and reload, or try another browser."})</script>
-<script src="js/screen.js?v=3505"></script>
-<script src="js/three.min.js?v=3505"></script>
-<script src="js/world.js?v=3505"></script>
-<script src="js/audio.js?v=3505"></script>
-<script src="js/samples.js?v=3505"></script>
-<script src="js/car.js?v=3505"></script>
-<script src="js/fx.js?v=3505"></script>
-<script src="js/rigs.js?v=3505"></script>
-<script src="js/rides.js?v=3505"></script>
-<script src="js/weather.js?v=3505"></script>
-<script src="js/cockpit.js?v=3505"></script>
-<script src="js/cabin.js?v=3505"></script>
-<script src="js/map.js?v=3505"></script>
-<script src="js/quests.js?v=3505"></script>
-<script src="js/life.js?v=3505"></script>
-<script src="js/danger.js?v=3505"></script>
-<script src="js/patrol.js?v=3505"></script>
-<script src="js/finds.js?v=3505"></script>
-<script src="js/craft.js?v=3505"></script>
-<script src="js/deco.js?v=3505"></script>
-<script src="js/regions.js?v=3505"></script>
-<script src="js/hits.js?v=3505"></script>
-<script src="js/chase.js?v=3505"></script>
-<script src="js/storm.js?v=3505"></script>
-<script src="js/lesson.js?v=3505"></script>
-<script src="js/town.js?v=3505"></script>
-<script src="js/notes.js?v=3505"></script>
-<script src="js/missions.js?v=3505"></script>
-<script src="js/light.js?v=3505"></script>
-<script src="js/game.js?v=3505"></script>
+<script src="js/screen.js?v=3506"></script>
+<script src="js/three.min.js?v=3506"></script>
+<script src="js/world.js?v=3506"></script>
+<script src="js/audio.js?v=3506"></script>
+<script src="js/samples.js?v=3506"></script>
+<script src="js/car.js?v=3506"></script>
+<script src="js/fx.js?v=3506"></script>
+<script src="js/rigs.js?v=3506"></script>
+<script src="js/rides.js?v=3506"></script>
+<script src="js/weather.js?v=3506"></script>
+<script src="js/cockpit.js?v=3506"></script>
+<script src="js/cabin.js?v=3506"></script>
+<script src="js/map.js?v=3506"></script>
+<script src="js/quests.js?v=3506"></script>
+<script src="js/life.js?v=3506"></script>
+<script src="js/danger.js?v=3506"></script>
+<script src="js/patrol.js?v=3506"></script>
+<script src="js/finds.js?v=3506"></script>
+<script src="js/craft.js?v=3506"></script>
+<script src="js/deco.js?v=3506"></script>
+<script src="js/regions.js?v=3506"></script>
+<script src="js/hits.js?v=3506"></script>
+<script src="js/chase.js?v=3506"></script>
+<script src="js/storm.js?v=3506"></script>
+<script src="js/lesson.js?v=3506"></script>
+<script src="js/town.js?v=3506"></script>
+<script src="js/notes.js?v=3506"></script>
+<script src="js/missions.js?v=3506"></script>
+<script src="js/light.js?v=3506"></script>
+<script src="js/game.js?v=3506"></script>
+<script src="js/share.js?v=3506"></script>
 <script>
 // Updates: compare this page's version with version.json, skipping every cache, and reload when it is behind.
-{const BUILD=3505,v=document.getElementById('ver');let busy=false;v.textContent='Version '+verName(BUILD);
+{const BUILD=3506,v=document.getElementById('ver');let busy=false;v.textContent='Version '+verName(BUILD);
 async function check(tapped){
   if(busy||G.mode==='run'||G.mode==='pause')return;busy=true;if(tapped)v.textContent='Checking';
   try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'}),n=(await r.json()).build;

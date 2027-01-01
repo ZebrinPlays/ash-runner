@@ -2,6 +2,7 @@
 // 3501 reads as 0.35.1: bigger updates move the middle number, fixes the last. Up to 34 they were counted one by one
 const verName=v=>v<100?'0.'+v+'.0':(v/1e4|0)+'.'+(v%1e4/100|0)+'.'+v%100;
 const NOTES=[
+  {v:3506,t:'Bring a friend',l:['New: Share, on the title screen, the pause menu and after every trip. Send the game in a message, copy the link, or let a friend next to you scan the code.','There is a new trailer. Watch it on the Share card. Some apps also play it when you send them the link.']},
   {v:3505,t:'Turn your phone',l:['The game plays sideways only. Hold your phone upright and it pauses and asks you to turn it.']},
   {v:3504,t:'No more black bar',l:['On iPhones with a Dynamic Island, the black bar with a speaker icon should no longer stretch over the side of the screen while you play.']},
   {v:3502,t:'Always sideways',l:['The game now always plays in landscape. Hold your phone upright, or keep rotation lock on, and the game stays on its side.','Sharing the link is easier: on a phone it opens a page that walks people through adding the game to their Home Screen. On most Android phones it is one button.']},
