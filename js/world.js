@@ -74,11 +74,37 @@ const swell=(x,z)=>11*Math.sin(x*.0043+1)*Math.cos(z*.0037)+6*Math.sin(x*.009+z*
 // repair shops beside the crossroads: a few near home, then scattered over the whole map
 const SHOPS=[];for(const[hi,lo]of[[OLD,-1],[RN,OLD]])for(let i=-hi;i<=hi;i++)for(let j=-hi;j<=hi;j++){if(Math.abs(i)<=lo&&Math.abs(j)<=lo)continue;const r=seeded(hash2(i,j,5)),near_=[[-1,0],[1,1],[1,-2],[-2,1],[0,2],[2,-1],[-1,-2],[2,2]].some(q=>q[0]===i&&q[1]===j);if(!near_&&(r()>.2||Math.abs(i)<3&&Math.abs(j)<3))continue;
   const s=r()<.5?1:-1;let x=i*S+s*36,z=j*S+36;x=roadV(i,z)+s*36;z=roadH(j,x)+36;if(areaOf(placeMap,x,z).some(p=>Math.hypot(p.x-x,p.z-z)<p.r*1.3+18))continue;if(edgeAt(x,z)<150)x=z=1e6;SHOPS.push({x,z,ry:s>0?Math.PI/2:-Math.PI/2,i:x<1e6?i:9e3,j,n:SHOPS.length})}// one that would stand in a cliff goes, its number stays
-const PADS=[...PLACES.map(p=>({x:p.x,z:p.z,a:p.r*(p.id==='town'?.9:.75),b:p.r*1.3})),{x:-6,z:-45,a:98,b:165},...SHOPS.map(q=>({x:q.x,z:q.z,a:17,b:46}))].map(q=>({...q,y:swell(q.x,q.z)}));
+const riverX=z=>205+150*Math.sin(z*.0031+.5)+38*Math.sin(z*.011),RIVER=2304;// dry rivers, one every RIVER metres
+// ---- sights: things worth looking at between the places. Where each one stands is worked out here, what it looks like is in sights.js ----
+// kind: [room it needs, how common in each land: waste, salt, canyons, cinders, deadlands]. OVER ones stand across a road and you drive through or under them
+const SIGHT_={liner:[62,3,6,0,2,1],statue:[36,4,2,3,2,3],ferris:[40,5,2,1,2,3],array:[44,3,4,2,1,2],oasis:[34,6,1,4,0,2],diner:[32,6,2,3,1,0],windfarm:[46,3,4,1,1,0],jet:[36,4,3,2,4,3],
+  cooling:[50,1,0,0,7,2],digger:[44,1,3,2,6,1],lighthouse:[24,0,8,0,0,1],whale:[36,1,8,0,0,0],sub:[42,1,7,0,1,1],town:[40,4,0,9,1,0],rocks:[28,2,0,8,1,0],volcano:[50,0,0,0,8,1],mech:[40,2,1,2,4,6],shrooms:[28,0,0,0,0,9],dino:[26,5,1,4,0,1]},
+  OVER_={hull:[34,4,4,2,4,2],flyover:[62,6,2,2,5,3],viaduct:[62,3,1,7,2,1],ribs:[38,1,4,2,2,8],platform:[34,1,7,0,2,0],guards:[26,2,1,6,2,2],ring:[30,0,1,0,2,7]};
+const SIGHTS=[];
+{const grid=new Map(),cell=v=>Math.floor(v/512),note=q=>{const k=cell(q.x)*4096+cell(q.z);grid.has(k)?grid.get(k).push(q):grid.set(k,[q])},
+    crowd=(x,z,r,m)=>{for(let i=-1;i<2;i++)for(let j=-1;j<2;j++)for(const q of grid.get((cell(x)+i)*4096+cell(z)+j)||NONE)if(Math.hypot(q.x-x,q.z-z)<q.r+r+m)return true;return false},
+    shopNear=(x,z,r)=>{for(let i=Math.round(x/S)-1;i<Math.round(x/S)+2;i++)for(let j=Math.round(z/S)-1;j<Math.round(z/S)+2;j++){const q=shopAt.get(i*4096+j);if(q&&Math.hypot(q.x-x,q.z-z)<r+26)return true}return false},shopAt=new Map(SHOPS.filter(q=>q.x<1e6).map(q=>[q.i*4096+q.j,q])),
+    ok=(x,z,r,home)=>Math.hypot(x+6,z+45)>home+r&&edgeAt(x,z)>CLIFF+r*.6&&Math.max(Math.abs(x),Math.abs(z))<HALF-420&&!areaOf(placeMap,x,z).some(p=>Math.hypot(p.x-x,p.z-z)<p.r+r*.75)&&!shopNear(x,z,r)&&!crowd(x,z,r,8),
+    add=(id,x,z,ry,r,over,o=0)=>{const q={id,x,z,ry,r,over,o,n:SIGHTS.length,l:landAt(x,z)};SIGHTS.push(q);note(q);return q},
+    at=(v,k,t,o)=>{const f=u=>v?roadV(k,u):roadH(k,u),c=f(t),d=f(t+1)-c,l=Math.hypot(1,d);return v?[c+o/l,t-o*d/l,Math.atan2(d,1)]:[t-o*d/l,c+o/l,Math.atan2(1,d)]},
+    beside=(id,v,k,t,s)=>{const r=SIGHT_[id][0],o=s*(r+(id==='oasis'||id==='dino'||id==='lighthouse'?12:19)),[x,z]=at(v,k,t,o),[a,b]=at(v,k,t,0);return[id,x,z,Math.atan2(a-x,b-z),r,false,s]},
+    last=new Map(),choose=(T_,l,r,x,z)=>{let sum=0;const c=Object.keys(T_).map(k=>{let w=T_[k][l+1];if(w)for(let i=-1;i<2;i++)for(let j=-1;j<2;j++)for(const q of grid.get((cell(x)+i*3)*4096+cell(z)+j*3)||NONE)if(q.id===k)w*=.1;for(let i=-1;i<2;i++)for(let j=-1;j<2;j++)for(const q of grid.get((cell(x)+i)*4096+cell(z)+j)||NONE)if(q.id===k)w=0;sum+=w;return[k,w]});let n=r()*sum;for(const[k,w]of c)if(w&&(n-=w)<=0)return k;return null};
+  // around Haven everything is laid out by hand: this is what every new player sees first. [kind, north-south road?, road, metres along it, side]
+  for(const[id,v,k,t,s]of[['ferris',1,0,212,1],['liner',1,0,330,-1],['flyover',1,0,470,0],['diner',0,0,-205,1],['statue',0,0,-250,-1],['dino',0,0,175,-1],['oasis',0,0,455,1],['jet',1,0,-310,-1],['hull',1,0,-590,0],['ribs',0,0,-700,0],['viaduct',0,0,770,0],['windfarm',1,1,-250,1],['array',1,-1,250,-1],
+    ['hull',1,1,230,0],['rocks',1,-1,-250,-1],['guards',1,1,1190,0],['platform',0,1,-820,0],['viaduct',1,0,1150,0],['flyover',0,-1,-780,0],['mech',1,1,1480,1],['town',0,0,1480,-1],['ferris',0,0,-1560,1],['oasis',1,0,-880,1],['oasis',1,0,1290,-1],['digger',0,-1,960,-1]]){
+    if(s){const q=beside(id,v,k,t,s);if(ok(q[1],q[2],q[4]*.8,95))add(...q)}else{const[x,z,h]=at(v,k,t,0);if(ok(x,z,24,150))add(id,x,z,h,OVER_[id][0],true)}}
+  // the bridges: wherever an east-west road crosses a dry river
+  for(let j=-RN;j<=RN;j++)for(let n=-7;n<=7;n++){let x=riverX(j*S)+n*RIVER,z=0;for(let i=0;i<4;i++){z=roadH(j,x);x=riverX(z)+n*RIVER}const i=Math.round(x/S);if(j%HWY&&edgeAt(x,z)<CLIFF+60)continue;if(Math.abs(i)<=RN&&Math.abs(x-roadV(i,z))<62||!ok(x,z,40,170))continue;add('bridge',x,z,at(0,j,x,0)[2],44,true)}
+  // then the rest of the map, road by road and block by block
+  const r=seeded(6161),N_=RN-1;
+  for(let v=0;v<2;v++)for(let k=-RN;k<=RN;k++)for(let a=-RN;a<RN;a++){const q=r(),t=(a+.5)*S+(r()-.5)*46,e=r();if(q>.17)continue;const[x,z,h]=at(v,k,t,0);if(k%HWY&&edgeAt(x,z)<CLIFF+110)continue;const id=choose(OVER_,landAt(x,z),()=>e,x,z);if(id&&ok(x,z,24,300))add(id,x,z,h,OVER_[id][0],true)}
+  for(let a=-N_;a<N_;a++)for(let b=-N_;b<N_;b++){const q=r(),v=r()<.5,f=r(),s=r()<.5?1:-1,e=r(),X=(a+.5)*S,Z=(b+.5)*S;if(q>.8)continue;if(areaOf(placeMap,X,Z).some(p=>p.x===X&&p.z===Z))continue;const id=choose(SIGHT_,landAt(X,Z),()=>e,X,Z);if(!id)continue;const k=(v?a:b)+(s<0?1:0),c=beside(id,v,k,(v?Z:X)+(f-.5)*90,s);if(ok(c[1],c[2],c[4]*.85,300)&&roadDist(c[1],c[2])>c[4]+8)add(...c)}
+}
+const sightMap=bucket(SIGHTS,q=>q.r+30),sightsOf=new Map();for(const q of SIGHTS){const k=Math.round(q.x/S)*4096+Math.round(q.z/S);sightsOf.has(k)?sightsOf.get(k).push(q):sightsOf.set(k,[q])}
+const PADS=[...PLACES.map(p=>({x:p.x,z:p.z,a:p.r*(p.id==='town'?.9:.75),b:p.r*1.3})),{x:-6,z:-45,a:98,b:165},...SHOPS.map(q=>({x:q.x,z:q.z,a:17,b:46})),...SIGHTS.map(q=>({x:q.x,z:q.z,a:q.id==='bridge'?40:q.over?26:q.r*.8,b:q.id==='bridge'?105:q.over?92:q.r+52,cut:q.id==='bridge',pond:q.id==='oasis'}))].map(q=>({...q,y:swell(q.x,q.z)}));
 // neighbours whose ground overlaps share one level
 {const m=new Map();for(const q of PADS){const i=Math.floor(q.x/S),j=Math.floor(q.z/S);let hit;for(let a=-1;a<2&&!hit;a++)for(let b=-1;b<2&&!hit;b++)for(const o of m.get((i+a)*4096+j+b)||NONE)if(Math.hypot(o.x-q.x,o.z-q.z)<Math.max(o.b+q.a,o.a+q.b)){hit=o;break}if(hit)q.y=hit.y;const k=i*4096+j;m.has(k)?m.get(k).push(q):m.set(k,[q])}}
 const padMap=bucket(PADS,q=>q.b+CH);
-const riverX=z=>205+150*Math.sin(z*.0031+.5)+38*Math.sin(z*.011),RIVER=2304;// dry rivers, one every RIVER metres
 const mesa=(x,z,g=regionAt(x,z))=>smooth(.22-.2*g[2],.5-.22*g[2],Math.sin(x*.0062+1.1)*Math.sin(z*.0058+.4))*(1-g[0])*(1-.6*g[3]);// where the high rock is; roads cut canyons through it
 // How wild the land is: 0 around Haven, 1 in the far deadlands. Off the road it gets steeper and lumpier, and even the roads start to heave.
 const wild=(x,z)=>smooth(1300,10500,Math.hypot(x,z));
@@ -97,7 +123,9 @@ function rawHeight(x,z,pads){
   if(e<75){const q=e+7*Math.sin(x*.043+z*.021)+4*Math.sin(z*.097-x*.05),c=1-smooth(15,45,q);if(c>0)h+=c*(54+9*Math.sin(x*.013)*Math.cos(z*.015)+3*Math.sin(x*.11+z*.07))*smooth(17,42,highway(x,z)+3*Math.sin(x*.07+z*.05))}
   const rx=riverX(z),rz=.465*Math.cos(z*.0031+.5)+.418*Math.cos(z*.011),rv=Math.abs(x-rx-Math.round((x-rx)/RIVER)*RIVER)/Math.sqrt(1+rz*rz);
   if(rv<34)h-=w*(1-M)*2.6*(1-smooth(5,34,rv))*smooth(11,40,rd);// a shallow dry river bed, no banks to fall off
-  for(const q of pads){const d=Math.hypot(x-q.x,z-q.z);if(d<q.b)h=lerp(q.y,h,smooth(q.a,q.b,d))}
+  for(const q of pads){const d=Math.hypot(x-q.x,z-q.z);if(d<q.b){h=lerp(q.y,h,smooth(q.a,q.b,d));if(q.pond&&d<26)h-=2.6*(1-smooth(9,26,d+2*Math.sin(x*.3)*Math.cos(z*.27)))}}
+  // under a bridge the river has cut a real gorge; the road stays level on top
+  if(rv<30)for(const q of pads)if(q.cut){const d=Math.hypot(x-q.x,z-q.z);if(d<q.b)h-=(1-smooth(50,q.b,d))*10*(1-smooth(6,30,rv))*smooth(8.5,20,rd)}
   const d=Math.max(Math.abs(x),Math.abs(z))+12*Math.sin(x*.02+z*.017);
   return d>HALF-196?h+smooth(HALF-196,HALF,d)*(120+45*Math.sin(x*.013)*Math.cos(z*.011)+20*Math.sin((x+z)*.05)):h;
 }
@@ -322,7 +350,8 @@ const clear=(x,z,r)=>{if(!free(x,z,r))return false;for(let i=Math.floor((x-r)/16
 const hutAt=(x,z,ry)=>{if(roadDist(x,z)<11)return;put('hut',x,z,ry);rect(x,z,3.6,3.2,ry,4)};
 // loose things that ended up inside something solid are left out
 function settle(t){for(const k in t.by)for(const it of t.by[k])if(it.kind)for(const s of near(solids,it.x,it.z)){const q=it.r*.7,dx=it.x-s.x,dz=it.z-s.z;if(s.r?Math.hypot(dx,dz)<s.r+q:Math.max(Math.abs(dx*s.co-dz*s.si)-s.hx,Math.abs(dx*s.si+dz*s.co)-s.hz)<q){it.dud=true;it.alive=false}}}
-const inPlace=(x,z,k=1)=>areaOf(placeMap,x,z).find(p=>Math.hypot(x-p.x,z-p.z)<p.r*k);
+const inPlace=(x,z,k=1)=>areaOf(placeMap,x,z).find(p=>Math.hypot(x-p.x,z-p.z)<p.r*k)||inSight(x,z);
+const inSight=(x,z,m=0)=>areaOf(sightMap,x,z).find(q=>Math.hypot(x-q.x,z-q.z)<q.r+m);
 const addObj=m=>{scene.add(m);cur.objs.push(m);special.push(m);return m};
 const landmark=(geo,x,z,ry=0,dy=0,mat=MAT)=>{const m=new T.Mesh(geo,mat);m.position.set(x,terrain(x,z)+dy,z);m.rotation.y=ry;m.castShadow=mat===MAT;m.receiveShadow=true;m.matrixAutoUpdate=false;m.updateMatrix();return addObj(m)};
 const local=(x,z,ry,lx,lz)=>[x+lx*Math.cos(ry)+lz*Math.sin(ry),z-lx*Math.sin(ry)+lz*Math.cos(ry)];
