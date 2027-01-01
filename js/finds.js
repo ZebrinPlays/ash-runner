@@ -123,7 +123,7 @@ const Finds=(()=>{
   function helped(o){const d=D(),n=d.f[o.i]=(d.f[o.i]||0)+1;if(n===MAX){const k=THINGS.find(q=>q.l===o.l&&!d.k.includes(q.i)&&!d.h.includes(q.i));if(k)d.h.push(k.i);pop(260*loot(),o.n+' gives you a gift'+(k?' and marks something on your map':''),WHITE)}store()}
   // ---- for the rest of the game ----
   const set=l=>count(l,D().k,8)===8;
-  function dirn(o){const a=((Math.atan2(o.q.x,o.q.z)/TAU*8+8.5)|0)%8;return['north','north-east','east','south-east','south','south-west','west','north-west'][a]}
+  function dirn(o){const a=((Math.atan2(-o.q.x,o.q.z)/TAU*8+8.5)|0)%8;return['north','north-east','east','south-east','south','south-west','west','north-west'][a]}
   // the two pages in the trophy hall. The next few of each set come with a clue
   function page(k){const d=D();
     if(k==='things')return SETS.map((s,l)=>{const n=count(l,d.k,8),open=Biomes.open(l);return`<div class="set"><b>${s.n}</b><em>${n} of 8</em><span>${n===8?'Complete: ':'All 8: '}${s.perk}</span></div>`+(open||n?THINGS.filter(o=>o.l===l).map(o=>{const g=d.k.includes(o.i);return`<div class="who${g?'':' off'}"><i class="star">${g?'★':'☆'}</i><b>${g?o.n:'Near '+o.q.name}</b><span>${g?'Found near '+o.q.name:(Math.hypot(o.q.x,o.q.z)/1000).toFixed(1)+' km '+dirn(o)+' of Haven'}</span></div>`}).join(''):`<div class="who off"><i class="star">☆</i><b>Build the gear for this land first</b><span>${LANDS[l]}</span></div>`)}).join('');
