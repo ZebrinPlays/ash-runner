@@ -129,6 +129,7 @@ function die(why){p.dead=.001;run.why=why;explode(p.x+Math.sin(p.h)*4,p.y+1,p.z+
 // so where it gets hit decides how it spins. body(): {offs, rad, m, I}
 const MYBODY={offs:[-1.2,1.2],rad:1.05,m:1,I:4.2};
 const bodyOf=K=>K.body||(K.body=K.mass>10?{offs:[-8,-4,0,4,8],rad:2.1,m:K.mass,I:K.mass*40}:{offs:[-K.r*.65,K.r*.65],rad:K.r*.62,m:K.mass,I:K.mass*K.r*K.r*.75});
+const CRUISE=.68;// the lever setting for full speed without boost; the red starts at .8
 // velocity along n at lever arm (rx,rz), and how strongly n turns the body
 const velAt=(b,rx,rz,nx,nz)=>(b.vx+b.w*rz)*nx+(b.vz-b.w*rx)*nz;
 function shove(b,B,rx,rz,jx,jz){b.vx+=jx/B.m;b.vz+=jz/B.m;const top=b===p?2.6:4.5;b.w=clamp(b.w+(rz*jx-rx*jz)/B.I,-top,top)}
@@ -265,9 +266,11 @@ function smashIt(it,vx,vz,mine){
 function stepPlayer(dt){
   const u=save.up;let st=(keys.right?1:0)-(keys.left?1:0);for(const t of Object.values(touches))if(t.side<0)st=t.s;
   if(p.dead){st=0;p.lever=0}
-  st*=.55+.45*Math.abs(st);p.steer+=(st-p.steer)*Math.min(1,11*dt);p.lever=clamp(p.lever+((keys.up?1:0)-(keys.down?1:0))*1.8*dt,0,1);
+  // running dry drops the speed setting out of the red, and it stays out until you push it up again yourself
+  if(!keys.up)p.rekey=false;if(p.spent)p.lever=Math.max(Math.min(p.lever,CRUISE),p.lever-2*dt);
+  st*=.55+.45*Math.abs(st);p.steer+=(st-p.steer)*Math.min(1,11*dt);p.lever=clamp(p.lever+((keys.up&&!((p.spent||p.rekey)&&p.lever>=CRUISE)?1:0)-(keys.down?1:0))*1.8*dt,0,1);
   // the boost tank: empties while you hold the lever in the red, fills again on its own once you let go
-  if(p.tank<=0&&!p.spent){p.spent=true;Sound.play.alarm();}if(p.tank>.22)p.spent=false;
+  if(p.tank<=0&&!p.spent){p.spent=true;p.rekey=!!keys.up;Sound.play.alarm()}if(p.spent&&p.tank>.22){p.spent=false;Sound.play.ready()}
   const boost=p.lever>.8&&!p.spent&&!p.dead;if(boost&&p.b<.05)Sound.play.boost();p.b+=((boost?1:0)-p.b)*Math.min(1,5*dt);
   p.tank=clamp(p.tank+(boost?-.17*(has('boost')?.75:1)/(1+u.cooling*.26):(.055+u.cooling*.007)*(has('fuel')?1.35:1))*dt,0,1);
   const K_=p.tire,flats=(K_[0]<=0)+(K_[1]<=0)+(K_[2]<=0)+(K_[3]<=0),tread=(K_[0]+K_[1]+K_[2]+K_[3])/4,limp=1-flats*.1;if(flats&&p.speed>4&&!p.dead)p.steer=clamp(p.steer+((K_[1]<=0)*.8+(K_[3]<=0)*.5-(K_[0]<=0)*.8-(K_[2]<=0)*.5)*.9*dt,-1,1);
@@ -502,7 +505,7 @@ for(const ev of['pointerup','touchend','click','keydown'])addEventListener(ev,()
 const hud=Cockpit.canvas;
 hud.onpointerdown=e=>{e.preventDefault();if(G.mode!=='run')return;Sound.init();const r=hud.getBoundingClientRect(),x=e.clientX-r.left;const y=e.clientY-r.top,b=Cockpit.L.rev,rev=!!b&&x>b.x&&y>b.y;touches[e.pointerId]={side:x<r.width/2?-1:1,x:e.clientX,y:e.clientY,s:0,rev,t0:performance.now(),x0:e.clientX,y0:e.clientY};if(rev&&OPT.buzz&&navigator.vibrate)navigator.vibrate(12);try{hud.setPointerCapture(e.pointerId)}catch(_){}};
 hud.onpointermove=e=>{const t=touches[e.pointerId];if(!t||t.rev)return;const W=hud.clientWidth,H=hud.clientHeight,m=Math.min(W,H);
-  if(t.side<0){const w=m*.17/OPT.steer,d=e.clientX-t.x;if(Math.abs(d)>w)t.x=e.clientX-Math.sign(d)*w;t.s=clamp((e.clientX-t.x)/w,-1,1)}else{const dy=e.clientY-t.y,raw=p.lever-dy/clamp(H*.17,85,135);p.lever=clamp(raw,0,1);t.over=raw<0?Math.min(40,(t.over||0)+dy):0;t.y=e.clientY}};
+  if(t.side<0){const w=m*.17/OPT.steer,d=e.clientX-t.x;if(Math.abs(d)>w)t.x=e.clientX-Math.sign(d)*w;t.s=clamp((e.clientX-t.x)/w,-1,1)}else{const dy=e.clientY-t.y,raw=p.lever-dy/clamp(H*.17,85,135);p.lever=clamp(raw,0,p.spent?Math.max(CRUISE,p.lever):1);t.over=raw<0?Math.min(40,(t.over||0)+dy):0;t.y=e.clientY}};
 hud.onpointerup=e=>{const t=touches[e.pointerId];if(t&&!t.rev&&performance.now()-t.t0<280&&Math.hypot(e.clientX-t.x0,e.clientY-t.y0)<14){const L=Cockpit.L,r=hud.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;if(y<L.dashY+8*L.u||Math.hypot(x-L.W/2-L.A.wheel[0]*L.u,y-L.Y-L.A.wheel[1]*L.u)<40*L.u)fireRocket()}delete touches[e.pointerId]};hud.onpointercancel=e=>{delete touches[e.pointerId]};
 const MAP={ArrowLeft:'left',a:'left',ArrowRight:'right',d:'right',ArrowUp:'up',w:'up',ArrowDown:'down',s:'down',' ':'up'};
 addEventListener('keydown',e=>{const k=MAP[e.key]||MAP[e.key.toLowerCase()];if(k&&G.mode==='run'){keys[k]=true;e.preventDefault()}if(e.key===' '&&G.mode==='run'){e.preventDefault();if(!e.repeat)fireRocket()}if(e.key==='Escape'||e.key==='p')G.mode==='run'?pause():resume()});
