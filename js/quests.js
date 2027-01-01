@@ -1,7 +1,7 @@
 // Things to do besides the missions: strongholds, small jobs on a free drive, survivors who join the crew, badges and paint.
 const YEL='#ffd84a';
 const CREW=[
-  {id:'wrench',n:'Nan Wrench',d:'Repairs cost a quarter less',c:'#4c7f7a',say:'Get me to a workshop and I will fix anything with wheels.'},
+  {id:'wrench',n:'Nan Wrench',d:'Kits and spares cost a quarter less',c:'#4c7f7a',say:'Get me to a workshop and I will fix anything with wheels.'},
   {id:'guns',n:'Dutch',d:'Your guns hit 20% harder',c:'#7a3a28',say:'Your guns are timed all wrong. I can hear it from here.'},
   {id:'fuel',n:'Juno',d:'Your boost refills a third faster',c:'#c98a2c',say:'I can make fuel out of boot leather. Nearly.'},
   {id:'medic',n:'Doc Marrow',d:'Repair kits mend half as much again',c:'#d9d0bf',say:'I patch people. Cars are easier, they complain less.'},
@@ -62,13 +62,13 @@ const Quests=(()=>{
         if(a*b<=0&&o<10&&Math.abs(b)<30){Sound.play.ready();if(!i)this.t=limit=gap*(n-1)/(24+Math.min(G.L,10)*.7);i++;if(i>=n){save.st.race++;reward(80+G.L*10+Math.ceil(this.t)*12,'Race won');return over()}this.title='Race: gate '+(i+1)+' of '+n;this.x=G_[i].x;this.z=G_[i].z;pose()}}}},
   };
   const DECK=['rescue','bounty','magpie'];let deck=[];
-  function offer(){for(let n=0;n<4;n++){if(!deck.length)deck=[...DECK].sort(()=>Math.random()-.5);const k=deck.pop(),j=JOB[k]();if(j){G.job=j;j.kind=k;Sound.play.squelch();return}}run.jobT=8}
+  function offer(){for(let n=0;n<4;n++){if(!deck.length)deck=[...DECK].sort(()=>Math.random()-.5);const k=deck.pop(),M=G.mission;/* never two of the same at once */if(M&&(k==='rescue'&&M.kind==='rescue'||k==='bounty'&&M.kind==='hunt'||M.kind==='hold'))continue;const j=JOB[k]();if(j){G.job=j;j.kind=k;Sound.play.squelch();return}}run.jobT=8}
   const ground=()=>{for(;;){const k=kind();if(!KIND[k].solo)return k}};
   // ---- strongholds ----
   function fort(dt){
     if((F.t-=dt)<0){F.t=.5;let b=null,bd=1e9;for(const q of FORTS){const d=Math.hypot(q.x-p.x,q.z-p.z);if(d<bd){bd=d;b=q}}
       if(F.q&&(F.q!==b||bd>430)){for(const e of F.foes)if(e.alive){e.alive=false;e.m.visible=false}F.q=null;F.foes=[]}
-      if(!F.q&&b&&bd<330&&(!focus()||G.mission&&G.mission.kind==='fort')&&!save.forts.includes(b.n)){F.q=b;F.said=false;F.foes=[];for(let s=0;s<4;s++){const c=local(b.x,b.z,s*Math.PI/2,FORT_R-1,FORT_R-1),e=spawn('turret',c[0],c[1]);e.y=terrain(c[0],c[1])+7.1;e.shoot=1+s*.7;F.foes.push(e)}F.foes.push(spawn('depot',b.x,b.z));for(let i=0;i<Math.min(4,1+G.L/3|0);i++){const a=Math.random()*6.28;spawn(ground(),b.x+Math.cos(a)*20,b.z+Math.sin(a)*20,true)}}
+      if(!F.q&&b&&bd<330&&!save.forts.includes(b.n)){F.q=b;F.said=false;F.foes=[];for(let s=0;s<4;s++){const c=local(b.x,b.z,s*Math.PI/2,FORT_R-1,FORT_R-1),e=spawn('turret',c[0],c[1]);e.y=terrain(c[0],c[1])+7.1;e.shoot=1+s*.7;F.foes.push(e)}F.foes.push(spawn('depot',b.x,b.z));for(let i=0;i<Math.min(4,1+G.L/3|0);i++){const a=Math.random()*6.28;spawn(ground(),b.x+Math.cos(a)*20,b.z+Math.sin(a)*20,true)}}
       if(F.q&&bd<115){run.spawn=Math.max(run.spawn,6);if(!F.said){F.said=true;if(!save.st.fortSeen){save.st.fortSeen=1;say('Stronghold. Wreck 4 towers and the fuel.',WARN)}}}}
     if(F.q&&F.foes.length){const left=F.foes.filter(e=>e.alive).length;F.left=left;
       if(!left){const q=F.q,n=Math.round(170+G.L*40);save.forts.push(q.n);run.fortAt=landAt(q.x,q.z);F.q=null;F.foes=[];F.left=undefined;G.scrap+=n;run.style+=n;Sound.play.win();say('Stronghold taken!  +'+n,GOOD,true);Craft.find(run.fortAt);if(!G.free&&!G.homeward)G.time+=30;for(const m of special)if(m.name==='flag'&&Math.hypot(m.position.x-q.x,m.position.z-q.z)<30)m.geometry=flagGeo(true);for(let i=0;i<8;i++)drop(p.x+rr2(12)+Math.sin(p.h)*14,p.z+rr2(12)+Math.cos(p.h)*14,i===0?true:i===1?'boost':i<4?'ammo':false);store()}}
@@ -98,7 +98,7 @@ const Quests=(()=>{
   function step(dt){
     fort(dt);stepHook(dt);
     if(!p.dead){const j=G.job;if(j){j.t-=dt;j.step(dt);if(G.job===j&&(j.t<0||G.homeward&&!j.e)){if(j.end)j.end();over(j.t<0?(j.kind==='rescue'?'They walked off':'Too late for that job'):'')}}
-      else if(G.free){run.jobT-=dt*(has('radio')?2:1);if(run.jobT<0&&!run.fight&&!F.q&&!G.radio&&!queue.length)offer()}}
+      else if((save.day>1||G.free)&&!G.homeward&&G.time>45){run.jobT-=dt*(has('radio')?2:1);if(run.jobT<0&&!run.fight&&!F.q&&!G.radio&&!queue.length)offer()}}
     const j=G.job;jobBeam.visible=!!j;if(j){const dx=j.x-camera.position.x,dz=j.z-camera.position.z,d=Math.hypot(dx,dz),f=Math.min(1,900/d),w=Math.max(.7,Math.min(d,900)*.004);jobBeam.position.set(camera.position.x+dx*f,f<1?camera.position.y-30:terrain(j.x,j.z),camera.position.z+dz*f);jobBeam.scale.set(w,j.e?34:70,w)}
     if((run.bt=(run.bt||0)-dt)<0){run.bt=1.5;for(let i=0;i<BADGES.length;i++)if(!save.badges.includes(i)&&BADGES[i][2]()){save.badges.push(i);G.scrap+=60;run.style+=60;(run.badges=run.badges||[]).push(BADGES[i][0]);store();break}}
   }

@@ -1,5 +1,5 @@
-// Help for new players who do not read: one huge word at a time, a moving hand that shows what to do, and a big arrow over the car that points where to go.
-// Words that matter stop the world for a moment, so they cannot be missed. All of it goes quiet after the third day.
+// Help for new players: one short line at a time on a small plate under the compass, and a moving hand that shows what to do.
+// All of it goes quiet after the third day.
 const newbie=()=>!!save.tut&&save.day<4;
 // the on-screen wheel and pedals, when they are the chosen controls. Otherwise thumbs slide on the glass
 const pad=()=>typeof Pad!=='undefined'&&!!Pad.on;
@@ -10,10 +10,10 @@ const Coach=(()=>{
   addEventListener('keydown',()=>typing=true,true);addEventListener('pointerdown',e=>{if(e.pointerType==='touch')typing=false},true);
   const touch=()=>!typing,say_=(pad_,slide,key)=>!touch()?key:pad()?pad_:slide;
   // ---- the word ----
-  // c: colour. big: seconds at full size on a dark band. life: seconds until it goes away by itself (0: stays). freeze: seconds the world stands still
+  // c: colour. big: seconds it is held a little larger. life: seconds until it goes away by itself (0: stays). freeze: seconds the world would stand still, kept very short
   function shout(t,{c='#fff0cf',big=1.3,life=0,freeze=0}={}){
     const k=t+c;if(k!==now){now=k;word.textContent=t;word.style.color=c;word.style.setProperty('--n',Math.max(6,t.length));word.classList.remove('in');void word.offsetWidth;word.classList.add('in');loud=big}
-    stay=life?Math.max(big,life):0;if(freeze)hold=Math.max(hold,freeze);el.hidden=false;el.classList.toggle('loud',loud>0)}
+    stay=life?Math.max(big,life):0;if(freeze)hold=Math.max(hold,freeze*.25);el.hidden=false;el.classList.toggle('loud',loud>0)}
   function quiet(){if(now||spot){now='';loud=stay=0;spot=null;word.textContent='';el.classList.remove('loud')}}
   // ---- the hand. On the buttons: gas, wheel, brake, boost, fire. On the glass: up, top, side, down (slides) and tap. Or on a part of a menu ----
   const SLIDE={gas:'up',boost:'top',wheel:'side',brake:'press',fire:'tap'},HOLD=['wheel','gas','brake','boost','fire'];
@@ -38,7 +38,7 @@ const Coach=(()=>{
   const geo=new T.ExtrudeGeometry(S_,{depth:.28,bevelEnabled:true,bevelThickness:.06,bevelSize:.06,bevelSegments:1});geo.translate(0,0,-.14);
   const mat=c=>new T.MeshBasicMaterial({color:c,depthTest:false,transparent:true,fog:false,toneMapped:false}),face=mat('#fff'),edge=mat('#1d1210'),arrow=new T.Group(),a1=new T.Mesh(geo,edge),a2=new T.Mesh(geo,face);a1.scale.set(1.2,1.16,1);a1.position.z=-.3;a1.renderOrder=90;a2.renderOrder=91;arrow.add(a1,a2);arrow.visible=false;scene.add(arrow);
   let ang=0,seen=0;const _v=new T.Vector3(),_e=new T.Euler();
-  const arrowOn=()=>OPT.arrow==='on'||OPT.arrow==='auto'&&(G.lesson||newbie());
+  const arrowOn=()=>OPT.arrow==='on'&&!G.lesson;
   function point(dt){
     const q=G.goal,far=q?Math.hypot(q.x-p.x,q.z-p.z):0,on=G.cabin&&(G.mode==='run'||G.mode==='pause')&&!p.dead&&q&&far>14&&arrowOn()&&!(G.lesson&&!Lesson.points());seen+=((on?1:0)-seen)*Math.min(1,8*dt);arrow.visible=seen>.03&&!!q;if(!arrow.visible)return;
     const to=Math.atan2(q.x-p.x,q.z-p.z),cam=camera.rotation.y,d=Math.atan2(Math.sin(to-cam-Math.PI),Math.cos(to-cam-Math.PI));ang+=Math.atan2(Math.sin(d-ang),Math.cos(d-ang))*Math.min(1,9*dt);
@@ -49,7 +49,7 @@ const Coach=(()=>{
   function frame(dt){
     const run_=G.mode==='run';if(G.mode==='title'||G.mode==='shop'||G.mode==='garage'&&!el.dataset.menu)quiet();
     const hide=G.mode==='pause'||G.mode==='shop'||G.mode==='over'&&!target||meeting()?'hidden':'';if(el.style.visibility!==hide)el.style.visibility=hide;
-    if(!run_)menu();else if(el.dataset.menu||target)unmenu();{const L=Cockpit.L,seat=!Chase.on,d=run_&&!!L.comp&&(!G.lesson||seat);el.classList.toggle('deep',d);if(d){const t=Math.round(seat?L.comp.y+62*L.comp.w/232:L.comp.y+L.comp.h*1.5);if(t!==low)el.style.setProperty('--t',(low=t)+'px')}}place();point(dt)}
+    if(!run_)menu();else if(el.dataset.menu||target)unmenu();{const L=Cockpit.L,seat=!Chase.on,d=run_&&!!L.comp;el.classList.toggle('deep',d);if(d){const t=Math.round(seat?L.comp.y+62*L.comp.w/232:L.comp.y+L.comp.h*1.5);if(t!==low)el.style.setProperty('--t',(low=t)+'px')}}place();point(dt)}
   // called first in every step of the world. True while it should stand still
   function still(dt){
     if(loud>0&&(loud-=dt)<=0)el.classList.remove('loud');if(stay>0&&(stay-=dt)<=0)quiet();
@@ -74,7 +74,7 @@ const Coach=(()=>{
   // ---- on a real trip: what to do, and help the moment somebody is stuck ----
   const VERB={salvage:M=>'Grab the blue lights',deliver:M=>'Stop at the blue light',rescue:M=>'Stop at the blue light',race:M=>'Go to the start',convoy:M=>'Find the truck',sneak:M=>'Find the camp',hunt:M=>'Wreck the boss',hold:M=>'Guard the pump',fort:M=>'Blow up the towers',rig:M=>'Wreck the war rig'};
   let Q={};
-  function begin(){unmenu();Q={idle:0,away:0,jam:0};hold=cutT=0;cutDo=null;el.classList.remove('cut');if(pad())Pad.only(null);if(!newbie()||G.lesson)return;if(!G.free&&save.day<3){G.time+=save.day===1?70:35;run.total=G.time;run.jobT=1e6}const M=G.mission,v=M&&VERB[M.kind];shout(v?v(M):'Follow the arrow',{c:'#8ff0ff',big:2.2,life:3.6,freeze:1.5})}
+  function begin(){unmenu();Q={idle:0,away:0,jam:0};hold=cutT=0;cutDo=null;el.classList.remove('cut');if(pad())Pad.only(null);if(!newbie()||G.lesson)return;if(!G.free&&save.day<3){G.time+=save.day===1?70:35;run.total=G.time;run.jobT=1e6}const M=G.mission,v=M&&VERB[M.kind];shout(v?v(M):'Follow the blue mark',{c:'#8ff0ff',big:2.2,life:3.6,freeze:1.5})}
   const once=(k,f)=>{save.saw=save.saw||{};if(save.saw[k])return;save.saw[k]=1;store();f()};
   function nag(k,t,h,c){if(Q.nag!==k){Q.nag=k;shout(t,{c,big:.7})}show_(h);return true}
   function hush(){if(Q.nag){Q.nag='';Q.out=0;quiet()}return false}

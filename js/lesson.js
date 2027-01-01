@@ -84,7 +84,7 @@ const Lesson=(()=>{
   const STEPS=[
     {btn:['gas'],see:[],go(){word(Coach.gas(),{big:0});Coach.hand('gas');return p.speed>12}},
     {btn:['gas','wheel'],see:[],go(dt){if(!help(dt,1)){word(W('Turn the wheel','Slide to steer','A and D to steer'),{big:.7});Coach.hand('wheel')}if(p.speed>5){s.l=(s.l||0)+(p.steer<-.3?dt:0);s.r=(s.r||0)+(p.steer>.3?dt:0)}return s.l>.2&&s.r>.2||s.l+s.r>1.6}},
-    {btn:['gas','wheel'],see:['scrap'],go(dt){if(!s.c){const[x,z]=ahead(210);s.c=1;G.caches=[{x,z,got:false,place:'Lesson'}];setCache(0,G.caches[0]);G.goal={x,z,c:CYAN};Coach.shout('Follow the arrow',{c:'#8ff0ff',big:1.9,life:4,freeze:1.3});Coach.hand(null)}
+    {btn:['gas','wheel'],see:['scrap'],go(dt){if(!s.c){const[x,z]=ahead(210);s.c=1;G.caches=[{x,z,got:false,place:'Lesson'}];setCache(0,G.caches[0]);G.goal={x,z,c:CYAN};Coach.shout('Drive to the blue mark',{c:'#8ff0ff',big:1.9,life:4,freeze:1.3});Coach.hand(null)}
       // missed it by a long way, or still hunting after a good while: it turns up in front again
       else if(!G.got&&(far(G.caches[0])>520||(s.t||0)>45)){const[x,z]=ahead(s.t>45?110:200);s.t=5;G.caches[0].x=x;G.caches[0].z=z;setCache(0,G.caches[0])}
       help(dt,4);if(G.got&&!s.g){s.g=1;G.scrap=Math.max(G.scrap,120);for(let i=0;i<26;i++)puff(p.x+rr2(2),p.y+1,p.z+rr2(2),{life:1,vx:p.vx*.8+rr2(9),vy:4+Math.random()*8,vz:p.vz*.8+rr2(9),s:.35,s1:.08,a:1,add:1,c:i%2?'#ffd27a':'#6fe3f2',k:2})}return!!s.g}},
@@ -94,7 +94,7 @@ const Lesson=(()=>{
       if(far(e)>13&&far(e)<68&&ahead_(e)<.3&&G.lock&&G.lock.e===e){const q=project(e.x,e.y+1,e.z),L=Cockpit.L;Coach.at(clamp(q.x,L.W*.2,L.W*.8),clamp(q.y,L.H*.3,L.H*.6));word(W('Fire!','Tap to fire','Space to fire'),{big:1e9,c:RED_});Coach.hand('fire');s.n=p.rockets;s.wait=.01;Coach.halt(1e9)}
       else if(!help(dt,2)){word('Get behind it',{big:0,c:RED_});Coach.hand(null)}return false}},
     {btn:['gas','wheel','fire','boost'],see:['hull','scrap','shots','boost'],go(dt){p.tank=Math.max(p.tank,.5);p.spent=false;run.rk=0;run.nogun=!(s.t>22);const e=foe('buggy',300,50),T_=W('Hold boost','Slide all the way up','Hold W all the way');if(!e.alive)return s.b>.5?true:again();if(s.t>22)e.hp=Math.min(e.hp,60);
-      if(!s.h){s.h=1;word(T_,{c:'#ffb03a',big:1.4,freeze:.9});Coach.hand('boost')}if(p.b>.6){s.b=(s.b||0)+dt;s.t=(s.t||0)+dt;word('Smash it!',{c:RED_,big:0});Coach.hand(null)}else if(!help(dt,1.5)){word(T_,{c:'#ffb03a',big:0});Coach.hand('boost')}return false}},
+      if(!s.h){s.h=1;word(T_,{c:'#ffb03a',big:1.4,freeze:.9});Coach.hand('boost')}if(p.b>.6){s.b=(s.b||0)+dt;s.t=(s.t||0)+dt;word('Ram it',{c:RED_,big:0});Coach.hand(null)}else if(!help(dt,1.5)){word(T_,{c:'#ffb03a',big:0});Coach.hand('boost')}return false}},
     {btn:ALL_,see:['hull','scrap','shots','boost','storm'],go(dt){if(!s.h){s.h=1;G.homeward=true;G.goal={x:HAVEN.x,z:HAVEN.z,c:GOOD};Coach.hand(null);Sound.play.thunder();
         const say1=()=>{Coach.shout('Storm! Get home!',{c:WARN,big:2,life:4,freeze:1.5});U.uFlash.value=1.1;p.shake=.5};
         // a long way out by now: the dust swallows everything, and when it clears home is just up the road

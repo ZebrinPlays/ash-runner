@@ -141,10 +141,9 @@ const Rides=(()=>{
     // a flat-faced van under a rack of missiles
     van:{Y:1.22,
       hood(k,u){const g=grade(u),[A_,B_,S_]=paintJob(),d=dents(g,4),own=F.paint(panel(u,7,0,A_)),cr=g>2?F.chrome:F.iron;
-        // a stub of a nose that drops away quickly, with the spare wheel lying on it
+        // a stub of a nose that drops away quickly. Kit lays the spare wheel on it
         k.add(sheet(1.86,1.34,.024,(x,z)=>-.03*Math.pow(x/.93,4)-.24*Math.pow(clamp((z+.1)/.77,0,1),2)+d(x,z),20,14),own,0,-.03,1.45);if(g===0)k.add(sheet(.6,.5,.01,(x,z)=>d(x,z),4,4),F.paint(JUNK[4]),-.5,-.005,1.1,0,.1);
         if(sum(u)>=9)for(const s of[-1,1])k.add(sheet(.26,1.32,.006,(x,z)=>-.24*Math.pow(clamp((z+.1)/.77,0,1),2)-.006,2,12),F.paint(S_,.7),s*.62,-.01,1.45);
-        k.go(0,.05,1.24,.04);k.add(turn([[.17,-.075],[.3,-.08],[.35,-.04],[.35,.04],[.3,.08],[.17,.075]],24,false),F.rubber);k.add(turn([[.19,.05],[.15,.02],[.07,.03],[.06,.07],[.001,.075]].reverse(),18),u.tires>3?F.chrome:F.steel);for(let q=0;q<5;q++)bolt(k,Math.sin(q*1.257)*.11,.05,Math.cos(q*1.257)*.11,.014,0,0);k.add(box(.06,.02,.74,.006),F.hide('#3b2219'),0,.085,0,0,.7);k.out();
         for(const s of[-1,1]){k.add(box(.3,.03,.16,.01),F.dark,s*.64,.0,.98);for(let i=0;i<3;i++)k.add(box(.28,.014,.02,.004),cr,s*.64,.018,.93+i*.05);k.add(box(.05,.05,.12,.01),F.glow('#ff9a3c',.5),s*.86,-.0,1.56)}
         k.add(box(1.9,.08,.08,.03),cr,0,-.28,2.12)},
       body(k,u){const g=grade(u),[A_,B_,S_]=paintJob(),x=.94,zs=[1.38,-1.55],s=1.1,Y=this.Y,T_=2.1;wheels(k,u,x,s,zs);k.go(0,rise(u.tires,s),0);axles(k,s,zs,1.7,g);k.add(box(1.7,.06,4.2,.02),F.iron,0,.58,-.3);for(const q of[-1,1])k.add(box(.12,.14,4.3,.02),F.iron,q*.44,.5,-.3);
@@ -279,5 +278,5 @@ const Rides=(()=>{
   const news=()=>LIST.some(r=>!r.bp&&!owns(r.id)&&r.price<=save.bank&&r.price>(save.lotSeen||0));
   // how high the bonnet stands, for the guns in the view from behind
   const deck=()=>{const id=current().id;return id==='runner'?Car.deck(save.up):BODY_[id].Y+rise(save.up.tires,SIZE[id])};
-  return{reborn,climbs,open,news,deck,LIST,reach:()=>current().reach,get stat(){return current()},current,owns,buy,select,preview,draw,leave,fit,fire,step,get tyres(){return tyres_}};
+  return{rise:id=>rise(save.up.tires,SIZE[id]),get shown(){return shown_()},reborn,climbs,open,news,deck,LIST,reach:()=>current().reach,get stat(){return current()},current,owns,buy,select,preview,draw,leave,fit,fire,step,get tyres(){return tyres_}};
 })();

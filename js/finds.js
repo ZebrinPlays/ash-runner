@@ -58,7 +58,7 @@ const Finds=(()=>{
   function clear(){T_=V_=F_=met=null;thing.visible=view.visible=folk.visible=camp.visible=pole.visible=flare.visible=false;run&&(run.load=null)}
   function begin(){clear();D();scan=0;run.finds=[];cool=0}
   function pickNear(l,R,skip){let b=null,bd=R;for(const o of l){const d=near_(o,p);if(d<bd&&!skip(o)){bd=d;b=o}}return b}
-  function step(dt){if(focus())return;
+  function step(dt){
     const d=D();if((scan-=dt)<0){scan=.5;const was=[T_,V_,F_];T_=pickNear(THINGS,430,o=>d.k.includes(o.i));V_=pickNear(VIEWS,760,o=>d.p.includes(o.i));F_=pickNear(FOLK,760,()=>false);
       for(const o of[T_,V_,F_])if(o)settle(o);
       for(const o of[V_,F_])if(o&&o.ok&&near_(o,p)<480){const k=o.kind+o.i;if(!d.s.includes(k)){d.s.push(k);store()}}

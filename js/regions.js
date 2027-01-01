@@ -62,15 +62,15 @@ const Regions=(()=>{
   function bankIt(){const n=G.scrap;save.bank+=n;run.banked=(run.banked||0)+n;G.scrap=0;if(run.mats){run.mats.forEach((m,i)=>save.mats[i]+=m);run.mats=[0,0,0,0,0]}store();return n}
   function visit(q){met=q.i;G.mode='shop';touches={};for(const k in keys)keys[k]=false;p.lever=0;p.vx=p.vz=p.speed=0;Sound.drive({speed:0,throttle:0,boost:0,slip:0,storm:0,on:false});Sound.play.buy();card(q);show('post')}
   const el=id=>document.getElementById(id);
-  function card(q){const m=run.mats?run.mats.reduce((a,n)=>a+n,0):0;el('postName').textContent=q?q.n+' outpost':el('postName').textContent;el('postTill').textContent=save.bank;el('postBank').innerHTML='<span class="n">Bank what you carry<span class="d">'+(G.scrap||m?G.scrap+' scrap'+(m?' and '+m+' materials':''):'Nothing on board right now')+'</span></span>';el('postBank').disabled=!(G.scrap||m);el('postEnd').hidden=!G.free}
+  function card(q){const m=run.mats?run.mats.reduce((a,n)=>a+n,0):0;el('postName').textContent=q?q.n+' outpost':el('postName').textContent;el('postTill').textContent=save.bank;el('postBank').innerHTML='<span class="n">Bank what you carry<span class="d">'+(G.scrap||m?G.scrap+' scrap'+(m?' and '+m+' materials':''):'Nothing on board right now')+'</span></span>';el('postBank').disabled=!(G.scrap||m);el('postEnd').hidden=!G.free;Kit.post()}
   function step(dt){
     if(G.lesson||p.dead)return;
     if((scan-=dt)<0){scan=.5;const i=of(p.x,p.z),r=R();V=null;let bd=900;for(const k of[...SITES_,...r.op]){const d=far(at_(k));if(d<bd){bd=d;V=LIST[k]}}
       if(V)settle(V);camp.visible=!!V;if(V){camp.geometry=postGeo();camp.position.set(V.px,terrain(V.px,V.pz)-.1,V.pz);let b=0,m=1e9;for(let a=0;a<TAU;a+=TAU/12){const d=roadDist(V.px+Math.sin(a)*7,V.pz+Math.cos(a)*7);if(d<m){m=d;b=a}}camp.rotation.y=b}
-      if(run.rgAt!==i){const was=run.rgAt;run.rgAt=i;if(was!==undefined&&!done(i)&&Biomes.open(i>>3)&&!run.fight&&!newbie()&&!focus())run.toast={t:3,s:NAMES[i]+', '+pct(i)+'% explored'}}
-      if(!focus())for(let k=0;k<N_;k++)if(!done(k)&&whole(k)){finish_(k);break}
+      if(run.rgAt!==i){const was=run.rgAt;run.rgAt=i;if(was!==undefined&&!done(i)&&Biomes.open(i>>3)&&!run.fight&&!newbie())run.toast={t:3,s:NAMES[i]+', '+pct(i)+'% explored'}}
+      for(let k=0;k<N_;k++)if(!done(k)&&whole(k)){finish_(k);break}
       const t=G.free?target():-1;next_=t<0?null:objective(t)}
-    if(V&&!focus()){const q=Math.hypot(V.px-p.x,V.pz-p.z),new_=!R().op.includes(V.i);if(Math.random()<dt*7)puff(V.px,camp.position.y+2,V.pz,{life:5,vx:1.5+rr2(.5),vy:7,vz:rr2(.5),s:.8,s1:7,a:.3,c:'#e8f0d8'});if(new_&&q<60)found(V.i);if(q>34)met=null;else if(met!==V.i&&!G.homeward){G.hint=run.fight?'Lose the raiders first':'Stop at the outpost';if(q<24&&p.speed<5&&!run.fight)visit({i:V.i,n:V.n})}}
+    if(V){const q=Math.hypot(V.px-p.x,V.pz-p.z),new_=!R().op.includes(V.i);if(Math.random()<dt*7)puff(V.px,camp.position.y+2,V.pz,{life:5,vx:1.5+rr2(.5),vy:7,vz:rr2(.5),s:.8,s1:7,a:.3,c:'#e8f0d8'});if(new_&&q<60)found(V.i);if(q>34)met=null;else if(met!==V.i&&!G.homeward){G.hint=run.fight?'Lose the raiders first':'Stop at the outpost';if(q<24&&p.speed<5&&!run.fight)visit({i:V.i,n:V.n})}}
   }
   // what a job uncovered is paid out when it is over, not in the middle of it
   function wrap(){for(let k=0;k<N_;k++)if(!done(k)&&whole(k))finish_(k,true)}
