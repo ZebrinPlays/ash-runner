@@ -30,6 +30,8 @@ const Chart=(()=>{
       else if(found.has(q.n)){dot(x,y,wide?1.9:4,'#8f5636');if(!wide)label(q.name,clamp(x,38,w-38),y-8)}else if(!wide&&seen.has(tk(Math.round(q.x/S),Math.round(q.z/S))))label('?',x,y+4,16)}
     for(const c of G.caches)if(!c.got&&!c.boss){let x=X(c.x),y=Y(c.z);x=clamp(x,8,w-8);y=clamp(y,8,h-8);dot(x,y,wide?3:5,'#3fb6c8')}
     {const x=clamp(X(HAVEN.x),9,w-9),y=clamp(Y(HAVEN.z),9,h-9);g.fillStyle=INK;g.beginPath();g.moveTo(x,y-9);g.lineTo(x+8,y-1);g.lineTo(x+6,y+7);g.lineTo(x-6,y+7);g.lineTo(x-8,y-1);g.fill();g.fillStyle='#7fae58';g.beginPath();g.moveTo(x,y-6);g.lineTo(x+5.4,y-.6);g.lineTo(x+4,y+5);g.lineTo(x-4,y+5);g.lineTo(x-5.4,y-.6);g.fill()}
+    // people, views and hidden things you know about
+    for(const[o,t,n]of Finds.chart()){const x=X(o.x),y=Y(o.z);if(!on(x,y))continue;if(t==='k'){label('★',x,y+6,wide?15:22)}else{dot(x,y,wide?2.6:5,t==='p'?'#ff9ad0':'#fff6e0');if(!wide&&n)label(n,clamp(x,38,w-38),y-9)}}
     if(G.job){const x=clamp(X(G.job.x),9,w-9),y=clamp(Y(G.job.z),9,h-9);g.fillStyle=INK;g.beginPath();g.moveTo(x,y-9);g.lineTo(x+9,y);g.lineTo(x,y+9);g.lineTo(x-9,y);g.fill();g.fillStyle='#ffd84a';g.beginPath();g.moveTo(x,y-6);g.lineTo(x+6,y);g.lineTo(x,y+6);g.lineTo(x-6,y);g.fill()}
     g.save();g.translate(X(p.x),Y(p.z));g.rotate(-p.h);g.fillStyle='#fff3d6';g.strokeStyle=INK;g.lineWidth=2.4;g.beginPath();g.moveTo(0,-10);g.lineTo(7,8);g.lineTo(0,4);g.lineTo(-7,8);g.closePath();g.stroke();g.fillStyle='#c2452d';g.fill();g.restore();
     for(const[n,x,y]of names)label(n,x,y,13);

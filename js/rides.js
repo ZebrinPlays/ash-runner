@@ -206,7 +206,7 @@ const Rides=(()=>{
   Car.heroGeo=u=>{const id=shown_().id;return id==='runner'?old.heroGeo(u):bodyGeo(u,id)};
 
   // ---- numbers: called by fitOut, so at the start of a run and after every upgrade ----
-  function fit(){view=null;const r=current(),full=p.hull>=p.maxHull-.01,u=save.up;p.maxRockets=Math.max(3,6+u.guns+r.missiles);p.rockets=Math.min(p.rockets,p.maxRockets);p.maxHull=Math.round((100+u.armor*35)*r.hp);p.hull=full?p.maxHull:Math.min(p.hull,p.maxHull);MYBODY.m=r.mass;MYBODY.I=4.2*r.mass;const s=R_;Object.assign(s,{charge:0,hop:0,air:0,gun:0,queue:[],said:0,t:0});for(const m of swarm)m.on=m.m.visible=false;for(const b of bolts)b.visible=false;if(hoodOf!==r.id)paintHood()}
+  function fit(){view=null;const r=current(),full=p.hull>=p.maxHull-.01,u=save.up;p.maxRockets=Math.max(3,6+u.guns+r.missiles)+(Finds.set(1)?2:0);p.rockets=Math.min(p.rockets,p.maxRockets);p.maxHull=Math.round((100+u.armor*35)*r.hp)+(Finds.set(0)?15:0);p.hull=full?p.maxHull:Math.min(p.hull,p.maxHull);MYBODY.m=r.mass;MYBODY.I=4.2*r.mass;const s=R_;Object.assign(s,{charge:0,hop:0,air:0,gun:0,queue:[],said:0,t:0});for(const m of swarm)m.on=m.m.visible=false;for(const b of bolts)b.visible=false;if(hoodOf!==r.id)paintHood()}
   const R_={charge:0,hop:0,air:0,gun:0,queue:[],said:0,t:0};
 
   // ---- tricks ----

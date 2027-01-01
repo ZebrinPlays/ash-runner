@@ -11,6 +11,7 @@ const Missions=(()=>{
     stunt:{k:1.1,t:35,d:0,day:1,n:b=>1,title:o=>'Daredevil',text:o=>`Grab ${o.need} things in mid-air. Wrecks, slabs and ledges all make good jumps.`},
     race:{k:1.35,t:0,d:0,day:1,n:b=>1,title:o=>'Beat the clock',text:o=>`Drive through ${o.need} gates in order, then get back. There is very little time to spare.`},
     scout:{k:.95,t:5,d:0,day:1,n:b=>b>1?3:2,title:o=>'Into the blank',text:o=>`Drive to ${o.n} places, take a good look, and come back to tell us what is there.`},
+    haul:{k:1.3,t:14,d:1,day:1,n:b=>3,title:o=>'Heavy load',text:o=>`Stop at ${o.n>2?o.n-1+' places':o.stops[0].name} to load up, then take it all to ${o.stops[o.n-1].name}. Raiders can hear a full truck from farther away.`},
     hold:{k:1.5,t:58,d:1,day:2,n:b=>1,title:o=>'Hold the line',text:o=>`Stay near the light at ${o.place} for ${o.need} seconds while raiders try to move you. Keep driving in circles.`},
     fragile:{k:1.35,t:6,d:0,day:2,n:b=>1,title:o=>'Handle with care',text:o=>`Take ${o.load} to ${o.place}. Every knock breaks some of it and cuts your pay.`},
     hunt:{k:1.4,t:45,d:1,day:2,n:b=>b>1?2:1,title:o=>'Wanted: '+o.who,text:o=>o.n>1?`Find and wreck ${o.n} gang bosses. They are tough and never alone.`:`Find and wreck ${o.who}, last seen near ${o.place}. Tough, and never alone.`},
@@ -19,7 +20,7 @@ const Missions=(()=>{
     fort:{k:1.75,t:100,d:3,day:3,n:b=>1,title:o=>'Storm '+o.place,text:o=>`Destroy the 4 gun towers and the fuel in the middle. Once it falls it stays ours.`},
     rig:{k:3,t:120,d:5,day:5,n:b=>1,title:o=>o.who,text:o=>`A war rig owns the roads near ${o.place}. Wreck it, then grab its cache. Repair first and bring every missile you can.`},
   };
-  const POOL=[['salvage','courier','rescue','stunt','race','scout','hold'],['salvage','hunt','convoy','rescue','courier','scout','hold','race','fragile','cull','fort'],['hunt','fort','salvage','fragile','scout','convoy','cull','rescue'],['hunt','fort','salvage','cull','convoy','scout','fragile']];
+  const POOL=[['salvage','courier','rescue','haul','stunt','race','scout','hold'],['salvage','hunt','haul','convoy','rescue','courier','scout','hold','race','fragile','cull','fort'],['hunt','fort','haul','salvage','fragile','scout','convoy','cull','rescue'],['hunt','fort','haul','salvage','cull','convoy','scout','fragile']];
   // where the day's jobs are: [nearest, farthest, how hard, which land]. Always some at home, the rest in the lands you have the gear for
   const BANDS=day=>{if(day===1)return[[650,1400,0,0],[650,1500,0,0],[1000,1900,0,0]];const t=Biomes.top(),H=[[700,1600,0,0],[1000,2300,1,0]],w=l=>l===4?[[10200,12600,3,4],[11500,14600,3,4]]:[[2600,5200,l===1?1:2,l],[4600,9600,l===3?3:2,l]];
     return t?[...H,...w(t),...(t>1?[w(1+day%(t-1))[0]]:[])]:[...H,[1100,2350,1,0],...(day>3?[[900,2350,1,0]]:[])]};
@@ -41,7 +42,7 @@ const Missions=(()=>{
     else{const l=chain(r,o.n,lo,hi,used,kind==='fort'?q=>q.id==='fort'&&!save.forts.includes(q.n):kind==='scout'&&r()<.9?q=>q.id!=='fort'&&!save.found.includes(q.n):undefined,ld,kind==='rig'||kind==='convoy'?900:0);if(!l)return null;
       o.stops=l.map(q=>({x:q.x,z:q.z,r:q.r,name:q.name,n:q.n}));o.n=l.length;l.forEach(q=>used.add(q.n));len=trip(l);o.place=l[0].name;o.at=l.reduce((a,q)=>far(q,O)>far(a,O)?q:a)}
     if(ld&&len>(ld===4?25000:13500))return null;const way=ld?ld===2?1.4:1.3:1;// the roads wind, and there is a pass to find
-    if(kind==='hold')o.need=b>1?60:45;o.len=len;o.L=danger(o.at.x,o.at.z);
+    if(kind==='haul'&&o.n<2)return null;if(kind==='hold')o.need=b>1?60:45;o.len=len;o.L=danger(o.at.x,o.at.z);
     o.time=Math.round((27+(kind==='race'?len/30:len*way/PACE)+K.t*o.n+(kind==='fort'||kind==='hunt'||kind==='cull'?o.L*3*o.n:0))/5)*5;
     o.pay=Math.round((150+len*.115)*mul(o.L)*K.k/10)*10;o.risk=clamp(Math.ceil((o.L+K.d)/2.1),1,5);o.title=K.title(o);o.text=K.text(o);return o}
   const rigDue=()=>Math.floor(save.day/5)>save.rigs;
@@ -65,12 +66,13 @@ const Missions=(()=>{
     if(o.kind!=='hold')M.need=o.n;
     return o.stops.map((q,i)=>{const c=o.kind==='fort'||o.kind==='scout'?task(q):{...at(q),got:false,task:true};
       if(o.kind==='rescue'){const m=c.who=person(i);m.position.set(c.x,terrain(c.x,c.z),c.z);m.visible=true}
+      if(o.kind==='haul'&&i===o.n-1)c.later=true;
       if(o.kind==='convoy'){const i=clamp(Math.round(q.x/S),3-RN,RN-3),j=clamp(Math.round(q.z/S),3-RN,RN-3);c.road=[i,j]}
       if(o.kind==='fort'||o.kind==='scout')c.n=q.n,c.r=q.r;if(o.kind==='hunt')c.boss_=i?WHO[(WHO.indexOf(o.who)+i*3)%WHO.length]:o.who;return c})}
   // called once the world is set up: things that need the raiders' pool
   function ready(){const M=G.mission;if(!M)return;M.hull=p.hull;if(M.kind==='convoy')for(const c of G.caches){const[i,j]=c.road,e=c.e=spawn('hauler',roadV(i,j*S+36),j*S+36);Object.assign(e,{ci:i,cj:j,axis:1,k:i,s:j*S+36,dir:-1,last:0,h:Math.PI})}
     if(M.kind==='hold'){const c=G.caches[0];zone.position.set(c.x,terrain(c.x,c.z)+1,c.z);zone.visible=true}}
-  const LINE={salvage:M=>`Find ${M.n} caches, then get home.`,courier:M=>`${M.n} parcels to drop. Blue lights.`,rescue:M=>`${M.n} people to fetch. Stop beside them.`,stunt:M=>`Catch ${M.need} things in the air.`,race:M=>'Through the gates, fast as you can!',scout:M=>`Go and look at ${M.n} places.`,hold:M=>`Get to ${M.place} and hold it.`,fragile:M=>'Easy now. It breaks.',hunt:M=>`Find ${M.who} and wreck the car.`,convoy:M=>`Find the supply truck${s_(M.n)}.`,cull:M=>`${M.n} raider camps. Clear them all.`,fort:M=>`Head for ${M.place}. Towers first.`,rig:M=>'Find the war rig. It has a cache.'};
+  const LINE={haul:M=>'Blue lights: stop at each and load up.',salvage:M=>`Find ${M.n} caches, then get home.`,courier:M=>`${M.n} parcels to drop. Blue lights.`,rescue:M=>`${M.n} people to fetch. Stop beside them.`,stunt:M=>`Catch ${M.need} things in the air.`,race:M=>'Through the gates, fast as you can!',scout:M=>`Go and look at ${M.n} places.`,hold:M=>`Get to ${M.place} and hold it.`,fragile:M=>'Easy now. It breaks.',hunt:M=>`Find ${M.who} and wreck the car.`,convoy:M=>`Find the supply truck${s_(M.n)}.`,cull:M=>`${M.n} raider camps. Clear them all.`,fort:M=>`Head for ${M.place}. Towers first.`,rig:M=>'Find the war rig. It has a cache.'};
   const opening=()=>LINE[G.mission.kind](G.mission);
   function all(msg){const M=G.mission;G.homeward=true;if(M){M.ok=true;zone.visible=false;Quests.gate()}Sound.play.horn();say(msg||'Job done. Follow green home!',GOOD,true)}
   function tick(c,msg){const M=G.mission;c.got=true;c.m.beam.visible=false;G.got++;M.done++;Sound.play.ready();for(let i=0;i<14;i++)puff(p.x+rr2(2),p.y+1,p.z+rr2(2),{life:.8,vx:p.vx*.6+rr2(7),vy:3+Math.random()*7,vz:p.vz*.6+rr2(7),s:.3,s1:.1,a:1,add:1,c:'#6fe3f2',k:2});if(G.caches.every(q=>q.got))all();else if(msg)say(msg,GOOD)}
@@ -81,6 +83,7 @@ const Missions=(()=>{
     if(G.homeward)return;
     for(const c of G.caches){if(c.got||!c.task)continue;const d=Math.hypot(c.x-p.x,c.z-p.z);STEP[M.kind]&&STEP[M.kind](c,d,M,dt);if(G.homeward)break}}
   const STEP={
+    haul(c,d,M){if(c.later){c.m.beam.visible=false;if(M.done<M.n-1)return;c.later=false;c.m.beam.visible=true;say('All loaded. Take it to '+c.place+', quietly.',CYAN)}if(d<34){const last=M.done>=M.n-1;G.hint=last?'Stop to unload':'Stop to load up';if(d<13&&p.speed<5){Sound.play.thunk();run.load=last?null:{};tick(c,last?'':'Loaded.')}}},
     courier(c,d){if(d<13)tick(c,c.place+': delivered.')},
     fragile(c,d,M){if(d<13){const k=Math.round(M.cargo*100);tick(c);if(k<100)say(k+'% of it arrived whole.',k>60?GOOD:AMBER)}},
     scout(c,d){if(d<Math.max(45,c.r*.55))tick(c,c.place+': seen.')},
@@ -100,7 +103,7 @@ const Missions=(()=>{
   };
   // what the radio shows when it is quiet
   function goal(){const M=G.mission,n=M.need,i=Math.min(n,M.done+1),B='Follow the blue mark',c=G.caches.find(q=>!q.got&&q.foes&&q.left);switch(M.kind){
-    case'salvage':return['Cache '+i+' of '+n,B,CYAN];case'courier':return['Parcel '+i+' of '+n,B,CYAN];case'rescue':return['Person '+i+' of '+n,'Stop by the red flare',CYAN];case'scout':return['Place '+i+' of '+n,B,CYAN];
+    case'salvage':return['Cache '+i+' of '+n,B,CYAN];case'haul':return M.done<M.n-1?['Load '+i+' of '+(n-1),'Stop at the blue mark',CYAN]:['Deliver the load','Stop at the blue mark',CYAN];case'courier':return['Parcel '+i+' of '+n,B,CYAN];case'rescue':return['Person '+i+' of '+n,'Stop by the red flare',CYAN];case'scout':return['Place '+i+' of '+n,B,CYAN];
     case'race':return['Gate '+i+' of '+n,B,CYAN];case'stunt':return['Caught '+M.done+' of '+n,'Blue mark: next jump',CYAN];case'hold':return M.t?[(n-M.done)+' seconds left',M.in?'Stay near the light':'Get back to the light',M.in?CYAN:WARN]:['Hold '+M.place,B,CYAN];
     case'fragile':return['Deliver '+M.load,Math.round(M.cargo*100)+'% still whole',M.cargo>.6?CYAN:WARN];case'hunt':return['Wanted: '+(n>1?i+' of '+n:M.who),B,CYAN];case'convoy':return['Truck '+i+' of '+n,B,CYAN];
     case'cull':return c?['Clear the camp',c.left+(c.left===1?' car left':' cars left'),WARN]:['Camp '+i+' of '+n,B,CYAN];case'fort':return['Storm '+M.place,B,CYAN];default:return['Wreck the war rig','Follow the red mark',WARN]}}

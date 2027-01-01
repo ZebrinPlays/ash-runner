@@ -69,6 +69,8 @@ const Sound=(()=>{
     honk(v=1){tone(392,388,.32,.1*v,'sawtooth');tone(311,308,.32,.1*v,'sawtooth')},
     beep(v=1){tone(1250,1250,.05,.12*v,'square')},
     flame(){hit(1.5,900,260,.34,'bandpass',.6)},
+    chime(v=1){tone(1568,1568,.09,.045*v,'sine');tone(2349,2349,.22,.035*v,'sine',.07)},
+    shutter(){tone(2200,900,.03,.1,'square');tone(700,1500,.04,.08,'square',.09)},
     ready(){tone(660,660,.07,.07,'triangle');tone(990,990,.12,.07,'triangle',.08)},
     ping(){tone(1900+Math.random()*1400,900,.08,.05,'triangle')},
     crash(f=1){hit(.45,1400,90,.35+.4*f);tone(110,32,.3,.4*f,'triangle');hit(.2,5200,1800,.14*f,'bandpass',2)},

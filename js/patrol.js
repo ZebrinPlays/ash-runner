@@ -29,7 +29,7 @@ const Patrols=(()=>{
   function rest(P){for(const e of P.cars)if(e.alive){e.alive=false;e.m.visible=false}P.kinds=P.cars.filter(e=>e.hp>0).map(e=>e.type);P.cars=[];if(P.flag)P.flag.visible=false;P.flag=null;P.mode='calm';P.aware=0}
   // ---- being seen ----
   function hidden(e){const n=6,y0=e.y+1.8,y1=p.y+1.4;for(let i=1;i<n;i++){const f=i/n;if(terrain(lerp(e.x,p.x,f),lerp(e.z,p.z,f))>lerp(y0,y1,f)+.3)return true}return false}
-  const noise=()=>(p.b>.3?200:p.speed>24?135:p.speed>11?95:55)*(mood.lamp>.5?.8:1)*(1-.25*Weather.S.rain)*(1-.7*Math.min(1,storm));
+  const noise=()=>(run.load?1.35:1)*(p.b>.3?200:p.speed>24?135:p.speed>11?95:55)*(mood.lamp>.5?.8:1)*(1-.25*Weather.S.rain)*(1-.7*Math.min(1,storm));
   function alert(P,why){if(P.mode==='chase')return;P.mode='chase';P.aware=1;P.lose=0;P.bang=G.t;run.met=true;for(const e of P.cars)if(e.alive){e.guard=false;e.lost=0}if(!why){Sound.play.honk(1);say_('seen','They have seen you. Fight, or lose them.',WARN,true)}}
   function calm(P){P.mode='calm';P.aware=0;P.blind=7;P.lose=0;const c=P.cars.filter(e=>e.alive),e=P.lead&&P.lead.alive?P.lead:c[0];if(!e||!seat(P,e.x,e.z)){for(const q of c){q.flee=true;q.pat=null}P.dead=true;return}for(const q of c){q.guard=true;q.atk=0;q.duck=0}if(p.dead)return;Sound.play.squelch();say_('lost','You lost them.',GOOD)}
   function look(P,dt){if(p.dead)return;

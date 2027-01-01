@@ -123,11 +123,18 @@ body.boxed .screen{z-index:1}
 #town .acts .text{color:var(--paper);font-size:calc(21px*var(--k));text-shadow:0 0 5px var(--ink),0 0 5px var(--ink),0 0 3px var(--ink)}
 #bigChart{position:static;width:100%;flex:1 1 auto;height:min(62vh,420px);min-height:0;border:2px solid var(--ink);border-radius:9px 12px 8px 13px;touch-action:manipulation}#maproom .card{max-width:480px;overflow:hidden}#mapNote{list-style:none;padding:0;display:flex;flex-wrap:wrap;gap:0 14px;font-size:17px;color:var(--soft)}#mapNote b{font-weight:400;color:var(--red)}
 @media(min-aspect-ratio:5/4){#maproom .card{width:min(56%,480px)}#bigChart{height:calc(100dvh/var(--k) - 150px)}}
+#haven:not([data-b=badges]) nav{display:none}.set{display:grid;grid-template-columns:1fr auto;padding:9px 2px 2px;border-bottom:2px solid var(--ink)}.set b{font-weight:400;font-size:22px;line-height:1;color:var(--red)}.set em{font-style:normal;font-size:18px}.set span{grid-column:1/3;font-size:16px;color:var(--soft)}
+#bookBody.photos{display:grid;grid-template-columns:1fr 1fr 1fr;gap:7px;align-content:start;padding-top:7px}#bookBody figure{margin:0;padding:4px 4px 3px;background:#fffaf0;border:1.5px solid #8f563688;box-shadow:1px 2px 0 #2b1a1744}#bookBody figure img,#bookBody figure i{display:block;width:100%;aspect-ratio:3/2}#bookBody figure i{background:#d9c89f}#bookBody figcaption{font-size:14px;line-height:1.05;padding-top:3px;text-align:center}#bookBody .off figcaption{color:var(--soft)}
+#snap{position:absolute;z-index:4;left:50%;top:50%;width:min(300px,46vw);margin:0 0 0 calc(min(300px,46vw)/-2);padding:8px 8px 5px;background:#fffaf0;color:var(--ink);text-align:center;box-shadow:3px 5px 14px #0009;pointer-events:none;transform:translateY(-50%)}#snap[hidden]{display:none}#snap img{display:block;width:100%;aspect-ratio:3/2}#snap b{font-weight:400;font-size:20px;line-height:1.2}#snap.go{animation:snap 3.6s ease-out forwards}#snap.soft::before{display:none}#snap::before{content:"";position:fixed;inset:-100vmax;background:#fff;opacity:0;animation:flash .5s ease-out}
+@keyframes snap{0%{opacity:0;transform:translateY(-50%) scale(1.25)}8%{opacity:1;transform:translateY(-50%) rotate(-3deg)}82%{opacity:1;transform:translateY(-52%) rotate(-3deg)}100%{opacity:0;transform:translateY(-90%) rotate(-6deg)}}@keyframes flash{0%{opacity:.75}100%{opacity:0}}
+#meet .card{max-width:440px}#meetSay{font-size:21px;line-height:1.12}#meetAsk{font-size:18px;line-height:1.15;color:var(--soft)}#meetPay{font-size:19px}#meetPay b{font-weight:400;color:var(--red)}#meetTrust{font-size:17px;display:flex;align-items:center;gap:4px}#meetTrust i{width:13px;height:13px;border:2px solid var(--ink);border-radius:50%}#meetTrust i.on{background:#ffd84a}#meetTrust span{color:var(--soft);font-size:15px}
+@media(min-aspect-ratio:5/4){#meet .card{width:min(56%,440px)}}
 </style>
 </head>
 <body data-screen="load">
 <div id="wrap">
 <canvas id="gl"></canvas><canvas id="hud"></canvas><div id="safe"></div>
+<div id="snap" hidden></div>
 <button id="pauseBtn" aria-label="Pause" hidden></button>
 <p id="load">Loading the wastes</p>
 <section id="title" class="screen" hidden>
@@ -159,7 +166,7 @@ body.boxed .screen{z-index:1}
   <div class="acts"><button id="lotBack" class="main">Back to town</button></div>
 </div></section>
 <section id="haven" class="screen panel" hidden><div class="card">
-  <header><h2 id="bookTitle">Bunkhouse</h2></header>
+  <header><h2 id="bookTitle">Bunkhouse</h2></header><nav><button data-tab="badges">Badges</button><button data-tab="things">Keepsakes</button><button data-tab="photos">Photos</button></nav>
   <div id="bookBody"></div>
   <div class="acts"><button id="bookBack" class="main">Back to town</button></div>
 </div></section>
@@ -171,6 +178,10 @@ body.boxed .screen{z-index:1}
   <header><h2>Repair shop</h2><p class="scrap"><b id="till">0</b> scrap</p></header>
   <div id="fixes" class="rows"></div><div id="shopUps" class="rows" hidden></div>
   <div class="acts"><button id="leave" class="main">Drive on</button><button id="fixAll" class="main alt"></button><button id="toUps" class="text">Upgrades</button></div>
+</div></section>
+<section id="meet" class="screen panel" hidden><div class="card">
+  <header><h2 id="meetName"></h2><p id="meetTrust"></p></header><p id="meetSay"></p><p id="meetAsk"></p><p id="meetPay"></p>
+  <div class="acts"><button id="meetYes" class="main"></button><button id="meetNo" class="text">Not now</button></div>
 </div></section>
 <section id="options" class="screen panel" hidden><div class="card">
   <nav><button data-opt="sound">Sound</button><button data-opt="controls">Controls</button><button data-opt="screen">Screen</button><button data-opt="game">Game</button></nav><div id="optRows"></div><p id="fit"></p><p id="creds" hidden>Sounds are real recordings. Truck horn by lonemonk, freesound.org, CC BY 4.0, changed. <a href="sounds/CREDITS.md" target="_blank" rel="noopener">Everyone who recorded them</a></p>
@@ -205,33 +216,34 @@ body.boxed .screen{z-index:1}
 </div></section>
 </div>
 <script>addEventListener("error",()=>{const l=document.getElementById("load");if(l)l.textContent="This device could not start 3D graphics. Close other tabs and reload, or try another browser."})</script>
-<script src="js/three.min.js?v=31"></script>
-<script src="js/world.js?v=31"></script>
-<script src="js/audio.js?v=31"></script>
-<script src="js/samples.js?v=31"></script>
-<script src="js/car.js?v=31"></script>
-<script src="js/fx.js?v=31"></script>
-<script src="js/rides.js?v=31"></script>
-<script src="js/weather.js?v=31"></script>
-<script src="js/cockpit.js?v=31"></script>
-<script src="js/cabin.js?v=31"></script>
-<script src="js/map.js?v=31"></script>
-<script src="js/quests.js?v=31"></script>
-<script src="js/life.js?v=31"></script>
-<script src="js/danger.js?v=31"></script>
-<script src="js/patrol.js?v=31"></script>
-<script src="js/hits.js?v=31"></script>
-<script src="js/chase.js?v=31"></script>
-<script src="js/storm.js?v=31"></script>
-<script src="js/lesson.js?v=31"></script>
-<script src="js/town.js?v=31"></script>
-<script src="js/notes.js?v=31"></script>
-<script src="js/missions.js?v=31"></script>
-<script src="js/light.js?v=31"></script>
-<script src="js/game.js?v=31"></script>
+<script src="js/three.min.js?v=32"></script>
+<script src="js/world.js?v=32"></script>
+<script src="js/audio.js?v=32"></script>
+<script src="js/samples.js?v=32"></script>
+<script src="js/car.js?v=32"></script>
+<script src="js/fx.js?v=32"></script>
+<script src="js/rides.js?v=32"></script>
+<script src="js/weather.js?v=32"></script>
+<script src="js/cockpit.js?v=32"></script>
+<script src="js/cabin.js?v=32"></script>
+<script src="js/map.js?v=32"></script>
+<script src="js/quests.js?v=32"></script>
+<script src="js/life.js?v=32"></script>
+<script src="js/danger.js?v=32"></script>
+<script src="js/patrol.js?v=32"></script>
+<script src="js/finds.js?v=32"></script>
+<script src="js/hits.js?v=32"></script>
+<script src="js/chase.js?v=32"></script>
+<script src="js/storm.js?v=32"></script>
+<script src="js/lesson.js?v=32"></script>
+<script src="js/town.js?v=32"></script>
+<script src="js/notes.js?v=32"></script>
+<script src="js/missions.js?v=32"></script>
+<script src="js/light.js?v=32"></script>
+<script src="js/game.js?v=32"></script>
 <script>
 // Updates: compare this page's version with version.json, skipping every cache, and reload when it is behind.
-{const BUILD=31,v=document.getElementById('ver');let busy=false;v.textContent='Version '+BUILD;
+{const BUILD=32,v=document.getElementById('ver');let busy=false;v.textContent='Version '+BUILD;
 async function check(tapped){
   if(busy||G.mode==='run'||G.mode==='pause')return;busy=true;if(tapped)v.textContent='Checking';
   try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'}),n=(await r.json()).build;

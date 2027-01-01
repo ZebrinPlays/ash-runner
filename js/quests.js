@@ -19,6 +19,7 @@ const BADGES=[
   ['Flag to flag','Win a road race',()=>save.st.race>=1],['Frequent flyer','Stay airborne for 2.5 seconds',()=>save.st.air>=2.5],['Sideways','Hold a drift for 4 seconds',()=>save.st.drift>=4],
   ['Rig breaker','Destroy a war rig',()=>save.st.rig>=1],['Ten days','Survive ten days',()=>save.day>10],['Long haul','Drive 100 km',()=>save.st.km>=100],['Unscathed','Finish a day above 90% health',()=>save.st.clean>=1],
   ['Battering ram','Smash 30 raiders while boosting',()=>save.st.ram>=30],
+  ['Magpie eye','Find 10 keepsakes',()=>Finds.count().k>=10],['Whole set','Complete a set of keepsakes',()=>[0,1,2,3,4].some(Finds.set)],['Shutterbug','Take 10 photos',()=>Finds.count().p>=10],['Friend of the road','Do 10 jobs for people you meet',()=>Finds.count().f>=10],
 ];
 const places=()=>save.found.reduce((a,q)=>a+(typeof q==='number'?1:0),0);
 const PAINTS=[['rust','Rust','',()=>true],['teal','Harbour teal','Survive 3 days',()=>save.best>=3],['bone','Bone','Find 12 places',()=>places()>=12],['moss','Moss','Bring home 2 survivors',()=>save.crew.length>=2],['night','Night shift','Survive 8 days',()=>save.best>=8],
@@ -41,8 +42,8 @@ const Quests=(()=>{
   // a spot beside a road between lo and hi metres away
   function roadSpot(lo,hi,off=8){for(let i=0;i<40;i++){const a=Math.random()*6.28,d=lo+Math.random()*(hi-lo),v=Math.random()<.5,X=p.x+Math.sin(a)*d,Z=p.z+Math.cos(a)*d;if(Math.max(Math.abs(X),Math.abs(Z))>HALF-420||Math.hypot(X,Z+30)<260||landAt(X,Z)!==landAt(p.x,p.z)||EDGE<170)continue;const k=Math.round((v?X:Z)/S);needTile(X,Z);const[x,z,h]=roadAt(v,k,v?Z:X,off);if(free(x,z,4)&&slope(x,z)<.4&&!inPlace(x,z,1))return{x,z,h,v,k,t:v?Z:X}}}
   const LEAD=['Rusty Jack','Mother Knuckle','The Dentist','Slow Eddie','Queen Gasket','Lefty Two-Thumbs','Granny Shrapnel','Baron Von Bolt','Cousin Diesel','The Accountant'];
-  const reward=(n,label)=>{n=Math.round(n);G.scrap+=n;run.style+=n;say(label+'  +'+n+(!G.free&&!G.homeward?'. Storm slowed 20s.':''),YEL);Sound.play.win();save.st.jobs++;store();if(!G.free&&!G.homeward){G.time+=20}for(let i=0;i<16;i++)puff(p.x+rr2(2),p.y+1,p.z+rr2(2),{life:.9,vx:p.vx*.7+rr2(8),vy:3+Math.random()*8,vz:p.vz*.7+rr2(8),s:.3,s1:.1,a:1,add:1,c:YEL,k:2})};
-  const over=(msg)=>{if(msg)say(msg,WARN);const j=G.job;if(j&&j.e&&j.e.alive&&j.e.type==='magpie'){j.e.alive=false;j.e.m.visible=false}G.job=null;person.visible=false;for(const m of gates)m.visible=false;run.jobT=(G.free?16:34)+Math.random()*18};
+  const reward=(n,label)=>{const folk=G.job&&G.job.folk;if(folk&&G.job.kind!=='haul')n*=1.35;n=Math.round(n);G.scrap+=n;run.style+=n;say(label+'  +'+n+(!G.free&&!G.homeward?'. Storm slowed 20s.':''),YEL);Sound.play.win();save.st.jobs++;store();if(folk)Finds.helped(folk);if(!G.free&&!G.homeward){G.time+=20}for(let i=0;i<16;i++)puff(p.x+rr2(2),p.y+1,p.z+rr2(2),{life:.9,vx:p.vx*.7+rr2(8),vy:3+Math.random()*8,vz:p.vz*.7+rr2(8),s:.3,s1:.1,a:1,add:1,c:YEL,k:2})};
+  const over=(msg)=>{if(msg)say(msg,WARN);const j=G.job;if(j&&j.kind==='haul')run.load=null;if(j&&j.e&&j.e.alive&&j.e.type==='magpie'){j.e.alive=false;j.e.m.visible=false}G.job=null;person.visible=false;for(const m of gates)m.visible=false;run.jobT=(G.free?16:34)+Math.random()*18};
   // ---- the jobs. Every one is optional: ignore it and it goes away ----
   const JOB={
     rescue(){const s=roadSpot(260,560,9),l=CREW.filter(c=>!has(c.id));if(!s||run.aboard)return;const who=l.length?pick(l):null;person.position.set(s.x,terrain(s.x,s.z),s.z);person.visible=true;say((who?who.n:'A traveller')+' is stranded. Stop by the red flare.',YEL);
@@ -105,7 +106,7 @@ const Quests=(()=>{
   }
   // called when a run ends well: whoever is in the back seat moves in
   function home(){save.st.km+=run.driven/1000;let t='';if(run.aboard&&!has(run.aboard.id)){save.crew.push(run.aboard.id);t=run.aboard.n+' joined the crew. '+run.aboard.d+'.</b><br>“'+run.aboard.say+'”<b>'}run.aboard=null;return t}
-  return{person:person.geometry,gate,begin,clear,step,home,solo,hook,JOB,offer,fort:F,over};
+  return{roadSpot,reward,person:person.geometry,gate,begin,clear,step,home,solo,hook,JOB,offer,fort:F,over};
 })();
 
 // ---- the Haven notebook: crew, paint and badges ----
@@ -114,6 +115,7 @@ const Book=(()=>{let tab='crew';
     el.className=tab;el.scrollTop=0;
     if(tab==='crew')el.innerHTML=CREW.map(c=>{const h=has(c.id);return`<div class="who${h?'':' off'}"><i style="background:${h?c.c:'#cdb98c'}"></i><b>${h?c.n:'Still out there'}</b><span>${h?c.d:'Answer rescue calls on the radio'}</span></div>`}).join('');
     else if(tab==='paint')el.innerHTML=PAINTS.map(([id,n,need,ok])=>{const o=ok(),c=PAINT[id];return`<button data-p="${id}" ${o?'':'disabled'} class="${save.paint===id?'sel':''}"><i style="background:linear-gradient(90deg,${c[0]} 0 38%,${c[2]} 38% 62%,${c[0]} 62%)"></i><b>${n}</b><span>${o?(save.paint===id?'On the car':'Tap to spray'):need}</span></button>`}).join('');
+    else if(tab==='things'||tab==='photos')el.innerHTML=Finds.page(tab);
     else el.innerHTML=BADGES.map(([n,d],i)=>`<div class="who${save.badges.includes(i)?'':' off'}"><i class="star">${save.badges.includes(i)?'★':'☆'}</i><b>${n}</b><span>${d}</span></div>`).join('')}
   return{draw,set(t){tab=t;draw()}};
 })();
