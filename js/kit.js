@@ -48,7 +48,7 @@ const Kit=(()=>{
     hauler:{one:[0,1.4,-3.1,'v',.9],two:[[-.5,1.4,-3.1,'v',.9],[.5,1.4,-3.1,'v',.9]],kits:[[-.23,2.2,-2.36],[.23,2.2,-2.36],[-.23,2.45,-2.36],[.23,2.45,-2.36],[0,2.7,-2.36],[-.69,2.2,-2.36],[.69,2.2,-2.36]]},
     goat:{one:[0,1.52,-2.3,'v',1.1],two:[[-.5,1.52,-2.3,'v',1],[.5,1.52,-2.3,'v',1]],kits:[[-.3,1.15,-1.72],[.3,1.15,-1.72],[0,1.4,-1.72],[-.3,1.15,-1.05],[.3,1.15,-1.05]]},
     moth:{one:[0,1.2,-2.5,'t',.8],two:[[-.45,1.2,-2.5,'t',.8],[.45,1.2,-2.5,'t',.8]],kits:[[-.25,0,-1.75],[.25,0,-1.75],[0,.25,-1.75],[-.6,0,-1.75],[.6,0,-1.75]]},
-    phoenix:{one:[0,1.2,-2.8,'v',.8],two:[[-.45,1.2,-2.8,'v',.8],[.45,1.2,-2.8,'v',.8]],kits:[[0,0,-1.05],[0,0,-1.4],[0,0,-1.75],[0,.25,-1.05],[0,.25,-1.4]]}};
+    phoenix:{one:[0,1.2,-2.8,'v',.8],two:[[-.45,1.2,-2.8,'v',.8],[.45,1.2,-2.8,'v',.8]],kits:[[0,1.62,-1.02],[0,1.62,-1.32],[0,1.62,-1.62],[0,1.87,-1.17],[0,1.87,-1.47]]}};
   const load=new T.Mesh(new T.BufferGeometry(),Car.BODY),nose=new T.Mesh(new T.BufferGeometry(),Car.BODY);load.castShadow=true;load.deco=true;load.visible=nose.visible=false;hero.add(load);hood.add(nose);
   function wheelAt(k,u,[x,y,z,lie,s=.8]){const t=u.tires,F=Car.F,w=.26+t*.032,R=Car.tyreR(t);if(lie==='f')k.go(x,y,z,0,0,Math.PI/2,s);else if(lie==='s')k.go(x,y,z,0,x<0?Math.PI:0,0,s);else k.go(x,y,z,lie==='t'?.16:0,Math.PI/2,0,s);k.go(-(.9+w/2-.08+t*.005),-R,0);Car.wheel(k,.9,0,t,0,Math.max(1,Car.grade(u)));k.out();
     k.add(Car.cyl(.05,.05,w*1.1,8),F.iron,0,0,0,0,0,Math.PI/2);k.add(Car.cyl(.1,.1,.04,6),F.paint('#c2452d',.2),w*.3,0,0,0,0,Math.PI/2);k.out()}
@@ -68,8 +68,8 @@ const Kit=(()=>{
   function begin(){at=bar=cut=scan=0;busy=asked=false;off=null;was=p.hull;loot.length=0;K();for(const t of T_){const k=K(),m=room(t);if(k[t]>m){k.home[t]+=k[t]-m;k[t]=m}}}
   // the first time each of these happens, the world stops and somebody explains
   const meet=(k,o)=>typeof Meet!=='undefined'&&Meet.card({k,icon:k,...o});
-  function burst(){const k=K();if(!meet('tyre',{name:'Burst tyre',text:'You can still drive, but slower, and the car pulls to one side. Stop, stay still, and change it for a spare.',color:'#ff5a3a',verb:'Stop to fix'})&&!run.wt)say(k.spare?'Tyre burst! Stop and change it.':k.fix?'Tyre burst, and no spare. Stop and patch it.':'Tyre burst, and no spare. Take it easy.',WARN);run.wt=1}
-  function low(){if(!meet('hurt',{name:'Nearly wrecked',text:'At zero you lose half your scrap. Get clear of the raiders, stop, stay still, and use a repair kit.',color:'#ff5a3a',verb:'Stop to fix'}))say(K().fix?'Nearly wrecked! Get clear, then stop to repair.':'Nearly wrecked, and no repair kits! Look for white boxes.',WARN,true)}
+  function burst(){const k=K();off=null;if(!meet('tyre',{name:'Burst tyre',text:'You can still drive, but slower, and the car pulls to one side. Stop, stay still, and change it for a spare.',color:'#ff5a3a',verb:'Stop to fix'})&&!run.wt)say(k.spare?'Tyre burst! Stop and change it.':k.fix?'Tyre burst, and no spare. Stop and patch it.':'Tyre burst, and no spare. Take it easy.',WARN);run.wt=1}
+  function low(){off=null;if(!meet('hurt',{name:'Nearly wrecked',text:'At zero you lose half your scrap. Get clear of the raiders, stop, stay still, and use a repair kit.',color:'#ff5a3a',verb:'Stop to fix'}))say(K().fix?'Nearly wrecked! Get clear, then stop to repair.':'Nearly wrecked, and no repair kits! Look for white boxes.',WARN,true)}
   const mendBy=f=>{p.hull=Math.min(p.maxHull,p.hull+p.maxHull*f);calm()},power=()=>has('medic')?.8:.55;
   const toast=s=>{run.toast={t:2.4,s}};
   // something you drove over. A box goes straight into the bodywork when you need it now, and into the car when you do not
@@ -108,7 +108,7 @@ const Kit=(()=>{
   const NEED=3,BUSY=/^(Stop|Stay|Hold|Get back|Fetch|Lose)/;
   function step(dt){busy=false;if(G.lesson||p.dead||G.mode!=='run'){hide();return}if((scan-=dt)<0){scan=.6;search()}
     const k=K(),f=flat(),h=p.hull/p.maxHull,thin=p.tire[worst()]<.3,hit=was-p.hull>.8;was=p.hull;if(cut>0)cut-=dt;
-    const canTyre=(f||thin)&&(k.spare>0||f&&k.fix>0),canHull=h<.6&&k.fix>0,wrong=f||thin||h<.95;
+    const canTyre=(f||thin)&&(k.spare>0||f&&k.fix>0),canHull=h<.6&&k.fix>0,wrong=f||p.tire[worst()]<.65||h<.9;
     const still=p.speed<1.4&&p.air<=0;at=still?at+dt:0;if(off&&Math.hypot(p.x-off.x,p.z-off.z)>20)off=null;
     // a job that wants you to stand here comes first
     const job=BUSY.test(G.hint)||run.quit||inGate();
@@ -117,7 +117,7 @@ const Kit=(()=>{
     if(go){busy=true;bar+=dt;if((tick-=dt)<0){tick=.62;Sound.play.ping();sparks(p.x+rr2(1.6),p.y+.7,p.z+rr2(1.6),4,.5)}fill.style.transform='scaleX('+Math.min(1,bar/NEED).toFixed(3)+')';say_('Getting the tools out','Stay still','busy');if(bar>=NEED)open();return}
     fill.style.transform='scaleX(0)';
     if(cut>0)return say_('Interrupted','Get clear and try again',h<.35?'body':'');
-    if(still&&!job&&at>.9&&(wrong||!newbie()))return say_(wrong?'Repair the car':'Check the car','Tap here','tap'+(h<.35?' body':''));
+    if(still&&!job&&at>.9&&wrong)return say_('Repair the car','Tap here','tap'+(h<.35?' body':''));
     if(f)say_('Burst tyre',k.spare||k.fix?'Stop to fix':'No spare left',h<.35?'body':'');else if(h<.35)say_('Nearly wrecked',k.fix?'Stop to fix':'No repair kits','body');else if(thin&&k.spare)say_('Tyre nearly gone','Stop to fix','');else hide()}
   const inGate=()=>G.homeward&&Math.hypot(HAVEN.x-p.x,HAVEN.z-p.z)<HAVEN.r+14;
   chip.onpointerdown=e=>{e.preventDefault();if(!chip.classList.contains('tap'))return;Sound.init();Sound.play.click();asked=true;at=Math.max(at,1)};
