@@ -1,6 +1,6 @@
 // World: a streamed map. Ground, roads, props and landmarks are made around the car as it drives and dropped behind it.
 // Units are metres. Forward for heading h is (sin h, cos h).
-const T=THREE,S=384,RN=19,HALF=(RN+1.5)*S,CELL=6,CS=32,CH=CELL*CS,CN=2*HALF/CH;// roads run on lines -RN..RN; the map is CN x CN ground chunks
+const T=THREE,S=384,RN=39,OLD=19,HALF=(RN+1.5)*S,CELL=6,CS=32,CH=CELL*CS,CN=2*HALF/CH;// roads run on lines -RN..RN; the map is CN x CN ground chunks
 const clamp=(v,a,b)=>v<a?a:v>b?b:v,lerp=(a,b,t)=>a+(b-a)*t,smooth=(a,b,v)=>{v=clamp((v-a)/(b-a),0,1);return v*v*(3-2*v)};
 function seeded(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 const R=seeded(90909),hash2=(i,j,k=0)=>Math.imul(i+977,73856093)^Math.imul(j+1409,19349663)^Math.imul(k+7,83492791);
@@ -22,15 +22,17 @@ const PLACES=[
   {id:'refinery',name:'Kestrel Refinery',x:576,z:-576,r:150},{id:'turbines',name:'The Still Turbines',x:192,z:960,r:160},{id:'signal',name:'Signal Hill',x:-576,z:-576,r:120},
   {id:'town',name:'Skyline Ruins',x:0,z:768,r:200},{id:'town',name:'Old Meridian',x:-1100,z:384,r:185},{id:'town',name:'Eastgate',x:1130,z:0,r:190},{id:'town',name:'Low Mercy',x:-384,z:-1080,r:190},
   {id:'junk',name:'Rust Heap',x:192,z:-576,r:110},{id:'camp',name:'Caravan Circle',x:576,z:192,r:100},{id:'crater',name:'Skyfall',x:-192,z:576,r:100}];
-{const r=seeded(4242),ids=Object.keys(SITES),sum=ids.reduce((a,k)=>a+SITES[k][0],0),used={};
-  for(let a=-RN;a<RN;a++)for(let b=-RN;b<RN;b++){const x=(a+.5)*S,z=(b+.5)*S,q=r();let k=r()*sum,id=ids[0],nm=r();if(q>.36||Math.hypot(x,z)<300)continue;for(const i of ids)if((k-=SITES[i][0])<=0){id=i;break}
-    const rad=SITES[id][1];if(PLACES.some(p=>Math.abs(p.x-x)<520&&Math.abs(p.z-z)<520&&Math.hypot(p.x-x,p.z-z)<(p.r+rad)*1.36))continue;const l=SITES[id][2];used[id]=(used[id]??nm*l.length|0)+1;PLACES.push({id,name:l[used[id]%l.length],x,z,r:rad})}
-  // raider strongholds fill some of the gaps that are left: two near home, the rest scattered
-  const FN=['Fort Gristle','Bad Teeth','The Kennel','Iron Mercy','Buzzard Keep','Nail Town','The Pit Stop','Fort Regret','Scab Hill','The Butcher Yard','Hog Castle','Spite','Black Flag','The Anvil','Rat King Hall','Last Laugh','Fort Misery','The Boneyard Gate','Tar Barrel','Crow Fort'];
-  for(let a=-RN;a<RN;a++)for(let b=-RN;b<RN;b++){const x=(a+.5)*S,z=(b+.5)*S,q=r(),pick_=a===2&&b===1||a===-3&&b===-2;if(!pick_&&(q>.16||Math.hypot(x,z)<1150))continue;
-    if(PLACES.some(p=>Math.abs(p.x-x)<520&&Math.abs(p.z-z)<520&&Math.hypot(p.x-x,p.z-z)<(p.r+78)*1.3))continue;PLACES.push({id:'fort',x,z,r:78})}
-  // named outwards from Haven; a second generation once the names run out
-  PLACES.filter(p=>p.id==='fort').sort((a,b)=>Math.hypot(a.x,a.z)-Math.hypot(b.x,b.z)).forEach((p,i)=>p.name=FN[i%FN.length]+['',' West',' South',' Junior',' Two',' Again',' North',' East',' Max'][i/FN.length|0]);
+// The middle of the map is laid out exactly as it always was (saves point at places by number); the outer land is added after it with its own dice.
+{const ids=Object.keys(SITES),sum=ids.reduce((a,k)=>a+SITES[k][0],0),used={};
+  const FN=['Fort Gristle','Bad Teeth','The Kennel','Iron Mercy','Buzzard Keep','Nail Town','The Pit Stop','Fort Regret','Scab Hill','The Butcher Yard','Hog Castle','Spite','Black Flag','The Anvil','Rat King Hall','Last Laugh','Fort Misery','The Boneyard Gate','Tar Barrel','Crow Fort'];let forts=0;
+  for(const[r,hi,lo]of[[seeded(4242),OLD,0],[seeded(8191),RN,OLD]]){const inner=(a,b)=>a>=-lo&&a<lo&&b>=-lo&&b<lo,near_=new Map(),key=(x,z)=>Math.floor(x/768)*4096+Math.floor(z/768),note=p=>{const k=key(p.x,p.z);near_.has(k)?near_.get(k).push(p):near_.set(k,[p])};PLACES.forEach(note);
+    const tight=(x,z,rad,k)=>{for(let i=-1;i<2;i++)for(let j=-1;j<2;j++)for(const p of near_.get(key(x+i*768,z+j*768))||[])if(Math.abs(p.x-x)<520&&Math.abs(p.z-z)<520&&Math.hypot(p.x-x,p.z-z)<(p.r+rad)*k)return true},from=PLACES.length;
+    for(let a=-hi;a<hi;a++)for(let b=-hi;b<hi;b++){if(inner(a,b))continue;const x=(a+.5)*S,z=(b+.5)*S,q=r();let k=r()*sum,id=ids[0],nm=r();if(q>.36||Math.hypot(x,z)<300)continue;for(const i of ids)if((k-=SITES[i][0])<=0){id=i;break}
+      const rad=SITES[id][1];if(tight(x,z,rad,1.36))continue;const l=SITES[id][2];used[id]=(used[id]??nm*l.length|0)+1;const nm_=l[used[id]%l.length],p={id,name:lo?['Far ','Upper ','Outer ','Lost ','Lower '][(used[id]/l.length|0)%5]+nm_.replace(/^The /,''):nm_,x,z,r:rad};PLACES.push(p);note(p)}
+    // raider strongholds fill some of the gaps that are left: two near home, the rest scattered
+    for(let a=-hi;a<hi;a++)for(let b=-hi;b<hi;b++){if(inner(a,b))continue;const x=(a+.5)*S,z=(b+.5)*S,q=r(),pick_=!lo&&(a===2&&b===1||a===-3&&b===-2);if(!pick_&&(q>(lo?.11:.16)||Math.hypot(x,z)<1150))continue;if(tight(x,z,78,1.3))continue;const p={id:'fort',x,z,r:78};PLACES.push(p);note(p)}
+    // named outwards from Haven; numbered once the names run out
+    PLACES.slice(from).filter(p=>p.id==='fort').sort((a,b)=>Math.hypot(a.x,a.z)-Math.hypot(b.x,b.z)).forEach(p=>{const i=forts++,g=i/FN.length|0;p.name=FN[i%FN.length]+(['',' West',' South',' Junior',' Two',' Again',' North',' East',' Max'][g]??' '+(g+1))})}
   PLACES.forEach((p,i)=>p.n=i)}
 // lookups by area, so nothing ever walks the whole list
 const bucket=(list,reach)=>{const m=new Map();for(const q of list){const d=reach(q);for(let i=Math.floor((q.x-d)/S);i<=Math.floor((q.x+d)/S);i++)for(let j=Math.floor((q.z-d)/S);j<=Math.floor((q.z+d)/S);j++){const k=i*4096+j;m.has(k)?m.get(k).push(q):m.set(k,[q])}}return m},NONE=[];
@@ -52,7 +54,7 @@ const regionName=(x,z)=>{const[a,b,c]=regionAt(x,z);return a>.5?'The Salt Pan':b
 // Long swells everywhere, roads included. Landmarks, shops and Haven stand on levelled ground so nothing floats or sinks.
 const swell=(x,z)=>11*Math.sin(x*.0043+1)*Math.cos(z*.0037)+6*Math.sin(x*.009+z*.007)+4.5*Math.sin(x*.0172+2)*Math.cos(z*.0157+1);
 // repair shops beside the crossroads: a few near home, then scattered over the whole map
-const SHOPS=[];for(let i=-RN;i<=RN;i++)for(let j=-RN;j<=RN;j++){const r=seeded(hash2(i,j,5)),near_=[[-1,0],[1,1],[1,-2],[-2,1],[0,2],[2,-1],[-1,-2],[2,2]].some(q=>q[0]===i&&q[1]===j);if(!near_&&(r()>.2||Math.abs(i)<3&&Math.abs(j)<3))continue;
+const SHOPS=[];for(const[hi,lo]of[[OLD,-1],[RN,OLD]])for(let i=-hi;i<=hi;i++)for(let j=-hi;j<=hi;j++){if(Math.abs(i)<=lo&&Math.abs(j)<=lo)continue;const r=seeded(hash2(i,j,5)),near_=[[-1,0],[1,1],[1,-2],[-2,1],[0,2],[2,-1],[-1,-2],[2,2]].some(q=>q[0]===i&&q[1]===j);if(!near_&&(r()>.2||Math.abs(i)<3&&Math.abs(j)<3))continue;
   const s=r()<.5?1:-1;let x=i*S+s*36,z=j*S+36;x=roadV(i,z)+s*36;z=roadH(j,x)+36;if(areaOf(placeMap,x,z).some(p=>Math.hypot(p.x-x,p.z-z)<p.r*1.3+18))continue;SHOPS.push({x,z,ry:s>0?Math.PI/2:-Math.PI/2,i,j,n:SHOPS.length})}
 const PADS=[...PLACES.map(p=>({x:p.x,z:p.z,a:p.r*(p.id==='town'?.9:.75),b:p.r*1.3})),{x:-6,z:-45,a:98,b:165},...SHOPS.map(q=>({x:q.x,z:q.z,a:17,b:46}))].map(q=>({...q,y:swell(q.x,q.z)}));
 // neighbours whose ground overlaps share one level
@@ -60,13 +62,15 @@ const PADS=[...PLACES.map(p=>({x:p.x,z:p.z,a:p.r*(p.id==='town'?.9:.75),b:p.r*1.
 const padMap=bucket(PADS,q=>q.b+CH);
 const riverX=z=>205+150*Math.sin(z*.0031+.5)+38*Math.sin(z*.011),RIVER=2304;// dry rivers, one every RIVER metres
 const mesa=(x,z,g=regionAt(x,z))=>smooth(.22-.2*g[2],.5-.22*g[2],Math.sin(x*.0062+1.1)*Math.sin(z*.0058+.4))*(1-g[0]);// where the high rock is; roads cut canyons through it
+// How wild the land is: 0 around Haven, 1 in the far deadlands. Off the road it gets steeper and lumpier, and even the roads start to heave.
+const wild=(x,z)=>smooth(1300,10500,Math.hypot(x,z));
 function rawHeight(x,z,pads){
   let h=swell(x,z);const rd=roadDist(x,z),g=regionAt(x,z);let w=1;for(const q of pads){const dx=x-q.x,dz=z-q.z;if(dx*dx+dz*dz<q.b*q.b)w*=smooth(q.a,q.b,Math.hypot(dx,dz))}
-  const m=smooth(9,55,rd)*w*(1-.85*g[0]);
-  h+=m*(2.2*Math.sin(x*.029+1.5*Math.sin(z*.012))+1.7*Math.sin(z*.033+Math.sin(x*.016))+.35*Math.sin(x*.1)*Math.sin(z*.08));
+  const wd=wild(x,z),m=smooth(9,55,rd)*w*(1-.85*g[0]);h+=w*wd*3.2*Math.sin(x*.021+2)*Math.cos(z*.0195+.7);
+  h+=m*(1+.9*wd)*(2.2*Math.sin(x*.029+1.5*Math.sin(z*.012))+1.7*Math.sin(z*.033+Math.sin(x*.016))+.35*Math.sin(x*.1)*Math.sin(z*.08));
   const M=mesa(x,z,g);
-  h+=m*(1-M)*smooth(.1,.5,Math.sin(x*.0036+4)*Math.cos(z*.0041+1))*4*(1-Math.abs(Math.sin(x*.021+z*.013+1.3*Math.sin(z*.017))));// dunes with crests to hop over
-  if(M>0)h+=w*M*(8+4*g[2]+1.5*Math.sin(x*.03)*Math.sin(z*.027))*smooth(12,88,rd+3*Math.sin(x*.05)+3*Math.sin(z*.06));// broad hills you can drive straight over
+  h+=m*(1-M)*smooth(.1,.5,Math.sin(x*.0036+4)*Math.cos(z*.0041+1))*(4+3.5*wd)*(1-Math.abs(Math.sin(x*.021+z*.013+1.3*Math.sin(z*.017))));// dunes with crests to hop over
+  if(M>0)h+=w*M*(8+4*g[2]+10*wd+1.5*Math.sin(x*.03)*Math.sin(z*.027))*smooth(12,88,rd+3*Math.sin(x*.05)+3*Math.sin(z*.06));// broad hills you can drive straight over
   const rx=riverX(z),rz=.465*Math.cos(z*.0031+.5)+.418*Math.cos(z*.011),rv=Math.abs(x-rx-Math.round((x-rx)/RIVER)*RIVER)/Math.sqrt(1+rz*rz);
   if(rv<34)h-=w*(1-M)*2.6*(1-smooth(5,34,rv))*smooth(11,40,rd);// a shallow dry river bed, no banks to fall off
   for(const q of pads){const d=Math.hypot(x-q.x,z-q.z);if(d<q.b)h=lerp(q.y,h,smooth(q.a,q.b,d))}
@@ -120,7 +124,7 @@ float wetK=0.;
   sand=mix(sand,vec3(.16,.095,.075),smoothstep(50.,95.,w.y)*.8);
   float upk=dot(normalize(vNormal),(viewMatrix*vec4(0.,1.,0.,0.)).xyz),stp=1.-smoothstep(.72,.88,upk);
   float ly=w.y*.55+n1*2.2+n2*.8;vec3 rock=mix(vec3(.36,.15,.075),vec3(.5,.27,.15),smoothstep(.3,.7,vn(vec2(ly,3.))));rock=mix(rock,vec3(.2,.085,.055),step(.8,fract(ly*.5))*.6);sand=mix(sand,rock*(.8+.35*n3*near+.15),stp);
-  float i=clamp(floor(p.x/384.+.5),-19.,19.),j=clamp(floor(p.y/384.+.5),-19.,19.);
+  float i=clamp(floor(p.x/384.+.5),-${RN}.,${RN}.),j=clamp(floor(p.y/384.+.5),-${RN}.,${RN}.);
   float ox=p.x-(i*384.+50.*sin(p.y*.005+i*2.1)+18.*sin(p.y*.013+i));
   float oz=p.y-(j*384.+50.*sin(p.x*.005+j*1.7)+18.*sin(p.x*.013+j*1.3));
   float si=.25*cos(p.y*.005+i*2.1)+.234*cos(p.y*.013+i),sj=.25*cos(p.x*.005+j*1.7)+.234*cos(p.x*.013+j*1.3);
@@ -177,6 +181,47 @@ function towerGeo(w,d,fl,seed){
   for(let i=0;i<7;i++){const a=r()*6.28;p.push([B(1+r()*3,.8+r(),1+r()*2),'#4a3830',Math.cos(a)*w*.62,.4,Math.sin(a)*d*.62,r()*.6,r()*3,r()*.6])}
   return build(p);
 }
+// ---- things that happen to lie just right for a jump ----
+// Every one shares a hidden slope, 12 long, from 1 under the ground up to 2.5 over it. on() lays a part on that slope, h above it.
+function jumpShapes(){
+  const TILT=-.2838,at=z=>-1+(z+7)*3.5/12,on=(g,c,x,z,h=0,rx=0,ry=0,rz=0)=>[g,c,x,at(z)+h,z,TILT+rx,ry,rz],SAND='#a07552',HP=Math.PI/2;
+  // blown sand: fills in where a thing meets the ground. fn gives its height at x,z
+  const sand=(w,z0,z1,fn,nx=8,nz=7)=>{const g=new T.PlaneGeometry(w,z1-z0,nx,nz);g.rotateX(-HP);g.translate(0,0,(z0+z1)/2);const a=g.attributes.position;for(let i=0;i<a.count;i++)a.setY(i,fn(a.getX(i),a.getZ(i)));return g};
+  const apron=(w,z=-2.4)=>sand(w*2+5,-8,2.5,(x,q)=>{const e=Math.abs(x),f=Math.max(0,1-Math.max(0,e-w)/2.4);return -.5+(q<z?Math.max(0,at(q)+.56)+.46*smooth(-8,-3.6,q):Math.max(0,.9-(q-z)*.3)*(e<w-.1?0:1))*f});
+  const lump=(x,y,z,s,c)=>{const g=new T.IcosahedronGeometry(1,1),a=g.attributes.position;for(let i=0;i<a.count;i++){const f=.8+.28*Math.sin(a.getX(i)*3+x*5)*Math.cos(a.getZ(i)*2.6+z*3);a.setXYZ(i,a.getX(i)*f*s,a.getY(i)*f*s*.75,a.getZ(i)*f*s)}return[g,c,x,y,z]};
+  // a van on its roof, nose dug in: you drive up its belly
+  const flip=(c,c2)=>build([on(B(3.5,1.5,9.2),c,0,.4,-.85),on(B(3.3,.12,9.2),'#2c2420',0,.4,-.05),on(B(3.1,1.5,4.6),c2,0,2.2,-2.2),on(B(3.16,.8,3.9),'#1a1514',0,2.2,-2.1),on(B(3.56,.2,9.24),c2,0,.4,-.5),
+    on(C(.11,.11,7.4,6),'#5b4a3e',.1,.6,.02,HP),on(B(1.5,.16,1.5),'#3f332c',-.6,2.2,.02),on(B(.5,.18,2.4),'#4a3a30',1,-.6,.02),on(C(.1,.1,5,6),'#6e5a48',1.15,2.2,.04,HP),
+    ...[-1.9,3.1].flatMap(z=>[on(C(.12,.12,3.9,6),'#4a3c33',0,z,.02,0,0,HP),...[-1,1].flatMap(s=>[on(C(.68,.68,.46,12),'#1c1715',s*1.98,z,-.28,0,0,HP),on(C(.34,.34,.5,8),'#77685a',s*1.99,z,-.28,0,0,HP)])]),
+    on(B(3.6,.34,.3),'#8b7d70',0,5,-.34),on(B(.5,.34,.12),'#a3241a',-1.3,5.06,-.95),on(B(.5,.34,.12),'#a3241a',1.3,5.06,-.95),on(B(2.3,.75,.1),'#1a1514',0,5.03,-1.25),
+    [apron(1.9),SAND],[B(1.3,.1,.8),c,3.6,.1,2.8,.2,.7,.1],[B(.5,.08,.7),'#1a1514',-3.3,.08,3.4,0,.4,.2]]);
+  // a bus that went nose first into the ground: you drive up its roof
+  const bus=build([on(B(4,3.1,10),'#c08a2e',0,.1,-1.68),on(B(3.8,.14,10),'#a87424',0,.1,-.07),on(B(4.08,.95,9.3),'#1f1715',0,.1,-1.25),...[-4,-2.4,-.8,.8,2.4,4].map(z=>on(B(4.14,1.1,.24),'#b27f2a',0,z,-1.25)),on(B(4.12,.18,10.04),'#2b1d18',0,.1,-2.2),
+    on(B(1.5,.1,1.3),'#8d6220',0,-1.2,.0),on(B(1.5,.1,1.3),'#8d6220',0,2.4,.0),on(B(.1,.12,8.6),'#6b4a1c',-1.85,.2,.03),on(B(.1,.12,8.6),'#6b4a1c',1.85,.2,.03),on(B(2.9,1,.12),'#1f1715',0,5.1,-1.2),on(B(.5,.4,.14),'#a3241a',-1.6,5.1,-2.5),on(B(.5,.4,.14),'#a3241a',1.6,5.1,-2.5),on(B(4.1,.4,.3),'#4a3a30',0,5.1,-3.1),
+    ...[-1,1].map(s=>on(C(.75,.75,.5,12),'#1a1311',s*1.9,2.6,-3.1,0,0,HP)),[apron(2.2),SAND],lump(3.2,-.1,-1,1.1,SAND),lump(-3.3,-.1,.2,1.2,SAND)]);
+  // a piece of road or bridge deck, one end heaved up
+  const slab=build([on(B(7.3,.55,9.4),'#4a403b',0,.3,-.28),on(B(7.5,.5,9),'#6b5f56',.1,.35,-.75),...[-3.2,-.6,2.2].map(z=>on(B(.26,.04,1.5),'#c3a365',0,z,.0)),...[-1,1].map(s=>on(B(.16,.04,8.8),'#a88f5c',s*3.2,.2,.0)),
+    on(B(1.9,.5,1.5),'#4a403b',-4,1.4,-.5,.12,.5,.2),on(B(1.4,.5,2),'#564a44',4.1,-.6,-.45,0,-.4,-.18),on(B(2.2,.06,.07),'#1d1715',1.3,1.3,.01,0,.5),on(B(1.7,.06,.07),'#1d1715',-1.6,-.9,.01,0,-.8),
+    ...[-3,-2.1,-1,.3,1.2,2.4,3.1].map((x,i)=>on(C(.05,.05,1.2+i%3*.5,4),'#7d4126',x,5.3,-.35-(i%2)*.3,HP+.2*(i%3-1),0,.25*(i%2?1:-1))),
+    lump(-1.9,.5,3.6,1.5,'#6b5f56'),lump(1.6,.4,3.9,1.35,'#5d524b'),lump(0,.2,4.9,.8,'#6b5f56'),[B(1.3,.8,1),'#6b5f56',-3.6,.3,4.6,.4,.5,.2],[B(1,.7,1.4),'#564a44',3.5,.2,5.2,.2,.9,.3],[apron(3.7),SAND]]);
+  // an advertising board blown flat on its broken legs
+  const fallen=build([on(B(7.2,.22,9.3),'#c8a06a',0,.35,-.12),on(B(4,.03,4.4),'#a33a1f',-1,1.6,.0),on(B(1.5,.04,1.5),'#e6d2a4',-1.2,1.9,.01,0,.78),...[[2.2,2.9,1.9],[2.2,2,1.9],[0,-1.9,5],[-.5,-2.8,4]].map(([x,z,w])=>on(B(w,.03,.42),'#33241d',x,z,.0)),
+    ...[-3.55,3.55].map(x=>on(B(.2,.3,9.4),'#2c211d',x,.35,-.14)),on(B(7.3,.3,.2),'#2c211d',0,4.95,-.16),...[-2.4,0,2.4].map(x=>on(B(.25,.3,9),'#3a2b24',x,.4,-.38)),
+    [C(.2,.24,3.4,6),'#2c211d',-2.7,.9,3.9,.5,0,.15],[C(.2,.24,2.9,6),'#2c211d',2.8,.8,4.2,-.35,0,-.2],[C(.2,.24,4.6,6),'#2c211d',.6,.2,6.6,HP,0,.5],[B(1.6,1.5,1.4),'#80603a',-.6,.7,3.7,0,.3],[B(1.2,1.2,1.2),'#6d5130',1.1,.55,4,0,.8],[apron(3.6),SAND]]);
+  // the wing of something that used to fly
+  const wing=build([on(B(6.6,.34,9.5),'#b9b2a2',0,.3,-.18),on(B(6.2,.3,9),'#9a9486',0,.2,-.45),...[-2.6,-.4,1.8,3.8].map(z=>on(B(6.5,.03,.07),'#756f64',0,z,.0)),...[-1.6,1.3].map(x=>on(B(.07,.03,9.2),'#756f64',x,.3,.0)),on(B(1.5,.34,8.6),'#8d887b',-3.8,.3,-.3,0,0,.16),on(B(1,.3,7.4),'#a39c8d',3.6,.5,-.3,0,0,-.22),on(B(2,.03,2),'#a33a1f',.1,-.8,.0),on(B(6.4,.5,.14),'#3a332e',0,5,-.3),
+    [C(.85,1,3.4,12),'#8a8475',-1.5,.7,3.9,HP-.1],[C(.72,.72,3.5,12),'#241d1a',-1.5,.7,3.95,HP-.1],[B(.3,1.7,1.4),'#756f64',1.8,.8,3.7,0,0,.1],[C(.06,.06,2,4),'#3a332e',2.4,1.5,5,.8,0,.3],[C(.05,.05,1.7,4),'#7d4126',.4,1.7,5.2,1.1,0,-.3],[apron(3.3),SAND]]);
+  // a shelf of rock
+  const ledge=(()=>{const P=[],rough=(w,h,d,z,y,x=0,c)=>{const g=B(w,h,d),q=new T.BoxGeometry(w,h,d,4,1,5),a=q.attributes.position;g.dispose();for(let i=0;i<a.count;i++){const X=a.getX(i),Y=a.getY(i),Z=a.getZ(i),n=Math.sin(X*2.1+Z*1.7+y*3),e=Math.abs(X)>w/2-.1||Math.abs(Z)>d/2-.1;a.setXYZ(i,X+(e?n*.45:0),Y+(Y<0?n*.2:Y>0&&e?-Math.abs(n)*.12:0),Z+(Math.abs(Z)>d/2-.1?Math.cos(X*1.9+y)*.4:0))}P.push(on(q,c,x,z,y))};
+    rough(7.8,.6,9,.3,-.3,0,'#8a5032');rough(8.4,.7,8.2,.6,-.95,.2,'#6d3820');rough(7.6,.8,7,1.1,-1.7,-.2,'#8f5636');rough(8.2,.8,5,2.2,-2.4,.1,'#63351f');
+    P.push(lump(-4,-.1,1.5,1.5,'#6d3820'),lump(4.1,-.1,2.6,1.3,'#7a4529'),lump(3.9,-.3,-.9,1,'#8a5032'),lump(-3.9,-.2,4.4,1.1,'#7a4529'),lump(1.8,.1,6.4,.7,'#6d3820'),[apron(3.9),SAND]);return build(P,.1)})();
+  // sand banked up against a lost container
+  const dune=build([[sand(13,-8.5,5,(x,z)=>{const e=Math.max(0,Math.abs(x)-3.3),f=1-smooth(0,3.1,e);return Math.max(-.7,lerp(-.7,at(z)+.02,f))},12,10),SAND],on(B(5.6,2.8,5),'#8d4226',0,2.7,-1.5),...[-2.2,-1.1,0,1.1,2.2].map(x=>on(B(.16,2.5,.14),'#73341e',x,5.2,-1.5)),on(B(5.7,.16,.16),'#5d2916',0,5.15,-.12),on(C(.06,.06,2.4,5),'#c9b594',.5,5.34,-1.5),on(C(.06,.06,2.4,5),'#c9b594',-.5,5.34,-1.5),lump(-2.6,0,6,.9,SAND),lump(2.4,-.1,6.3,1.1,SAND),[B(1.1,1,1.1),'#80603a',3.4,.3,6.2,.2,.5,.3]]);
+  return{jVan:flip('#7c3a24','#c9b48c'),jVanB:flip('#41666a','#d6cbb0'),jBus:bus,jSlab:slab,jBoard:fallen,jWing:wing,jLedge:ledge,jDune:dune};
+}
+// half the width you can drive on
+const JUMPS={jVan:2.3,jVanB:2.3,jBus:2.3,jSlab:3.6,jBoard:3.6,jWing:3.4,jLedge:3.7,jDune:3.6};
+const ON_ROAD=['jVan','jSlab','jVanB','jBoard','jBus','jSlab'],OPEN=['jLedge','jVan','jDune','jLedge','jBus','jWing','jVanB','jBoard'],BIG=['jLedge','jBus','jDune','jWing'];
 const G3={
   wall:build([[B(8.2,3.4,.3),'#6d4a38',0,1.6],[B(2,3.7,.34),'#7f6a58',-2.4,1.7,.05,0,0,.03],[B(1.7,3,.36),'#8a3a22',1.1,1.5,.06,0,0,-.04],[B(1.5,3.8,.32),'#56625c',3.1,1.8,.04,0,0,.02],[B(8.3,.25,.5),'#2b1f1a',0,.7],[B(8.3,.25,.5),'#2b1f1a',0,2.7],...[-3.4,-1.7,0,1.7,3.4].map(x=>[new T.ConeGeometry(.12,1.3,5),'#b9a48c',x,3.8,0,0,0,x*.06]),[B(.3,3.6,1.6),'#2b1f1a',-3.9,1.4,-.7,-.4],[B(.3,3.6,1.6),'#2b1f1a',3.9,1.4,-.7,-.4]]),
   gate:build([[B(1,6.4,1),'#4a3328',0,3.1],[B(1.3,.5,1.3),'#8a7764',0,5.2],[new T.IcosahedronGeometry(.75,1),'#e6d8bd',0,6.8],[B(.26,.3,.2),'#1a1210',-.26,6.8,.68],[B(.26,.3,.2),'#1a1210',.26,6.8,.68],[C(.05,.12,1.4,5),'#e6d8bd',-.9,7.2,0,0,0,.9],[C(.05,.12,1.4,5),'#e6d8bd',.9,7.2,0,0,0,-.9]]),
@@ -193,8 +238,7 @@ const G3={
   box:build([[B(2.6,2.7,7),'#8d4226',0,1.35],...[-3,-2,-1,0,1,2,3].map(i=>[B(2.72,2.4,.16),'#73341e',0,1.35,i])]),
   boxB:build([[B(2.6,2.7,7),'#3f5a5c',0,1.35],...[-3,-2,-1,0,1,2,3].map(i=>[B(2.72,2.4,.16),'#314849',0,1.35,i])]),
   board:build([[C(.2,.25,11,6),'#2c211d',-3,2.5],[C(.2,.25,11,6),'#2c211d',3,2.5],[B(10,4.4,.3),'#c8a06a',0,8.5],[B(10.3,.25,.5),'#2c211d',0,6.3],[B(10.3,.25,.5),'#2c211d',0,10.7],[B(4.4,2.2,.1),'#a33a1f',-2,8.8,.2],[B(3,.4,.1),'#33241d',2.6,9.3,.2],[B(3,.4,.1),'#33241d',2.6,8.5,.2],[B(2,.4,.1),'#33241d',2.1,7.7,.2]]),
-  ramp:(()=>{const s=new T.Shape();s.moveTo(-7,-1);s.lineTo(5,2.5);s.lineTo(5,-3);s.lineTo(-6,-3);const g=new T.ExtrudeGeometry(s,{depth:7,bevelEnabled:false});g.translate(0,0,-3.5);g.rotateY(-Math.PI/2);
-    return build([[g,'#6b5546'],[B(.35,.1,12.4),'#d99a2b',-2.9,.78,-1,-.284],[B(.35,.1,12.4),'#d99a2b',2.9,.78,-1,-.284]])})(),
+  ...jumpShapes(),
   towA:towerGeo(15,13,6,11),towB:towerGeo(18,15,9,22),towC:towerGeo(13,13,13,33),towD:towerGeo(20,12,4,44),
   cactus:build([[C(.2,.27,3.8,7),'#56713f',0,1.6],[new T.IcosahedronGeometry(.2,1),'#56713f',0,3.5],[C(.13,.13,.7,6),'#4c6638',.42,1.7,0,0,0,1.57],[C(.12,.14,1.3,6),'#5d7a45',.75,2.3],[C(.11,.11,.5,6),'#4c6638',-.36,2.2,0,0,0,1.57],[C(.1,.12,.9,6),'#5d7a45',-.6,2.6]],.14),
   tyres:build([0,1,2,3].flatMap(i=>[[new T.TorusGeometry(.42,.2,6,11),i%2?'#1d1715':'#282120',(i%2)*.08,.2+i*.34,0,1.57]])),
@@ -322,8 +366,8 @@ function clutter(p,r){const n=p.r/26|0;for(let i=-n;i<=n;i++)for(let j=-n;j<=n;j
 function cluster(x,z,r){const n=2+(r()*4|0),t=['barrel','crate','crate','tyres','barrel','cone'][r()*6|0];for(let q=0;q<n;q++){const X=x+(q%2)*1.6+r()*.2,Z=z+(q>>1)*1.6;if(slope(X,Z)<.4&&roadDist(X,Z)>7.5&&clear(X,Z,.05))put(t,X,Z,r()*6,1,{smash:t,r:.7})}}
 // a point beside road k (v: north-south), t metres along it and o metres to its side: [x, z, heading]
 const roadAt=(v,k,t,o)=>{const f=u=>v?roadV(k,u):roadH(k,u),c=f(t),d=f(t+1)-c,l=Math.hypot(1,d);return v?[c+o/l,t-o*d/l,Math.atan2(d,1)]:[t-o*d/l,c+o/l,Math.atan2(1,d)]};
-// s: 1 is the usual wooden jump, 1.4 a big one. Things to grab float over the far side: what they are is fixed by where the jump stands
-function jump(x,z,ry,s=1){if(Math.hypot(x+6,z+45)<150||inPlace(x,z,1.15)||!free(x,z,7*s))return false;const y=terrain(x,z),en=[-3,0,3].map(a=>terrain(...local(x,z,ry,a*s,-7*s))-y),ex=[-3,0,3].map(a=>terrain(...local(x,z,ry,a*s,5*s))-y);if([20,34,48].some(d=>{const q=local(x,z,ry,0,d);return terrain(...q)-y>2.5||!free(q[0],q[1],3)}))return false;if(Math.min(...en)<-1.05||Math.max(...en)>1.2||Math.max(...ex)>1.2||Math.min(...ex)<-2.6)return false;put('ramp',x,z,ry,s,{y});const k=(hash2(x|0,z|0)>>>5)%100,o={x,z,co:Math.cos(ry),si:Math.sin(ry),y,s,key:(x|0)+','+(z|0),gift:k<40?'scrap':k<62?'boost':k<82?'rocket':'hull'};cur.ramps.push(o);addTo(rampGrid,o,9*s);return true}
+// s: 1 is the usual size, 1.4 a big one. Things to grab float over the far side: what they are is fixed by where the jump stands
+function jump(x,z,ry,s=1){if(Math.hypot(x+6,z+45)<150||inPlace(x,z,1.15)||!free(x,z,7*s))return false;const y=terrain(x,z),en=[-3,0,3].map(a=>terrain(...local(x,z,ry,a*s,-7*s))-y),ex=[-3,0,3].map(a=>terrain(...local(x,z,ry,a*s,5*s))-y);if([20,34,48].some(d=>{const q=local(x,z,ry,0,d);return terrain(...q)-y>2.5||!free(q[0],q[1],3)}))return false;if(Math.min(...en)<-1.05||Math.max(...en)>1.2||Math.max(...ex)>1.2||Math.min(...ex)<-2.6)return false;const hs=hash2(x|0,z|0)>>>5,k=hs%100,pale=Math.max(...regionAt(x,z))>.35,L_=s>1?BIG:roadDist(x,z)<9?ON_ROAD:OPEN;let kind_=L_[(hs/100|0)%L_.length];if(pale&&kind_==='jDune')kind_='jLedge';put(kind_,x,z,ry,s,{y});const o={x,z,w:JUMPS[kind_]*s,kind:kind_,co:Math.cos(ry),si:Math.sin(ry),y,s,key:(x|0)+','+(z|0),gift:k<40?'scrap':k<62?'boost':k<82?'rocket':'hull'};cur.ramps.push(o);addTo(rampGrid,o,9*s);return true}
 function shop(q){const P=shapeOf('shop',()=>{const P=[];for(const a of[-1,1])for(const b of[-1,1])P.push([B(.6,8,.6),'#6a5a50',a*7.5,1.6,b*3.4]);P.push([B(18,.9,10),'#c2452d',0,5.9],[B(18.4,.3,10.4),'#f0dfb6',0,5.4],[B(13,.06,5.4),'#e0b04a',0,.06],[B(12.2,.08,4.6),'#6a5a50',0,.07],[C(.35,.35,16,7),'#4a3a34',11.5,7,7],[C(2.7,2.7,.5,16),'#f0dfb6',11.5,15.5,7,1.57],[B(.7,3.4,.7),'#c2452d',11.5,15.3,7,0,0,.7],[B(2,.8,.7),'#c2452d',12.6,16.4,7,0,0,.7],[B(.9,1.9,.7),'#4a3a34',6.2,.9,3.4],[B(.9,1.9,.7),'#c2452d',-6.2,.9,3.4]);return build(P)});
   landmark(P,q.x,q.z,q.ry);landmark(shapeOf('shopLight',()=>build([[B(12,.14,.3),'#ffd98a',0,5.2,3],[B(12,.14,.3),'#ffd98a',0,5.2,-3],[C(3,3,.2,16),'#ff9a3c',11.5,15.5,6.8,1.57]],0)),q.x,q.z,q.ry,0,GLOW);
   for(const a of[-1,1])for(const b of[-1,1])rect(...local(q.x,q.z,q.ry,a*7.5,b*3.4),.35,.35,q.ry,5.5);circle(...local(q.x,q.z,q.ry,11.5,7),.6,12);const h=local(q.x,q.z,q.ry,0,-12.5);hutAt(h[0],h[1],q.ry);
@@ -347,13 +391,14 @@ function*makeTile(t){
   for(const p of placesOf.get(tk(i,j))||NONE){const q=seeded(p.n*131+7);SITE[p.id](p,q);yield;clutter(p,q);yield}
   for(const q of SHOPS)if(q.i===i&&q.j===j)shop(q);
   const V=Math.abs(i)<=RN,H=Math.abs(j)<=RN;
+  const wd=wild(X,Z);
   // the four road arms: an arch, a jump, a barricade or a bit of old roadblock on each
   for(let a=0;a<4;a++){const v=a>1?1:0,k=v?i:j,c=v?Z:X,sg=a%2?1:-1,q=r(),t0=95+r()*42,o=r(),f=r()<.5;if(!(v?V:H))continue;const[x,z,h]=roadAt(v,k,c+sg*t0,0);if(home(x,z,175)||inPlace(x,z,1.15))continue;
     if(q<.09){if(!free(x,z,24))continue;const n=r()*3|0;landmark(shapeOf('arch'+n,()=>{const w=seeded(n*77+5),P=[],W=15,HH=15+w()*5;for(let j=0;j<=11;j++){const f=j/11*Math.PI,g=new T.IcosahedronGeometry(1,1);g.scale(4.6+w()*1.6-Math.sin(f)*1.2,4.4+w()*1.4-Math.sin(f)*1.2,4+w()*2);P.push([g,j%2?'#7a4529':'#69381f',Math.cos(f)*W,Math.sin(f)*HH-1,(w()-.5)*2,w()*3,w()*3,0])}for(const s of[-1,1]){const g=new T.IcosahedronGeometry(1,1);g.scale(6,7,6);P.push([g,'#63351f',s*(W+.8),0,0])}return build(P,.12)}),x,z,h).name='arch';for(const s of[-1,1])circle(...local(x,z,h,s*15.8,0),5.4,16)}
     else if(q<.42){const w=roadAt(v,k,c+sg*t0,f?3:-3);jump(w[0],w[1],w[2]+(f?Math.PI:0))}
-    else if(q<.5){if(!clear(x,z,7))continue;for(const e of[-4.5,0,4.5]){const w=roadAt(v,k,c+sg*t0,e);put('fence',w[0],w[1],w[2],1,{smash:'fence',r:1.9})}for(const e of[-7.6,7.6]){const w=roadAt(v,k,c+sg*t0+.5,e);put('tyres',w[0],w[1],r()*3,1.1,{smash:'tyres',r:.7})}}
-    else if(q<.58){if(clear(x,z,5)){for(let e=0;e<2;e++){const w=roadAt(v,k,c+sg*t0,-4+e*3.3);put('barrier',w[0],w[1],w[2],1,{smash:'barrier',r:1.5})}for(let e=0;e<4;e++){const w=roadAt(v,k,c+sg*(t0-7+e*3.4),1.4+e*1.5);if(clear(w[0],w[1],.5))put('cone',w[0],w[1],0,1,{smash:'cone',r:.4})}}}
-    else if(q<.62){const w=roadAt(v,k,c+sg*t0,o<.5?-5:5);if(clear(w[0],w[1],4))put(o<.5?'wreckA':'wreckB',w[0],w[1],w[2]+.5,1,{smash:'wreck',r:1.8})}
+    else if(q<.5+.1*wd){if(!clear(x,z,7))continue;for(const e of[-4.5,0,4.5]){const w=roadAt(v,k,c+sg*t0,e);put('fence',w[0],w[1],w[2],1,{smash:'fence',r:1.9})}for(const e of[-7.6,7.6]){const w=roadAt(v,k,c+sg*t0+.5,e);put('tyres',w[0],w[1],r()*3,1.1,{smash:'tyres',r:.7})}}
+    else if(q<.58+.2*wd){if(clear(x,z,5)){for(let e=0;e<2;e++){const w=roadAt(v,k,c+sg*t0,-4+e*3.3);put('barrier',w[0],w[1],w[2],1,{smash:'barrier',r:1.5})}for(let e=0;e<4;e++){const w=roadAt(v,k,c+sg*(t0-7+e*3.4),1.4+e*1.5);if(clear(w[0],w[1],.5))put('cone',w[0],w[1],0,1,{smash:'cone',r:.4})}}}
+    else if(q<.62+.32*wd){const w=roadAt(v,k,c+sg*t0,o<.5?-5:5);if(clear(w[0],w[1],4))put(o<.5?'wreckA':'wreckB',w[0],w[1],w[2]+.5,1,{smash:'wreck',r:1.8})}
   }
   yield;
   // jumps off the dry river's banks
@@ -378,18 +423,18 @@ function*makeTile(t){
   const thin=1-.75*g[0],burnt=g[1];
   for(let a=0;a<64;a++){if(a%12===11)yield;
     const x=X-S/2+((a&7)+r())*48,z=Z-S/2+((a>>3)+r())*48,k=r(),sd=r(),n=1+(r()*3|0),b0=r()*6.28,ry=r()*6,q1=r(),q2=r(),rd=roadDist(x,z);if(home(x,z,112)||inPlace(x,z,1.05))continue;const high=mesa(x,z)>.3;
-    if(rd>14&&k<.4*thin){const s=sd<.12?4+sd*40:.8+sd*2;for(let q=0;q<n;q++){const d=q?s*(1.2+q*.4):0,xx=x+Math.cos(b0+q*2)*d,zz=z+Math.sin(b0+q*2)*d,ss=q?s*.45:s;if(!inside(xx,zz,ss+3)||roadDist(xx,zz)<9.5+ss*1.1||!clear(xx,zz,ss*.9))continue;put(q&1?'rockA':'rockB',xx,zz,ry+q,ss,{dy:-(.22+.75*Math.min(1,slope(xx,zz)))*ss});if(ss>.75)circle(xx,zz,ss*.98,ss)}}
+    if(rd>14&&k<.4*thin*(1+.4*wd)){const s=sd<.12?4+sd*40:.8+sd*2;for(let q=0;q<n;q++){const d=q?s*(1.2+q*.4):0,xx=x+Math.cos(b0+q*2)*d,zz=z+Math.sin(b0+q*2)*d,ss=q?s*.45:s;if(!inside(xx,zz,ss+3)||roadDist(xx,zz)<9.5+ss*1.1||!clear(xx,zz,ss*.9))continue;put(q&1?'rockA':'rockB',xx,zz,ry+q,ss,{dy:-(.22+.75*Math.min(1,slope(xx,zz)))*ss});if(ss>.75)circle(xx,zz,ss*.98,ss)}}
     else if(rd>12&&k<.68*thin+burnt*.3)for(let q=0;q<3+burnt*3;q++){const xx=x+(r()-.5)*26,zz=z+(r()-.5)*26,sc=.8+r()*.7;if(!inside(xx,zz,2)||roadDist(xx,zz)<10)continue;const sl=slope(xx,zz);if(sl<.6&&clear(xx,zz,1.2)){const c=!high&&k<.6&&burnt<.3;put(c?'cactus':'tree',xx,zz,r()*6,sc,{smash:c?'cactus':'tree',r:.5,dy:-.25-sl*.4})}}
     if(q1<.7*thin)for(let q=0;q<3;q++){const xx=x+(r()-.5)*44,zz=z+(r()-.5)*44;if(inside(xx,zz,1)&&roadDist(xx,zz)>8.5&&clear(xx,zz,.6))put('bush',xx,zz,r()*6,.7+r()*.9)}
     if(rd<26&&rd>6&&q2<.3&&inside(x,z,3)&&slope(x,z)<.4&&clear(x,z,2.6))put(q2<.15?'wreckA':'wreckB',x,z,ry,1,{smash:'wreck',r:1.8});else if(q2>.75&&(rd<32||q2>.93)&&inside(x+6,z+4,8))cluster(x+6,z+4,r);
   }
   settle(cur);
 }
-function rampAt(x,z){const l=rampGrid.get(hk(x,z));if(!l)return null;for(const o of l){const dx=x-o.x,dz=z-o.z,lx=dx*o.co-dz*o.si,lz=dx*o.si+dz*o.co;if(Math.abs(lx)<3.5*o.s&&lz>-7*o.s&&lz<5*o.s)return{h:o.y-o.s+(lz+7*o.s)*3.5/12,o}}return null}
+function rampAt(x,z){const l=rampGrid.get(hk(x,z));if(!l)return null;for(const o of l){const dx=x-o.x,dz=z-o.z,lx=dx*o.co-dz*o.si,lz=dx*o.si+dz*o.co;if(Math.abs(lx)<o.w&&lz>-7*o.s&&lz<5*o.s)return{h:o.y-o.s+(lz+7*o.s)*3.5/12,o}}return null}
 
 // ---- props: one draw call per kind, refilled with whatever is near and in view ----
 // metres at which each kind stops mattering on screen
-const REACH={rockS:260,cactus:420,tyres:240,fence:420,bush:170,barrel:260,crate:240,cone:150,barrier:360,sign:360,wreckA:420,wreckB:420,tree:460,pole:460,ramp:500,skull:300,wall:620,gate:620,tower:760,heap:420,pipe:420,tent:380,stack:600,caravan:600,bus:600,trailer:600,box:750,boxB:750,hut:750,rails:260,board:800,span:700,pylon:900};
+const REACH={rockS:260,cactus:420,tyres:240,fence:420,bush:170,barrel:260,crate:240,cone:150,barrier:360,sign:360,wreckA:420,wreckB:420,tree:460,pole:460,jVan:520,jVanB:520,jBus:560,jSlab:520,jBoard:520,jWing:520,jLedge:520,jDune:520,skull:300,wall:620,gate:620,tower:760,heap:420,pipe:420,tent:380,stack:600,caravan:600,bus:600,trailer:600,box:750,boxB:750,hut:750,rails:260,board:800,span:700,pylon:900};
 const kinds={};
 function kindOf(type){if(kinds[type])return kinds[type];const k=kinds[type]={n:0,near:0,cap:0,m:null};grow(k,type,32);return k}
 function grow(k,type,cap){const old=k.m,m=new T.InstancedMesh(G3[type],MAT,cap);if(old){m.instanceMatrix.array.set(old.instanceMatrix.array);scene.remove(old);old.dispose()}
