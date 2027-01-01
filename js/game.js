@@ -26,7 +26,7 @@ const store=()=>{try{localStorage.setItem('ash.save',JSON.stringify(save))}catch
 
 // ---- state ----
 const G={mode:'title',cabin:false,moving:false,t:0,foes:[],caches:[],marks:[],radio:null,lock:null,scrap:0,got:0,time:99,combo:0,comboT:0,homeward:false,hint:'',p:{x:0,z:0,y:0,h:0,speed:0,steer:0,lever:0,tank:1,spent:false,b:0,shake:0,flash:0,hull:100,maxHull:100,rockets:6,maxRockets:6,tire:[1,1,1,1]}};
-const p=G.p,keys={};let touches={},storm=0,run={},queue=[],slow=1,bolt=0;
+const p=G.p,keys={};let touches={},storm=0,run={},queue=[],slow=1;
 // The radio says one short thing at a time, whole, for long enough to read. Only things you need to act on or chose to do.
 // urgent ones cut in, and whatever they interrupted comes back afterwards. Anything that has waited too long is dropped.
 const AMBER='#ffc266',WARN='#ff8a5a',GOOD='#9be886',CYAN='#6fe3f2';
@@ -380,9 +380,8 @@ function poseGuns(dt){for(const w of wingGuns){w.kick*=Math.exp(-17*dt);w.body.p
 function stepRules(dt){
   run.pay=Math.min(run.pay??9,HARD[OPT.hard].pay);
   if(G.lesson)Lesson.pre();
-  G.time-=dt;const want=G.time>30?0:G.time>0?(30-G.time)/30*.4:Math.min(1,.4-G.time/25);storm+=(want-storm)*Math.min(1,dt);
+  G.time-=dt;Storm.step(dt);
   if(G.time<30&&!run.w1){run.w1=true;Sound.play.alarm();say('Storm coming. Head home now!',WARN,true)}
-  if(G.time<=0&&!p.dead){if(!run.w2){run.w2=true;Sound.play.thunder();say('The storm is here! Get home!',WARN,true)}p.hull-=(1.6+save.day*.12)*dt;if(p.hull<=0){p.hull=0;die('Lost to the storm')}bolt-=dt;if(bolt<0){bolt=2+Math.random()*4;U.uFlash.value=1.6;Sound.play.thunder()}}
   U.uFlash.value*=Math.exp(-7*dt);
   G.comboT-=dt;if(G.comboT<=0)G.combo=0;
   if(!p.dead)for(const c of G.caches)if(!c.got&&!c.boss&&Math.hypot(c.x-p.x,c.z-p.z)<7.5&&p.y<terrain(c.x,c.z)+5){c.got=true;c.m.visible=c.m.beam.visible=false;G.got++;const n=G.free?Math.round(90+Math.hypot(c.x,c.z)*.06):90+save.day*12;G.scrap+=n;run.caches+=n;Sound.play.pickup();for(let i=0;i<20;i++)puff(c.x+rr2(1),p.y+1,c.z+rr2(1),{life:.8,vx:rr2(8),vy:2+Math.random()*8,vz:rr2(8),s:.3,s1:.1,a:1,add:1,c:'#6fe3f2',k:2});
@@ -568,9 +567,9 @@ function draw(dt){
   camera.updateMatrixWorld();sky.position.copy(camera.position);
   for(const m of[null,...cacheMeshes])if(!m||m.beam.visible){const b=m?m.beam:havenBeam,o=m?m.position:HAVEN,cx=o.x-camera.position.x,cz=o.z-camera.position.z,d=Math.hypot(cx,cz),far=Math.min(1,900/d);if(b===havenBeam)b.visible=inCar&&(G.homeward||!!G.free);b.position.set(camera.position.x+cx*far,far<1?camera.position.y-30:terrain(o.x,o.z),camera.position.z+cz*far);const w=Math.max(1.1,Math.min(d,900)*.006);b.scale.set(w,110,w)}
   const s=U.uSun.value,q=6;sun.target.position.set(Math.round((fx+Math.sin(p.h)*(inCar?45:0))/q)*q,terrain(fx,fz),Math.round((fz+Math.cos(p.h)*(inCar?45:0))/q)*q);sun.position.copy(sun.target.position).addScaledVector(s,200);
-  Life.draw();frame++;{const c=camera.position,jump=Math.hypot(c.x-lastFill.x,c.z-lastFill.z)>300;stream(c.x,c.z,jump);fill(camera,quality<1.5?.75:1,jump);for(const m of special)if(m.name==='beacon'&&U.uTime.value%1.6>.9)m.visible=false}
+  Life.draw();frame++;{const c=camera.position,jump=Math.hypot(c.x-lastFill.x,c.z-lastFill.z)>300;stream(c.x,c.z,jump);Storm.look(inCar,dt);fill(camera,Storm.reach*(quality<1.5?.75:1),jump);for(const m of special)if(m.name==='beacon'&&U.uTime.value%1.6>.9)m.visible=false}
   renderer.autoClear=false;renderer.setViewport(0,0,W,H);renderer.clear();if(inCar){const[jx,jy]=Cockpit.jolt;Cabin.update(G,dt,L,camera);Cabin.solid(renderer,jx,jy,pr)}
-  renderer.shadowMap.needsUpdate=true;renderer.setViewport(0,H-h,W,h);renderer.render(scene,camera);renderer.setViewport(0,0,W,H);if(inCar)Cabin.glass(renderer);
+  renderer.shadowMap.needsUpdate=Storm.shadows;renderer.setViewport(0,H-h,W,h);renderer.render(scene,camera);renderer.setViewport(0,0,W,H);if(inCar)Cabin.glass(renderer);
   Cockpit.draw(G,dt);
 }
 let last=0,beat=16.67,owed=0;
