@@ -46,7 +46,7 @@ const Tour=(()=>{
   function close(){list=[];done=null}
   function end(){const f=done;close();if(f)f()}
   q('#tourNext').onclick=()=>go(i+1);q('#tourBack').onclick=()=>go(i-1);q('#tourEnd').onclick=()=>{Sound.play.click();end()};
-  el.onclick=e=>{if(e.target!==el)return;let b=-1,bs=1e9;list.forEach((k,n)=>{const r=Spot.rect(k);if(r&&e.clientX>r.x-6&&e.clientX<r.x+r.w+6&&e.clientY>r.y-6&&e.clientY<r.y+r.h+6&&r.w*r.h<bs){bs=r.w*r.h;b=n}});if(b>=0)go(b)};
+  el.onclick=e=>{if(e.target!==el)return;let b=-1,bs=1e9;list.forEach((k,n)=>{const r=Spot.rect(k);if(r&&SCR.x(e)>r.x-6&&SCR.x(e)<r.x+r.w+6&&SCR.y(e)>r.y-6&&SCR.y(e)<r.y+r.h+6&&r.w*r.h<bs){bs=r.w*r.h;b=n}});if(b>=0)go(b)};
   addEventListener('resize',()=>setTimeout(()=>{if(list.length)lay()},120));
   return{open,close,ALL,TEXT:T_,get at(){return list[i]}};
 })();

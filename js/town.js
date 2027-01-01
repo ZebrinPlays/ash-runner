@@ -141,7 +141,7 @@ const Town=(()=>{
     else wait(()=>{seen(k,k==='paint'?paints():k==='crew'?save.crew.length:tro());$('bookTitle').textContent=SITE_[k].n;$('haven').dataset.b=k;Book.set(k);show('haven')})}
   // the signs and the yard are wired up once; dragging looks around when the town is wider than the screen
   {const el=document.getElementById('town');el.insertAdjacentHTML('afterbegin',FAR.map(k=>`<button class="bld" id="b_${k}"><span>${SITE_[k].n}</span></button>`).join(''));let d=null,moved=0;
-    el.addEventListener('pointerdown',e=>{d=e.clientX;moved=0});el.addEventListener('pointermove',e=>{if(d===null)return;const m=e.clientX-d;moved+=Math.abs(m);pan+=m;d=e.clientX});for(const v of['pointerup','pointercancel'])el.addEventListener(v,()=>d=null);
+    el.addEventListener('pointerdown',e=>{d=SCR.x(e);moved=0});el.addEventListener('pointermove',e=>{if(d===null)return;const m=SCR.x(e)-d;moved+=Math.abs(m);pan+=m;d=SCR.x(e)});for(const v of['pointerup','pointercancel'])el.addEventListener(v,()=>d=null);
     el.addEventListener('click',e=>{const b=e.target.closest('.bld');if(!b||moved>14)return;Sound.init();Sound.play.click();go(b.id.slice(2))})}
   return{open,back:open,go,pose,raise,get at(){return at},x:-14,z:-55,SITE:SITE_};
 })();

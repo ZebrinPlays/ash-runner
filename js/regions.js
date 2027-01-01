@@ -106,7 +106,7 @@ const Regions=(()=>{
     el('mapTotal').textContent=r.l.length+' of 40 towers lit, '+r.d.length+' finished';el('mapGo').hidden=done(i);el('mapGo').textContent=r.t===i?'Marked':'Go here'}
   function room(){const c=el('bigChart');auto=-1;sel=target();if(sel<0)sel=0;zoom_(sel<8)}
   let near_=false;function zoom_(on){const c=el('bigChart'),o=LIST[sel];near_=on;c.mid=on?sel<8?HAVEN:o:null;Chart.view(on?sel<8?0:1:2);el('mapZoom').textContent=on?'Whole map':'Zoom in';Chart.draw(c);info()}
-  function tapMap(e){const c=el('bigChart'),b=c.getBoundingClientRect(),q=Chart.at((e.clientX-b.left)*c.clientWidth/b.width,(e.clientY-b.top)*c.clientHeight/b.height);if(Math.max(Math.abs(q[0]),Math.abs(q[1]))>HALF)return;sel=of(q[0],q[1]);Sound.play.click();Chart.draw(c);info();tighten()}
+  function tapMap(e){const c=el('bigChart'),b=SCR.rect(c),q=Chart.at((SCR.x(e)-b.left)*c.clientWidth/b.width,(SCR.y(e)-b.top)*c.clientHeight/b.height);if(Math.max(Math.abs(q[0]),Math.abs(q[1]))>HALF)return;sel=of(q[0],q[1]);Sound.play.click();Chart.draw(c);info();tighten()}
   function mark(){const r=R();r.t=r.t===sel?-1:sel;store();Sound.play.buy();info();Chart.draw(el('bigChart'))}
   // drawn by the paper map, under its names and dots
   function paint(g,X,Y,zoom,here){const r=R(),t=target(),paths=LIST.map(o=>{const P=new Path2D();outline(o.i).forEach(([x,z],j)=>j?P.lineTo(X(x),Y(z)):P.moveTo(X(x),Y(z)));P.closePath();return P});

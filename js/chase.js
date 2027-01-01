@@ -85,5 +85,5 @@ const Chase=(()=>{
     g.restore()}
   // rain falls past the camera
   function rain(g,L){const r=Weather.S.rain;if(r<.04)return;const n=r*70*L.W*L.H/2.2e5,v=Math.min(1,p.speed/40);g.lineCap='round';g.lineWidth=1.1;g.strokeStyle='rgba(215,226,240,.26)';g.beginPath();for(let i=0;i<n;i++){const x=Math.random()*L.W,y=Math.random()*L.H,l=14+Math.random()*22,dx=(x-L.W/2)/L.W*l*v*1.6;g.moveTo(x,y);g.lineTo(x+dx,y+l)}g.stroke()}
-  return{get on(){return on()},pose,leave,layout,hud,rain,box:k=>B[k]||null,reset(){if(on())Cockpit.measure(innerWidth,innerHeight);ox=1e9;last=0;gainT=0;ghost=1}};
+  return{get on(){return on()},pose,leave,layout,hud,rain,box:k=>B[k]||null,reset(){if(on())Cockpit.measure(SCR.w,SCR.h);ox=1e9;last=0;gainT=0;ghost=1}};
 })();
