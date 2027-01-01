@@ -10,7 +10,7 @@ const Storm=(()=>{
     if(t>30)seen=false;
     if(t<=0&&!p.dead){
       if(!run.w2){run.w2=true;Sound.play.thunder();say('The storm is here! Get home!',WARN,true);p.shake=Math.max(p.shake,.5);bolt=1.5}
-      p.hull-=p.maxHull/LAST*dt;if(p.hull<=0){p.hull=0;die('Lost to the storm')}
+      p.hull-=p.maxHull/LAST*dt;Hits.drain();if(p.hull<=0){p.hull=0;die('Lost to the storm')}
       if((bolt-=dt)<0){bolt=2+Math.random()*4;U.uFlash.value=1.1;Sound.play.thunder()}}
     if(storm>.02){
       Weather.S.rain*=Math.exp(-dt*2.5*K);gust+=dt;

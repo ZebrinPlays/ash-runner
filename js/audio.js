@@ -72,6 +72,7 @@ const Sound=(()=>{
     ready(){tone(660,660,.07,.07,'triangle');tone(990,990,.12,.07,'triangle',.08)},
     ping(){tone(1900+Math.random()*1400,900,.08,.05,'triangle')},
     crash(f=1){hit(.45,1400,90,.35+.4*f);tone(110,32,.3,.4*f,'triangle');hit(.2,5200,1800,.14*f,'bandpass',2)},
+    hurt(v=1){hit(.16,900,120,.5*v);tone(150,48,.18,.4*v,'triangle')},
     smash(){hit(.2,2600,300,.28);hit(.1,5000,2500,.1,'highpass')},
     boom(v=1){hit(1.3,1100,40,.8*v);tone(95,24,.8,.6*v,'sine')},
     pickup(){[523,784,1047,1568].forEach((f,i)=>tone(f,f,.22,.11,'triangle',i*.06))},

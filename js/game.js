@@ -25,7 +25,7 @@ const HARD=[{n:'Easy',hurt:.6,pay:1},{n:'Normal',hurt:1,pay:1},{n:'Hard',hurt:1.
 const store=()=>{try{localStorage.setItem('ash.save',JSON.stringify(save))}catch(e){}};
 
 // ---- state ----
-const G={mode:'title',cabin:false,moving:false,t:0,foes:[],caches:[],marks:[],radio:null,lock:null,scrap:0,got:0,time:99,combo:0,comboT:0,homeward:false,hint:'',L:1,p:{x:0,z:0,y:0,h:0,speed:0,steer:0,lever:0,tank:1,spent:false,b:0,shake:0,flash:0,hull:100,maxHull:100,rockets:6,maxRockets:6,tire:[1,1,1,1]}};
+const G={mode:'title',cabin:false,moving:false,t:0,foes:[],caches:[],marks:[],radio:null,lock:null,scrap:0,got:0,time:99,combo:0,comboT:0,homeward:false,hint:'',L:1,p:{x:0,z:0,y:0,h:0,speed:0,steer:0,lever:0,tank:1,spent:false,b:0,shake:0,hull:100,maxHull:100,rockets:6,maxRockets:6,tire:[1,1,1,1]}};
 const p=G.p,keys={};let touches={},storm=0,run={},queue=[],slow=1;
 // The radio says one short thing at a time, whole, for long enough to read. Only things you need to act on or chose to do.
 // urgent ones cut in, and whatever they interrupted comes back afterwards. Anything that has waited too long is dropped.
@@ -59,14 +59,14 @@ const tale=()=>{const d=save.day;return d===6&&save.rigs<1?'The Collector still 
 function startRun(roam,lesson,o){
   Sound.init();roam=roam===true;lesson=lesson===true;const job=roam||lesson?null:o&&o.kind?o:Missions.chosen(),big=!!job&&job.kind==='rig',D=lesson?{caches:[],time:150,mood:MOODS[0]}:roam?{caches:[],time:Infinity,mood:pick(MOODS)}:{time:job.time,mood:MOODS[(save.day-1)%4]},u=save.up;Missions.clear();G.free=roam;G.lesson=lesson;
   restoreItems();G.goal=null;for(const e of G.foes)e.m.visible=false;G.foes=[];clearArms();for(const k of pickups){k.visible=false;k.on=false}
-  Object.assign(p,{x:roadV(0,6),z:6,h:.12,vx:0,vz:0,vy:0,speed:0,steer:0,lever:0,tank:1,spent:false,b:0,shake:0,flash:0,maxHull:100+u.armor*35,air:0,air0:false,slip:0,gun:0,recoil:0,w:0,loose:0,hop:0,slide:0,drift:false,back:0,jam:0,rev:0,pitch:0,roll:0,susp:0,suspV:0,dead:0,inv:0});
+  Object.assign(p,{x:roadV(0,6),z:6,h:.12,vx:0,vz:0,vy:0,speed:0,steer:0,lever:0,tank:1,spent:false,b:0,shake:0,maxHull:100+u.armor*35,air:0,air0:false,slip:0,gun:0,recoil:0,w:0,loose:0,hop:0,slide:0,drift:false,back:0,jam:0,rev:0,pitch:0,roll:0,susp:0,suspV:0,dead:0,inv:0});
   p.y=terrain(p.x,p.z);p.hull=p.maxHull;touches={};fitOut();Object.assign(p,{rockets:p.maxRockets,tire:[1,1,1,1]});G.shop=null;
   if(roam){G.caches=[];for(let i=0;i<5;i++){const c=wildCache(0,0,450,1500);if(c)G.caches.push(c)}}else G.caches=job?Missions.begin(job):[];
   for(const c of G.caches)c.got=false;
   Object.assign(G,{mode:'run',cabin:true,moving:true,scrap:0,got:0,time:D.time,combo:0,comboT:0,homeward:false,radio:null,lock:null,hint:''});queue=[];
   run={fh:0,rk:1,atk:3,wave:0,stag:0,slo:0,style:0,kills:0,seen:{},spawn:16,caches:0,total:D.time,D,driven:0,teach:save.taught?9:0,warned:false};storm=0;slow=1;
   cacheMeshes.forEach((m,i)=>{const c=G.caches[i];m.visible=!!c&&!c.boss&&!c.task;m.beam.visible=!!c&&!c.boss;if(c&&!c.boss){m.position.set(c.x,terrain(c.x,c.z),c.z);m.rotation.y=i;m.beam.position.copy(m.position);c.m=m}});
-  G.L=danger(p.x,p.z);Quests.begin();Life.clear();setMood(D.mood);Weather.start(lesson?2:roam?1+Math.random()*9|0:save.day);hero.visible=false;hood.visible=true;buildGuns(u.guns);show(null);Sound.setMode('run');Sound.setTune(save.day);
+  G.L=danger(p.x,p.z);Quests.begin();Hits.clear();Life.clear();setMood(D.mood);Weather.start(lesson?2:roam?1+Math.random()*9|0:save.day);hero.visible=false;hood.visible=true;buildGuns(u.guns);show(null);Sound.setMode('run');Sound.setTune(save.day);
   Missions.ready();if(big)spawnRig();else for(const c of G.caches)if(!c.task)if(Math.random()<Math.min(.9,danger(c.x,c.z)*.2-.1))spawn(kind({gyro:9}),c.x+rr2(25),c.z+rr2(25),true);
   if(lesson)return;
   if(roam)say('No storm. Stop at the gate to bank scrap.');else say(Missions.opening(),big?WARN:AMBER);
@@ -102,7 +102,7 @@ function hurtFoe(e,n,byRam){
   explode(e.x,e.y+1,e.z,k);debris(e.x,e.y,e.z,big?22:9,e.vx,e.vz,k);const d=Math.hypot(e.x-p.x,e.z-p.z);Sound.play.boom(clamp(1.1-d/160,.2,1));p.shake=Math.max(p.shake,clamp(.7-d/60,0,.6)*k);
   run.rk=Math.min(1,run.rk+(e.type==='biker'?.1:.3));if(d<80&&(byRam||big||!e.K.still&&G.foes.filter(o=>o.alive&&!o.guard).length===0))run.slo=big?.7:.3;
   if(e.K.blow){// its cargo goes up and takes its neighbours along
-    const R=e.K.blow;explode(e.x,e.y+1.5,e.z,1.7);shockwave(e.x,e.z,17);if(d<R*.65)hurt((R>10?13:7)+G.L*.6,'Caught in a blast');for(const o of[...G.foes])if(o.alive&&o!==e){const q=Math.hypot(o.x-e.x,o.z-e.z);if(q<R)hurtFoe(o,(95+G.L*12)*(1-q/(R*1.5)),false)}}
+    const R=e.K.blow;explode(e.x,e.y+1.5,e.z,1.7);shockwave(e.x,e.z,17);if(d<R*.65)hurt((R>10?13:7)+G.L*.6,'Caught in a blast',e);for(const o of[...G.foes])if(o.alive&&o!==e){const q=Math.hypot(o.x-e.x,o.z-e.z);if(q<R)hurtFoe(o,(95+G.L*12)*(1-q/(R*1.5)),false)}}
   award(e.K.pay*loot());
   for(let i=0;i<(big?9:e.type==='biker'&&Math.random()<.7?0:1);i++)drop(e.x+rr2(3*k),e.z+rr2(3*k),false);if(Math.random()<.1||big||e.type==='brute')drop(e.x,e.z,true);p.tank=Math.min(1,p.tank+.07);if(Math.random()<(p.rockets<2?.4:.16)||big)drop(e.x+rr2(3),e.z+rr2(3),'ammo');if(e.type!=='biker'&&Math.random()<.16||big)drop(e.x+rr2(3),e.z+rr2(3),'boost');
   if(big){const c=G.caches.find(c=>c.boss);c.boss=false;c.x=e.x;c.z=e.z;const m=cacheMeshes[G.caches.indexOf(c)];m.position.set(c.x,terrain(c.x,c.z),c.z);m.beam.position.copy(m.position);m.visible=m.beam.visible=true;c.m=m;say('War rig down! Grab its cache.',GOOD)}
@@ -115,7 +115,7 @@ function takedown(e,rv){
   return true}
 function drop(x,z,fix){// false scrap, true repair kit, 'boost', 'ammo' (missiles)
   const m=pickups.find(k=>!k.on);if(!m)return;m.on=true;m.visible=true;m.fix=fix;m.geometry=fix==='boost'?fuelGeo:fix==='ammo'?ammoGeo:fix?wrenchGeo:gearGeo;m.position.set(x,terrain(x,z)+.9,z);m.age=0}
-function hurt(n,why){if(p.dead||p.inv>0)return;n*=HARD[OPT.hard].hurt*strain();p.hull-=n;p.flash=Math.min(.8,p.flash+.1+n*.018);if(p.hull<=0){p.hull=0;die(why)}else if(p.hull<p.maxHull*.3&&!run.warned){run.warned=true;Sound.play.alarm();say('Nearly wrecked! Find a white repair kit.',WARN,true)}}
+function hurt(n,why,at,slow_){if(p.dead||p.inv>0)return;n*=HARD[OPT.hard].hurt*strain();p.hull-=n;if(slow_)Hits.drain();else Hits.take(n,at,why==='Shot to pieces');if(p.hull<=0){p.hull=0;die(why)}else if(p.hull<p.maxHull*.3&&!run.warned){run.warned=true;Sound.play.alarm();say('Nearly wrecked! Find a white repair kit.',WARN,true)}}
 // four tyres, each with its own health. Front left, front right, rear left, rear right
 const fitOut=()=>{Sound.engine(Rides.current().id);Rides.fit()};
 function hurtTire(i,n){if(p.dead)return;const a=p.tire[i];if(a<=0)return;p.tire[i]=Math.max(0,a-n*(1-save.up.tires*.1)*(has('tread')?.5:1));if(p.tire[i]<=0){Sound.play.boom(.35);p.w+=(i%2?-1:1)*.7;p.shake=Math.max(p.shake,.3);if(!run.wt){run.wt=1;say('Tyre burst. Find a repair shop.',WARN)}}}
@@ -237,12 +237,12 @@ function stepFoe(e,dt){
   // flame truck: a jet out of the back, on and off
   if(e.type==='flamer'&&!e.guard&&!p.dead){const F=Math.sin(e.h),Z=Math.cos(e.h),rx=p.x-e.x,rz=p.z-e.z,bk=-(rx*F+rz*Z),sd=Math.abs(rx*Z-rz*F);e.jet=(e.jet??1.5)-dt;const on=e.jet<0;if(e.jet<-1.7)e.jet=1.9+Math.random();
     if(on&&bk>-4&&bk<48&&sd<16){if(!e.lit)Sound.play.flame();e.lit=true;if(Math.random()<dt*62)puff(e.x-F*3.2,e.y+1.3,e.z-Z*3.2,{life:.55,vx:e.vx-F*24+rr2(3),vz:e.vz-Z*24+rr2(3),vy:rr2(1),s:.35,s1:1.5,a:.6,add:.55,c:Math.random()<.65?'#ff5a1a':'#ffa63a',k:1.15});
-      if(bk>1&&bk<19&&sd<3.1&&Math.abs(e.y-p.y)<3){hurt((9+G.L*.8)*dt,'Cooked by a flame truck');p.flash=Math.min(p.flash,.35);p.tank=Math.max(0,p.tank-.2*dt)}}else e.lit=false}
+      if(bk>1&&bk<19&&sd<3.1&&Math.abs(e.y-p.y)<3){hurt((9+G.L*.8)*dt,'Cooked by a flame truck',e,true);p.tank=Math.max(0,p.tank-.2*dt)}}else e.lit=false}
   // guns
   const U_=K.gun||e.name&&KIND.gunner.gun;if(!e.guard&&U_&&!p.dead){e.shoot-=dt;if(e.shoot<0&&dist<U_[0]){
     if(e.phase>1&&Math.random()<.12){const m=mines.find(q=>!q.visible);if(m){m.visible=true;m.fall=0;m.age=0;m.fuse=0;m.scale.setScalar(1);const x=e.x-Math.sin(e.h)*11,z=e.z-Math.cos(e.h)*11;m.position.set(x,terrain(x,z),z)}}e.burst=(e.burst||U_[1])-1;e.shoot=e.burst>0?.11:U_[2];if(e.burst<=0)e.burst=0;
     _a.set(e.x,e.y+U_[3],e.z);const hit=Math.random()<clamp(.78-dist/130-Math.abs(p.steer)*.38,.08,.62)*U_[4],w=hit?.6:2.6;_b.set(p.x+Math.sin(p.h)*2+rr2(w),p.y+1.1+rr2(w*.4),p.z+Math.cos(p.h)*2+rr2(w));tracer(_a,_b,0xff7a3a);puff(_a.x,_a.y,_a.z,{life:.07,s:1.2,s1:1.6,a:1,add:1,c:'#ffb04a',k:3});
-    Sound.play.shot(clamp(1-dist/90,.2,1));if(hit){hurt(4+G.L*.55+G.L*G.L*.035,'Shot to pieces');if(Math.random()<.14)hurtTire(Math.random()*4|0,.2);sparks(_b.x,_b.y,_b.z,4,.6);Sound.play.ping();p.shake=Math.max(p.shake,.12)}else puff(_b.x,terrain(_b.x,_b.z)+.2,_b.z,{life:.5,s:.4,s1:1.6,a:.5,vy:3})}}
+    Sound.play.shot(clamp(1-dist/90,.2,1));if(hit){hurt(4+G.L*.55+G.L*G.L*.035,'Shot to pieces',e);if(Math.random()<.14)hurtTire(Math.random()*4|0,.2);sparks(_b.x,_b.y,_b.z,4,.6);Sound.play.ping();p.shake=Math.max(p.shake,.12)}else puff(_b.x,terrain(_b.x,_b.z)+.2,_b.z,{life:.5,s:.4,s1:1.6,a:.5,vy:3})}}
   // contact with the player
   if(Math.abs(e.y-p.y)<2.4&&!p.dead&&dist<(e.type==='rig'?15:K.r+5)){
     const B=bodyOf(K),px=Math.sin(p.h),pz=Math.cos(p.h);let best=0,nx,nz,ax,az,bx,bz;
@@ -256,7 +256,7 @@ function stepFoe(e,dt){
         if(rv>3&&e.cd<=0){e.cd=.35;e.back=.8;const pf=Math.max(0,px*nx+pz*nz),ef=Math.max(0,-(fx*nx+fz*nz)),mx=p.x+ax,mz=p.z+az;
           if(rv*pf>17&&K.mass<2)flip(e,rv*.24);
           sparks(mx,p.y+1,mz,14);debris(mx,p.y,mz,2,p.vx,p.vz,.6);Sound.play.crash(clamp(rv/25,.2,1));p.shake=Math.max(p.shake,clamp(rv/28,.15,.8));if(OPT.buzz&&navigator.vibrate)navigator.vibrate(60);
-          hurt(rv*(.4+.5*ef+(e.atk>0?.5+G.L*.05:0))*Math.min(1.7,.7+K.mass*.3)*(1-save.up.armor*.05)*(tk?.12:1),'Rammed off the road');e.atk=0;if(tk&&takedown(e,rv))return;hurtFoe(e,rv*(.7+2.3*pf+2.4*(1-pf)*Math.min(1,Math.abs(p.steer)*1.5))*(1+save.up.armor*.12)*(p.b>.5?1.5:1),true)}}}}
+          hurt(rv*(.4+.5*ef+(e.atk>0?.5+G.L*.05:0))*Math.min(1.7,.7+K.mass*.3)*(1-save.up.armor*.05)*(tk?.12:1),'Rammed off the road',e);e.atk=0;if(tk&&takedown(e,rv))return;hurtFoe(e,rv*(.7+2.3*pf+2.4*(1-pf)*Math.min(1,Math.abs(p.steer)*1.5))*(1+save.up.armor*.12)*(p.b>.5?1.5:1),true)}}}}
 }
 // exact shapes: loose props are one or more small circles, cars are oriented boxes. Paint has to touch paint.
 const SHAPE={cone:[.25,0,[0]],tent:[1.4,0,[0]],barrel:[.42,0,[0]],crate:[.58,0,[0]],sign:[.15,0,[0]],pole:[.2,0,[0]],tree:[.28,0,[0]],cactus:[.3,0,[0]],tyres:[.58,0,[0]],barrier:[.36,1,[-1.15,0,1.15]],fence:[.12,1,[-1.9,-.95,0,.95,1.9]],wreck:[.85,2,[-1.25,0,1.25]]};
@@ -265,7 +265,7 @@ const WEIGHT={cone:.997,tent:.97,cactus:.94,tyres:.95,fence:.96,tree:.9,pole:.9,
 function smashIt(it,vx,vz,mine){
   breakItem(it);const d=Math.hypot(it.x-p.x,it.z-p.z);
   if(it.kind==='barrel'){explode(it.x,it.y+1,it.z,1.1);if(d<200)Sound.play.boom(clamp(.9-d/200,.1,.8));p.shake=Math.max(p.shake,clamp(.5-d/60,0,.45));
-    for(const e of G.foes)if(e.alive){const q=Math.hypot(e.x-it.x,e.z-it.z);if(q<13)hurtFoe(e,75*(1-q/16))}if(d<5&&!mine)hurt(5*(1-d/7),'Caught in a blast');if(mine){hurt(4,'Caught in a blast');award(8,'Boom')}
+    for(const e of G.foes)if(e.alive){const q=Math.hypot(e.x-it.x,e.z-it.z);if(q<13)hurtFoe(e,75*(1-q/16))}if(d<5&&!mine)hurt(5*(1-d/7),'Caught in a blast',it);if(mine){hurt(4,'Caught in a blast');award(8,'Boom')}
     shockwave(it.x,it.z,mine?9:17);
     for(const o of near(smashGrid,it.x,it.z))if(o.alive&&o!==it&&Math.hypot(o.x-it.x,o.z-it.z)<3.2)smashIt(o,rr2(12),rr2(12),false)}
   else{fling(it,vx,vz);debris(it.x,it.y,it.z,3,vx,vz,.6);if(d<60)Sound.play.smash();if(mine){const k=WEIGHT[it.kind],side=-(it.x-p.x)*Math.cos(p.h)+(it.z-p.z)*Math.sin(p.h),s=p.speed;p.shake=Math.max(p.shake,.1+(1-k)*1.4);p.w=clamp(p.w-clamp(side,-1.5,1.5)*s*(1-k)*.12,-3,3);p.vx*=k;p.vz*=k;if(k<.965&&Math.random()<.5)hurtTire(Math.random()*2|0,(1-k)*.22);if(it.kind==='wreck'){p.loose=.35;Sound.play.crash(.6);if(s>22)hurt(3,'Wrecked at speed')}if(it.kind==='crate'){const q=Math.random();drop(it.x+vx*.4,it.z+vz*.4,q<.1?true:q<.17?'boost':q<.25?'ammo':false)}award(it.kind==='crate'?5:2,null)}}
@@ -322,7 +322,7 @@ function stepPlayer(dt){
   const im=collide(p,MYBODY);
   if(im>6&&Math.abs(Math.sin(p.h)*p.hx+Math.cos(p.h)*p.hz)>.6)im0=2.6;if(im>5){p.loose=Math.max(p.loose,clamp(im*.02,.1,.6));sparks(p.x-p.hx*1.3,p.y+1,p.z-p.hz*1.3,Math.min(24,im));Sound.play.crash(clamp(im/30,.1,1));p.shake=Math.max(p.shake,clamp(im/30,.1,.9));if(OPT.buzz&&navigator.vibrate)navigator.vibrate(60+im*4);if(im>12){hurt((im-11)*.6*(1-u.armor*.07),'Wrecked at speed');hurtTire(Math.random()*2|0,(im-11)*.008)}G.combo=0;}
   for(const it of near(smashGrid,p.x,p.z))if(it.alive&&p.speed>3&&p.y<it.y+(it.kind==='barrel'||it.kind==='crate'?1.1:2.2)&&touching(it,p,1,2.35))smashIt(it,p.vx,p.vz,true);
-  p.shake=Math.max(0,p.shake-dt*1.1);p.flash=Math.max(0,p.flash-dt*1.1);p.recoil*=Math.exp(-14*dt);
+  p.shake=Math.max(0,p.shake-dt*1.1);Hits.step(dt);p.recoil*=Math.exp(-14*dt);
 }
 function project(x,y,z){const behind=_a.set(x,y,z).applyMatrix4(camera.matrixWorldInverse).z>-1;_a.applyMatrix4(camera.projectionMatrix);const L=Cockpit.L;return{x:(_a.x+1)/2*L.W,y:(1-_a.y)/2*L.glH,behind}}
 function stepGun(dt){
@@ -353,7 +353,7 @@ function stepArms(dt){
     r.m.position.set(r.x,r.y,r.z);r.m.lookAt(r.x+r.dx,r.y+r.dy,r.z+r.dz);puff(r.x-r.dx*.6,r.y,r.z-r.dz*.6,{life:.7,s:.15,s1:.8,a:r.t<.12?0:.3,c:'#9a8d80'});puff(r.x-r.dx*.5,r.y,r.z-r.dz*.5,{life:.1,s:.7,s1:.3,a:1,add:1,c:'#ffb04a',k:3});
     if(hit||r.t>2.4){r.on=r.m.visible=false;explode(r.x,r.y,r.z,1.3);const d=Math.hypot(r.x-p.x,r.z-p.z);Sound.play.boom(clamp(1.1-d/150,.3,1));p.shake=Math.max(p.shake,clamp(.6-d/70,0,.5));for(const o of[...G.foes])if(o.alive){const q=Math.hypot(o.x-r.x,o.z-r.z);if(q<9+o.K.r)hurtFoe(o,(85+u*16)*(1-Math.max(0,q-o.K.r)/12),true)}shockwave(r.x,r.z,15)}}
   for(const m of mines)if(m.visible){m.age+=dt;if(m.fall){m.vy-=20*dt;m.position.y+=m.vy*dt;const g=terrain(m.position.x,m.position.z);m.age=0;if(m.position.y<=g){m.position.y=g;m.fall=0}else continue}m.lit.visible=m.age*(m.age<.7?14:4)%1<.55;const d=Math.hypot(m.position.x-p.x,m.position.z-p.z);if(m.age>16||d>150&&m.age>4){m.visible=false;continue}
-    if(m.fuse&&m.age>m.fuse&&!(d<2.5&&p.y<m.position.y+1.6)){m.visible=false;explode(m.position.x,m.position.y+.5,m.position.z,.7);Sound.play.boom(clamp(.8-d/70,.1,.7));if(d<6.5&&!p.dead){hurt(5+G.L*.3,'Dynamite');hurtTire(Math.random()*4|0,.3);p.shake=.4}continue}
+    if(m.fuse&&m.age>m.fuse&&!(d<2.5&&p.y<m.position.y+1.6)){m.visible=false;explode(m.position.x,m.position.y+.5,m.position.z,.7);Sound.play.boom(clamp(.8-d/70,.1,.7));if(d<6.5&&!p.dead){hurt(5+G.L*.3,'Dynamite',m.position);hurtTire(Math.random()*4|0,.3);p.shake=.4}continue}
     if(m.age>(m.fuse?.2:.5)&&d<2.5&&p.y<m.position.y+1.6&&!p.dead){m.visible=false;explode(m.position.x,m.position.y+.5,m.position.z,.9);Sound.play.boom(.8);hurt(8+G.L*.3,'Drove over a mine');hurtTire(Math.random()*2|0,.6);p.shake=.6;shockwave(m.position.x+rr2(2),m.position.z+rr2(2),12)}}
 }
 function packBrain(dt){
@@ -543,7 +543,7 @@ let look=0,frame=0,sizeKey='',shown=0,slowAt=0,locked=false;renderer.shadowMap.a
 function draw(dt){
   const W=hud.clientWidth,H=hud.clientHeight;if(!W||!H)return;const L=Cockpit.measure(W,H);if(L.flip)touches={};
   const inCar=G.cabin,h=inCar?L.glH:H,pr=Math.min(devicePixelRatio||1,quality),sk=[W,H,L.Y,pr].join();if(sk!==sizeKey){sizeKey=sk;renderer.setPixelRatio(pr);renderer.setSize(W,H,false);const s=renderer.domElement.style;s.width=W+'px';s.height=H+'px';const b=$('pauseBtn').style,q=L.pause;b.left=q.x-q.r+'px';b.top=q.y-q.r+'px';b.width=b.height=q.r*2+'px'}
-  if(!OPT.flash){U.uFlash.value=Math.min(U.uFlash.value,.14);p.flash=Math.min(p.flash,.25)}
+  if(!OPT.flash){U.uFlash.value=Math.min(U.uFlash.value,.14)}
   Car.env(mood);
   setMood(mood,Math.max(storm,inCar?Weather.S.dust*.3:0),inCar?Weather.S.rain:0);hemi.intensity*=(1+U.uFlash.value)*(inCar?1:1.25+mood.lamp*1.3);
   let fx=p.x,fz=p.z;

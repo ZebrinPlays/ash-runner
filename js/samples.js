@@ -69,6 +69,7 @@ const Samples=(()=>{
     flame:[['flame'],()=>one('flame',G_.flame,about())],
     ping:[['ping1','ping2','ricochet'],()=>one(any('ping1','ping2','ricochet'),G_.ping,about(1.05,.12))],
     crash:[['crash1','crash2','crash3','hit2'],(f=1)=>one(f<.35?'hit2':any('crash1','crash2','crash3'),G_.crash*(.45+.55*f),about(1.05-.1*Math.min(1,f)))],
+    hurt:[['hit2','slam'],(v=1)=>{one('hit2',G_.crash*v,about(.85));one('slam',G_.crash*.6*v,about(.7),1400)}],
     smash:[['hit1','hit3','glass'],()=>{one(any('hit1','hit3'),G_.smash,about());if(Math.random()<.5)one('glass',G_.smash*.45,about(),0,.03)}],
     boom:[['boom1','boom2','boom3'],(v=1)=>one(v>1.1?'boom3':any('boom1','boom2'),G_.boom*v,about(1.12-.2*Math.min(1.5,v)))],
     pickup:[['coins','ratchet'],()=>{one('ratchet',G_.pickup*.7,1.1);one('coins',G_.pickup,1,0,.09)}],

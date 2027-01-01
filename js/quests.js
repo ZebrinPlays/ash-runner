@@ -83,7 +83,7 @@ const Quests=(()=>{
   function stepHook(dt){const h=G.hook;if(!h){cable.visible=false;return}const e=h.e,dx=e.x-p.x,dz=e.z-p.z,d=Math.hypot(dx,dz)||1;h.t-=dt;
     if(!e.alive||p.dead||h.t<0||d>75){G.hook=null;cable.visible=false;return}
     if(p.b>.7){h.b+=dt;if(h.b>.75){G.hook=null;cable.visible=false;award(15,'Cable snapped');Sound.play.smash();sparks(p.x+Math.sin(p.h)*2,p.y+1,p.z+Math.cos(p.h)*2,14);return}}
-    G.hint='Boost to snap the cable';if(d>9){const k=(h.b>0?5:11)*dt;p.vx+=dx/d*k*.5;p.vz+=dz/d*k*.5;const s=1-.32*dt;p.vx*=s;p.vz*=s;p.w+=Math.sin(G.t*2.6)*2.1*dt}hurt(2.2*dt,'Dragged by a harpoon');p.flash=Math.min(p.flash,.2);
+    G.hint='Boost to snap the cable';if(d>9){const k=(h.b>0?5:11)*dt;p.vx+=dx/d*k*.5;p.vz+=dz/d*k*.5;const s=1-.32*dt;p.vx*=s;p.vz*=s;p.w+=Math.sin(G.t*2.6)*2.1*dt}hurt(2.2*dt,'Dragged by a harpoon',h.e,true);
     _a.set(p.x+Math.sin(p.h)*2.5,p.y+.95,p.z+Math.cos(p.h)*2.5);_b.set(e.x-Math.sin(e.h)*2.6,e.y+2.1,e.z-Math.cos(e.h)*2.6);cable.position.copy(_a).lerp(_b,.5);cable.lookAt(_b);cable.scale.set(1,1,_a.distanceTo(_b));cable.visible=true}
   // ---- fliers and fixed guns move by their own rules ----
   function solo(e,dt,dist){
