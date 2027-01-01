@@ -20,11 +20,13 @@ const Missions=(()=>{
     rig:{k:3,t:120,d:5,day:5,n:b=>1,title:o=>o.who,text:o=>`A war rig owns the roads near ${o.place}. Wreck it, then grab its cache. Repair first and bring every missile you can.`},
   };
   const POOL=[['salvage','courier','rescue','stunt','race','scout','hold'],['salvage','hunt','convoy','rescue','courier','scout','hold','race','fragile','cull','fort'],['hunt','fort','salvage','fragile','scout','convoy','cull','rescue'],['hunt','fort','salvage','cull','convoy','scout','fragile']];
-  const BANDS=day=>day===1?[[650,1400,0],[650,1500,0],[1100,1900,0]]:day<4?[[700,1600,0],[1000,2200,1],[1700,3200,1],[3000,5200,2]]:[[700,1800,0],[1600,3600,1],[3200,6200,2],[6000,9500,3],...(day>7?[[9500,14300,3]]:[])];
+  // where the day's jobs are: [nearest, farthest, how hard, which land]. Always some at home, the rest in the lands you have the gear for
+  const BANDS=day=>{if(day===1)return[[650,1400,0,0],[650,1500,0,0],[1000,1900,0,0]];const t=Biomes.top(),H=[[700,1600,0,0],[1000,2300,1,0]],w=l=>l===4?[[10200,12600,3,4],[11500,14600,3,4]]:[[2600,5200,l===1?1:2,l],[4600,9600,l===3?3:2,l]];
+    return t?[...H,...w(t),...(t>1?[w(1+day%(t-1))[0]]:[])]:[...H,[1100,2350,1,0],...(day>3?[[900,2350,1,0]]:[])]};
   const far=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z),O={x:HAVEN.x,z:HAVEN.z},PACE=26,mul=b=>1+.09*(b-1);
   let memo=null,sel=0;
   // the places a job visits: one the right distance out, then others close by, each used once
-  function chain(r,n,lo,hi,used,ok=q=>q.id!=='fort'){
+  function chain(r,n,lo,hi,used,ok_=q=>q.id!=='fort',ld=0,deep=0){const ok=q=>ok_(q)&&landAt(q.x,q.z)===ld&&EDGE>deep;
     const c=PLACES.filter(q=>{const d=far(q,O);return d>=lo&&d<=hi&&ok(q)&&!used.has(q.n)});if(!c.length)return null;const l=[c[r()*c.length|0]];
     while(l.length<n){const a=l[l.length-1],m=PLACES.filter(q=>ok(q)&&!l.includes(q)&&!used.has(q.n)&&far(q,a)>330&&far(q,O)<hi*1.15&&far(q,O)>500).map(q=>[far(q,a)+Math.abs(far(q,O)-far(a,O))*.3,q]).sort((x,y)=>x[0]-y[0]);if(!m.length)break;l.push(m[r()*Math.min(4,m.length)|0][1])}
     return l}
@@ -32,20 +34,21 @@ const Missions=(()=>{
   // a loop of road for the race: out of the gate, round a block or two and home again, one gate in the middle of each stretch
   function loop(r,big){const a=(r()<.5?-1:1)*(2+(r()*(big?2:1)|0)),b=(r()<.5?-1:1)*(2+(r()*(big?3:2)|0)),N=[[0,0]],go=(i,j)=>{let[x,y]=N[N.length-1];while(x!==i||y!==j){x+=Math.sign(i-x);if(x===i&&y!==j&&N[N.length-1][0]===x)y+=Math.sign(j-y);N.push([x,y])}};
     go(0,b);go(a,b);go(a,0);go(0,0);const out=[];for(let k=1;k<N.length;k++){const[p0,q0]=N[k-1],[p1,q1]=N[k],v=p0===p1,t=((v?q0+q1:p0+p1)/2)*S,w=roadAt(v,v?p0:q0,t,0);if(Math.hypot(w[0]+6,w[1]+45)<165)continue;const back=(v?q1-q0:p1-p0)<0;out.push({x:w[0],z:w[1],h:w[2]+(back?Math.PI:0)})}return out}
-  function make(kind,[lo,hi,b],r,used){
+  function make(kind,[lo,hi,b,ld=0],r,used){
     const K=KIND_[kind],o={kind,b,n:b>2?Math.min(K.n(b),kind==='salvage'?3:2):K.n(b),load:LOAD[r()*LOAD.length|0],who:WHO[r()*WHO.length|0]};let len;
-    if(kind==='race'){o.gates=loop(r,b>0);o.need=o.gates.length;o.stops=[];len=trip(o.gates);o.place='the block roads';o.at=o.gates.reduce((a,q)=>far(q,O)>far(a,O)?q:a)}
+    if(kind==='race'){o.gates=loop(r,b>0);o.need=o.gates.length;if(o.gates.some(q=>edgeAt(q.x,q.z)<150))return null;o.stops=[];len=trip(o.gates);o.place='the block roads';o.at=o.gates.reduce((a,q)=>far(q,O)>far(a,O)?q:a)}
     else if(kind==='stunt'){o.need=5+b*2;o.stops=[];len=1500+o.need*260;o.place='around Haven';o.at={x:0,z:900}}
-    else{const l=chain(r,o.n,lo,hi,used,kind==='fort'?q=>q.id==='fort'&&!save.forts.includes(q.n):kind==='scout'&&r()<.9?q=>q.id!=='fort'&&!save.found.includes(q.n):undefined);if(!l)return null;
+    else{const l=chain(r,o.n,lo,hi,used,kind==='fort'?q=>q.id==='fort'&&!save.forts.includes(q.n):kind==='scout'&&r()<.9?q=>q.id!=='fort'&&!save.found.includes(q.n):undefined,ld,kind==='rig'||kind==='convoy'?900:0);if(!l)return null;
       o.stops=l.map(q=>({x:q.x,z:q.z,r:q.r,name:q.name,n:q.n}));o.n=l.length;l.forEach(q=>used.add(q.n));len=trip(l);o.place=l[0].name;o.at=l.reduce((a,q)=>far(q,O)>far(a,O)?q:a)}
+    if(ld&&len>(ld===4?25000:13500))return null;const way=ld?ld===2?1.4:1.3:1;// the roads wind, and there is a pass to find
     if(kind==='hold')o.need=b>1?60:45;o.len=len;o.L=danger(o.at.x,o.at.z);
-    o.time=Math.round((27+(kind==='race'?len/30:len/PACE)+K.t*o.n+(kind==='fort'||kind==='hunt'||kind==='cull'?o.L*3*o.n:0))/5)*5;
+    o.time=Math.round((27+(kind==='race'?len/30:len*way/PACE)+K.t*o.n+(kind==='fort'||kind==='hunt'||kind==='cull'?o.L*3*o.n:0))/5)*5;
     o.pay=Math.round((150+len*.115)*mul(o.L)*K.k/10)*10;o.risk=clamp(Math.ceil((o.L+K.d)/2.1),1,5);o.title=K.title(o);o.text=K.text(o);return o}
   const rigDue=()=>Math.floor(save.day/5)>save.rigs;
   function list(){
-    const day=save.day,key=[day,save.forts.length,save.rigs].join();if(memo&&memo.key===key)return memo.l;const l=[],r=seeded(day*7919+13),used=new Set(),had=new Set();
+    const day=save.day,key=[day,save.forts.length,save.rigs,Biomes.top()].join();if(memo&&memo.key===key)return memo.l;const l=[],r=seeded(day*7919+13),used=new Set(),had=new Set();
     for(const B of BANDS(day)){const pool=POOL[B[2]].filter(k=>!had.has(k)&&KIND_[k].day<=day);while(pool.length){const k=pool.splice(r()*pool.length|0,1)[0],o=make(k,B,r,used);if(o){had.add(k);l.push(o);break}}}
-    if(rigDue()){const o=make('rig',[1500+save.rigs*900,2600+save.rigs*1100,1],r,used);if(o){o.who=o.title=BOSS[save.rigs%BOSS.length][0];l.unshift(o)}}
+    if(rigDue()){const o=make('rig',[[600,1500,1,0],[3500,8600,1,1],[3500,8600,2,2],[3500,8600,2,3],[11200,14000,3,4]][Math.min(save.rigs,Biomes.top())],r,used);if(o){o.who=o.title=BOSS[save.rigs%BOSS.length][0];l.unshift(o)}}
     memo={key,l};sel=0;return l}
   // ---- while driving ----
   const people=[];function person(i){if(!people[i]){const m=new T.Mesh(Quests.person,MAT);m.castShadow=true;m.visible=false;scene.add(m);people[i]=m}return people[i]}
@@ -107,7 +110,7 @@ const Missions=(()=>{
   const el=id=>document.getElementById(id),km=m=>(m/1000).toFixed(1)+' km';
   function draw(){const l=list(),o=l[sel]||l[0],L=danger(o.at.x,o.at.z),weak=typeof reach==='function'&&L>reach();
     el('jobs').innerHTML=l.map((q,i)=>`<button data-j="${i}" class="${q===o?'on':''}"><b>${q.title}</b><span>${q.pay}</span></button>`).join('');
-    el('job').innerHTML=`<h3>${o.title}</h3><p>${o.text}</p><dl><dt>Pay</dt><dd class="pay">${o.pay} scrap</dd><dt>Storm in</dt><dd>${Cockpit.clock(o.time)}</dd><dt>Trip</dt><dd>${km(o.len)}</dd><dt>Danger</dt><dd class="risk">${[1,2,3,4,5].map(i=>`<i${i<=o.risk?' class="on"':''}></i>`).join('')}</dd></dl>${weak?'<p class="weak">Too dangerous for the car you have now.</p>':''}`;
+    el('job').innerHTML=`<h3>${o.title}</h3><p>${o.text}</p><dl><dt>Pay</dt><dd class="pay">${o.pay} scrap</dd><dt>Storm in</dt><dd>${Cockpit.clock(o.time)}</dd><dt>Trip</dt><dd>${km(o.len)}</dd><dt>Land</dt><dd>${LANDS[landAt(o.at.x,o.at.z)].replace('The ','')}</dd><dt>Danger</dt><dd class="risk">${[1,2,3,4,5].map(i=>`<i${i<=o.risk?' class="on"':''}></i>`).join('')}</dd></dl>${weak?'<p class="weak">Too dangerous for the car you have now.</p>':''}`;
     el('boardDay').textContent='Day '+save.day}
   function board(){G.mode='garage';hub();setMood(MOODS[(save.day-1)%4]);Sound.setMode('menu');sel=0;draw();show('board')}
   el('jobs').onclick=e=>{const b=e.target.closest('[data-j]');if(!b)return;sel=+b.dataset.j;Sound.play.click();draw();tighten()};

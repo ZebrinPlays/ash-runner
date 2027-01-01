@@ -146,7 +146,7 @@ body.boxed .screen{z-index:1}
 <section id="garage" class="screen panel" hidden><div class="card">
   <header><h2>Garage</h2><p id="brief"></p><p class="scrap"><b id="bank">0</b> scrap</p></header>
   <div id="ups" class="rows"></div>
-  <div class="acts"><button id="townOut" class="main">Back to town</button><button id="drive" class="text">Bounty board</button></div>
+  <div class="acts"><button id="townOut" class="main">Back to town</button><button id="toGear" class="text">Travel gear</button><button id="drive" class="text">Bounty board</button></div>
 </div></section>
 <section id="board" class="screen panel" hidden><div class="card">
   <header><h2>Bounty board</h2><p class="cap"><b id="boardDay"></b>. The storm clock starts when you drive out.</p></header>
@@ -205,32 +205,32 @@ body.boxed .screen{z-index:1}
 </div></section>
 </div>
 <script>addEventListener("error",()=>{const l=document.getElementById("load");if(l)l.textContent="This device could not start 3D graphics. Close other tabs and reload, or try another browser."})</script>
-<script src="js/three.min.js?v=29"></script>
-<script src="js/world.js?v=29"></script>
-<script src="js/audio.js?v=29"></script>
-<script src="js/samples.js?v=29"></script>
-<script src="js/car.js?v=29"></script>
-<script src="js/fx.js?v=29"></script>
-<script src="js/rides.js?v=29"></script>
-<script src="js/weather.js?v=29"></script>
-<script src="js/cockpit.js?v=29"></script>
-<script src="js/cabin.js?v=29"></script>
-<script src="js/map.js?v=29"></script>
-<script src="js/quests.js?v=29"></script>
-<script src="js/life.js?v=29"></script>
-<script src="js/danger.js?v=29"></script>
-<script src="js/hits.js?v=29"></script>
-<script src="js/chase.js?v=29"></script>
-<script src="js/storm.js?v=29"></script>
-<script src="js/lesson.js?v=29"></script>
-<script src="js/town.js?v=29"></script>
-<script src="js/notes.js?v=29"></script>
-<script src="js/missions.js?v=29"></script>
-<script src="js/light.js?v=29"></script>
-<script src="js/game.js?v=29"></script>
+<script src="js/three.min.js?v=30"></script>
+<script src="js/world.js?v=30"></script>
+<script src="js/audio.js?v=30"></script>
+<script src="js/samples.js?v=30"></script>
+<script src="js/car.js?v=30"></script>
+<script src="js/fx.js?v=30"></script>
+<script src="js/rides.js?v=30"></script>
+<script src="js/weather.js?v=30"></script>
+<script src="js/cockpit.js?v=30"></script>
+<script src="js/cabin.js?v=30"></script>
+<script src="js/map.js?v=30"></script>
+<script src="js/quests.js?v=30"></script>
+<script src="js/life.js?v=30"></script>
+<script src="js/danger.js?v=30"></script>
+<script src="js/hits.js?v=30"></script>
+<script src="js/chase.js?v=30"></script>
+<script src="js/storm.js?v=30"></script>
+<script src="js/lesson.js?v=30"></script>
+<script src="js/town.js?v=30"></script>
+<script src="js/notes.js?v=30"></script>
+<script src="js/missions.js?v=30"></script>
+<script src="js/light.js?v=30"></script>
+<script src="js/game.js?v=30"></script>
 <script>
 // Updates: compare this page's version with version.json, skipping every cache, and reload when it is behind.
-{const BUILD=29,v=document.getElementById('ver');let busy=false;v.textContent='Version '+BUILD;
+{const BUILD=30,v=document.getElementById('ver');let busy=false;v.textContent='Version '+BUILD;
 async function check(tapped){
   if(busy||G.mode==='run'||G.mode==='pause')return;busy=true;if(tapped)v.textContent='Checking';
   try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'}),n=(await r.json()).build;
