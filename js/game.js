@@ -16,7 +16,7 @@ const fresh=()=>({day:1,bank:0,best:0,won:false,up:{engine:0,armor:0,cooling:0,g
 let save=fresh();
 try{const s=JSON.parse(localStorage.getItem('ash.save'));if(s&&s.up)save={...save,...s,up:{...save.up,...s.up},st:{...save.st,...s.st}}}catch(e){}
 // ---- settings: kept apart from the save, so a new game does not reset them ----
-const DEFAULTS={vol:100,sfx:100,mus:75,turn:100,push:100,swap:0,buzz:1,shake:1,flash:1,pic:'auto',hard:1,radio:1},OPT={...DEFAULTS};
+const DEFAULTS={vol:100,sfx:100,mus:75,turn:100,push:100,swap:0,buzz:1,shake:1,flash:1,pic:'auto',light:'auto',hard:1,radio:1},OPT={...DEFAULTS};
 try{const o=JSON.parse(localStorage.getItem('ash.opt'))||{};
   // settings saved before there were sliders
   if(o.mus===undefined&&o.music!==undefined)o.mus=[0,50,75,100][o.music];if(o.turn===undefined&&o.steer)o.turn=Math.round(o.steer*20)*5;if(o.vol===undefined&&localStorage.getItem('ash.mute')==='1')o.vol=0;
@@ -491,12 +491,12 @@ $('bookBody').onclick=e=>{const b=e.target.closest('[data-p]');if(!b)return;save
 tap('fresh',()=>{$('fresh').hidden=true;$('sure').hidden=false});tap('keep',()=>{$('sure').hidden=true;$('fresh').hidden=false});tap('wipe',()=>{save=fresh();planned=null;Chart.load();store();$('sure').hidden=true;title()});
 $('chart').onclick=()=>{Sound.play.click();Chart.flip($('chart'))};Chart.load();
 // ---- settings: four tabs. Sliders act as you drag them; the other rows step to their next value when tapped ----
-const keepOpt=()=>{try{localStorage.setItem('ash.opt',JSON.stringify(OPT))}catch(e){}},pct=v=>v?v+'%':'Off',applyOpt=()=>{Sound.levels(OPT.vol,OPT.sfx,OPT.mus);setPicture()};
+const keepOpt=()=>{try{localStorage.setItem('ash.opt',JSON.stringify(OPT))}catch(e){}},pct=v=>v?v+'%':'Off',applyOpt=()=>{Sound.levels(OPT.vol,OPT.sfx,OPT.mus);setPicture();Light.apply(OPT.light)};
 const slide=(k,n,lo,hi,say_=pct)=>({k,n,lo,hi,say:say_}),step_=(k,n,opts)=>({k,n,opts}),rate=v=>v+'%';
 const SET={
   sound:[slide('vol','Volume',0,100),slide('sfx','Engine and effects',0,100),slide('mus','Music',0,100)],
   controls:[slide('turn','Steering speed',50,170,rate),slide('push','Speed slide',50,170,rate),step_('swap','Steer with',[[0,'Left thumb'],[1,'Right thumb']]),step_('buzz','Vibration',[[1,'On'],[0,'Off']])],
-  screen:[step_('shake','Camera shake',[[1,'Full'],[.4,'Less'],[0,'None']]),step_('flash','Bright flashes',[[1,'Full'],[0,'Softer']]),step_('pic','Picture',[['auto','Automatic'],['sharp','Sharpest'],['smooth','Smoothest']])],
+  screen:[step_('shake','Camera shake',[[1,'Full'],[.4,'Less'],[0,'None']]),step_('flash','Bright flashes',[[1,'Full'],[0,'Softer']]),step_('pic','Picture',[['auto','Automatic'],['sharp','Sharpest'],['smooth','Smoothest']]),step_('light','Lighting',[['auto','Automatic'],['full','Full'],['simple','Simple'],['off','Off']])],
   game:[step_('hard','Raiders',[[0,'Easy'],[1,'Normal'],[2,'Hard']]),step_('radio','Radio messages',[[1,'Normal'],[1.7,'Stay longer']])]};
 let optBack='title',optTab='sound';
 function optDraw(){for(const b of document.querySelectorAll('[data-opt]'))b.classList.toggle('on',b.dataset.opt===optTab);$('fit').hidden=optTab!=='screen';
@@ -569,6 +569,7 @@ function draw(dt){
   for(const m of[null,...cacheMeshes])if(!m||m.beam.visible){const b=m?m.beam:havenBeam,o=m?m.position:HAVEN,cx=o.x-camera.position.x,cz=o.z-camera.position.z,d=Math.hypot(cx,cz),far=Math.min(1,900/d);if(b===havenBeam)b.visible=inCar&&(G.homeward||!!G.free);b.position.set(camera.position.x+cx*far,far<1?camera.position.y-30:terrain(o.x,o.z),camera.position.z+cz*far);const w=Math.max(1.1,Math.min(d,900)*.006);b.scale.set(w,110,w)}
   const s=U.uSun.value,q=6;sun.target.position.set(Math.round((fx+Math.sin(p.h)*(inCar?45:0))/q)*q,terrain(fx,fz),Math.round((fz+Math.cos(p.h)*(inCar?45:0))/q)*q);sun.position.copy(sun.target.position).addScaledVector(s,200);
   Life.draw();frame++;{const c=camera.position,jump=Math.hypot(c.x-lastFill.x,c.z-lastFill.z)>300;stream(c.x,c.z,jump);fill(camera,quality<1.5?.75:1,jump);for(const m of special)if(m.name==='beacon'&&U.uTime.value%1.6>.9)m.visible=false}
+  Light.frame(dt,inCar);
   renderer.autoClear=false;renderer.setViewport(0,0,W,H);renderer.clear();if(inCar){const[jx,jy]=Cockpit.jolt;Cabin.update(G,dt,L,camera);Cabin.solid(renderer,jx,jy,pr)}
   renderer.shadowMap.needsUpdate=true;renderer.setViewport(0,H-h,W,h);renderer.render(scene,camera);renderer.setViewport(0,0,W,H);if(inCar)Cabin.glass(renderer);
   Cockpit.draw(G,dt);
@@ -586,8 +587,9 @@ function loop(now){
   requestAnimationFrame(loop);const raw=last?now-last:16;last=now;const dt=pace(raw);shown+=dt;
   if(raw<200&&G.mode==='run')driveAvg+=(raw-driveAvg)*.01;
   if(raw<200){avg+=(raw-avg)*.03;if(!window.__test&&frame>150){if(!locked&&avg>24){slowAt=slowAt||avg;
-    if(quality===1.5&&avg>slowAt-2.5&&avg<36){quality=2;locked=true}// sharpness was not the cause (30 fps power saving): keep the good picture
-    else if(quality>1.5)quality-=.25;else if(sun.castShadow)sun.castShadow=false;else if(quality>1)quality-=.25;else locked=true;frame=60;avg=18;try{localStorage.setItem('ash.q',quality)}catch(e){}}}}
+    if(quality===1.5&&Light.step(avg,slowAt)){}// maybe it was the lighting: look again with less of it
+    else if(quality===1.5&&avg>slowAt-2.5&&avg<36){quality=2;locked=true}// sharpness was not the cause (30 fps power saving): keep the good picture
+    else if(quality>1.5)quality-=.25;else if(sun.castShadow)sun.castShadow=false;else if(quality>1)quality-=.25;else if(!Light.last())locked=true;frame=60;avg=18;try{localStorage.setItem('ash.q',quality)}catch(e){}}}}
   if(!window.__test){if(G.mode==='run'){const n=dt>.026?2:1;for(let i=0;i<n;i++)if(G.mode==='run')step(dt/n)}else if(G.mode!=='pause'){U.uTime.value+=dt;stepFx(dt)}}
   Sound.drive({speed:p.speed,throttle:p.lever,boost:p.b,slip:p.slip||0,storm,rain:Weather.S.rain,on:G.mode==='run'&&!p.dead});
   draw(dt);
