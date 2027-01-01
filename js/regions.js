@@ -84,7 +84,7 @@ const Regions=(()=>{
     if(G.lesson||p.dead){if(p.dead)run.hold=false;return}
     if((scan-=dt)<0){scan=.5;const i=of(p.x,p.z);O=A=V=null;let bd=1900,od=950;for(const o of LIST){const d=far(o);if(d<od){od=d;O=o}if(d<bd&&!lit(o.i)){bd=d;A=o}}for(const q of posts())if(Math.hypot(q.x-p.x,q.z-p.z)<900)V=LIST[q.i];
       if(O)settle(O);if(V)settle(V);tower.visible=lamp.visible=!!O;if(O){tower.geometry=towerGeo();tower.position.set(O.x,terrain(O.x,O.z)-.2,O.z);tower.rotation.y=(O.h||0)+Math.PI/2;lamp.position.set(O.x,tower.position.y+24.3,O.z)}camp.visible=!!V;if(V){camp.geometry=postGeo();camp.position.set(V.px,terrain(V.px,V.pz)-.1,V.pz);const r=o=>{let b=0,m=1e9;for(let a=0;a<TAU;a+=TAU/12){const d=roadDist(V.px+Math.sin(a)*7,V.pz+Math.cos(a)*7);if(d<m){m=d;b=a}}return b};camp.rotation.y=r()}
-      if(run.rgAt!==i){const was=run.rgAt;run.rgAt=i;if(was!==undefined&&!done(i)&&Biomes.open(i>>3)&&!run.fight)run.toast={t:3,s:NAMES[i]+'. Prize: '+prize(i)}}
+      if(run.rgAt!==i){const was=run.rgAt;run.rgAt=i;if(was!==undefined&&!done(i)&&Biomes.open(i>>3)&&!run.fight&&!newbie())run.toast={t:3,s:NAMES[i]+'. Prize: '+prize(i)}}
       if(!done(i)&&whole(i))finish_(i);if(!W&&O&&!lit(O.i)&&O.ok&&far(O)<330)start(O)}
     pole.visible=!!A&&far(A)>26;if(pole.visible){const q=far(A),w=clamp(q*.0075,.4,9);pole.position.set(A.x,terrain(A.x,A.z),A.z);pole.scale.set(w,clamp(q*.14,34,150),w)}
     if(O){const on=lit(O.i),q=far(O);lampM.color.set(on?'#b8ff9a':G.t%1.6<.5?'#ff4a30':'#40130c');lamp.scale.setScalar(on?1.3:1);if(q<2.6){const k=2.6/Math.max(q,.1);p.x=O.x+(p.x-O.x)*k;p.z=O.z+(p.z-O.z)*k;p.vx*=.3;p.vz*=.3}if(!on&&q<700)tip('t','Violet light: a dead radio tower. Fix it to light up this part of the map.',VIO)}

@@ -47,8 +47,8 @@ const Missions=(()=>{
     o.pay=Math.round((150+len*.115)*mul(o.L)*K.k/10)*10;o.risk=clamp(Math.ceil((o.L+K.d)/2.1),1,5);o.title=K.title(o);o.text=K.text(o);return o}
   const rigDue=()=>Math.floor(save.day/5)>save.rigs;
   function list(){
-    const day=save.day,key=[day,save.forts.length,save.rigs,Biomes.top()].join();if(memo&&memo.key===key)return memo.l;const l=[],r=seeded(day*7919+13),used=new Set(),had=new Set();
-    for(const B of BANDS(day)){const pool=POOL[B[2]].filter(k=>!had.has(k)&&KIND_[k].day<=day);while(pool.length){const k=pool.splice(r()*pool.length|0,1)[0],o=make(k,B,r,used);if(o){had.add(k);l.push(o);break}}}
+    const day=save.day,key=[day,save.forts.length,save.rigs,Biomes.top(),newbie()].join();if(memo&&memo.key===key)return memo.l;const l=[],r=seeded(day*7919+13),used=new Set(),had=new Set(),EASY=!newbie()?null:day===1?['salvage']:day===2?['salvage','courier','scout']:null;// new players start with jobs that are only driving and grabbing
+    for(const B of BANDS(day)){const pool=POOL[B[2]].filter(k=>!had.has(k)&&KIND_[k].day<=day&&(!EASY||EASY.includes(k)));while(pool.length){const k=pool.splice(r()*pool.length|0,1)[0],o=make(k,B,r,used);if(o){had.add(k);l.push(o);break}}}
     if(rigDue()){const o=make('rig',[[600,1500,1,0],[3500,8600,1,1],[3500,8600,2,2],[3500,8600,2,3],[11200,14000,3,4]][Math.min(save.rigs,Biomes.top())],r,used);if(o){o.who=o.title=BOSS[save.rigs%BOSS.length][0];l.unshift(o)}}
     memo={key,l};sel=0;return l}
   // ---- while driving ----
@@ -102,7 +102,7 @@ const Missions=(()=>{
       if((M.look=(M.look||0)-dt)<0){M.look=.4;let b=null,bd=1e9;for(const t of tiles.values())for(const o of t.ramps){if(run.air&&[0,1,2].every(i=>run.air.has(o.key+i)))continue;const e=Math.hypot(o.x-p.x,o.z-p.z)*(o===M.at_?.6:1);if(e<bd){bd=e;b=o}}if(b){M.at_=b;move(c,b.x-b.si*4,b.z-b.co*4)}}},
   };
   // what the radio shows when it is quiet
-  function goal(){const M=G.mission,n=M.need,i=Math.min(n,M.done+1),B='Follow the blue mark',c=G.caches.find(q=>!q.got&&q.foes&&q.left);switch(M.kind){
+  function goal(){const M=G.mission;if(!M)return['',''];const n=M.need,i=Math.min(n,M.done+1),B='Follow the blue mark',c=G.caches.find(q=>!q.got&&q.foes&&q.left);switch(M.kind){
     case'salvage':return['Cache '+i+' of '+n,B,CYAN];case'haul':return M.done<M.n-1?['Load '+i+' of '+(n-1),'Stop at the blue mark',CYAN]:['Deliver the load','Stop at the blue mark',CYAN];case'courier':return['Parcel '+i+' of '+n,B,CYAN];case'rescue':return['Person '+i+' of '+n,'Stop by the red flare',CYAN];case'scout':return['Place '+i+' of '+n,B,CYAN];
     case'race':return['Gate '+i+' of '+n,B,CYAN];case'stunt':return['Caught '+M.done+' of '+n,'Blue mark: next jump',CYAN];case'hold':return M.t?[(n-M.done)+' seconds left',M.in?'Stay near the light':'Get back to the light',M.in?CYAN:WARN]:['Hold '+M.place,B,CYAN];
     case'fragile':return['Deliver '+M.load,Math.round(M.cargo*100)+'% still whole',M.cargo>.6?CYAN:WARN];case'hunt':return['Wanted: '+(n>1?i+' of '+n:M.who),B,CYAN];case'convoy':return['Truck '+i+' of '+n,B,CYAN];
@@ -113,7 +113,7 @@ const Missions=(()=>{
   const el=id=>document.getElementById(id),km=m=>(m/1000).toFixed(1)+' km';
   function draw(){const l=list(),o=l[sel]||l[0],L=danger(o.at.x,o.at.z),weak=typeof reach==='function'&&L>reach();
     el('jobs').innerHTML=l.map((q,i)=>`<button data-j="${i}" class="${q===o?'on':''}"><b>${q.title}</b><span>${q.pay}</span></button>`).join('');
-    el('job').innerHTML=`<h3>${o.title}</h3><p>${o.text}</p><dl><dt>Pay</dt><dd class="pay">${o.pay} scrap</dd><dt>Storm in</dt><dd>${Cockpit.clock(o.time)}</dd><dt>Trip</dt><dd>${km(o.len)}</dd><dt>Land</dt><dd>${LANDS[landAt(o.at.x,o.at.z)].replace('The ','')}</dd><dt>Danger</dt><dd class="risk">${[1,2,3,4,5].map(i=>`<i${i<=o.risk?' class="on"':''}></i>`).join('')}</dd></dl>${weak?'<p class="weak">Too dangerous for the car you have now.</p>':''}`;
+    el('job').innerHTML=`<h3>${o.title}</h3><p>${o.text}</p><dl><dt>Reward</dt><dd class="pay">${o.pay} scrap</dd><dt>Storm in</dt><dd>${Cockpit.clock(o.time)}</dd><dt>Trip</dt><dd>${km(o.len)}</dd><dt>Land</dt><dd>${LANDS[landAt(o.at.x,o.at.z)].replace('The ','')}</dd><dt>Danger</dt><dd class="risk">${[1,2,3,4,5].map(i=>`<i${i<=o.risk?' class="on"':''}></i>`).join('')}</dd></dl>${weak?'<p class="weak">Too dangerous for the car you have now.</p>':''}`;
     el('boardDay').textContent='Day '+save.day}
   function board(){G.mode='garage';hub();setMood(MOODS[(save.day-1)%4]);Sound.setMode('menu');sel=0;draw();show('board')}
   el('jobs').onclick=e=>{const b=e.target.closest('[data-j]');if(!b)return;sel=+b.dataset.j;Sound.play.click();draw();tighten()};

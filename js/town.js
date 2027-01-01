@@ -123,7 +123,7 @@ const Town=(()=>{
   const NEWS={garage:()=>Biomes.can()||Craft.ready()||Object.keys(UP).some(k=>save.up[k]<5&&COST[save.up[k]]<=save.bank),paint:()=>paints()>(save.seen.paint??1),crew:()=>save.crew.length>(save.seen.crew??0),badges:()=>tro()>(save.seen.badges??0),lot:()=>lot()&&!!(Rides.news&&Rides.news())};
   const tro=()=>save.badges.length+Finds.total(),paints=()=>Regions.R().p.length+Regions.R().c.length,lot=()=>typeof Rides!=='undefined'&&!!Rides.open;
   function signs(W,H){const s=home(W,H),el=$('town'),cs=getComputedStyle(el),L=parseFloat(cs.paddingLeft),R=W-parseFloat(cs.paddingRight),y=CAM.y,put=[];
-    for(const k of FAR){const q=SITE_[k],b=$('b_'+k);b.hidden=k==='lot'&&!lot();if(b.hidden)continue;const d=CAM.z-q.z,m=s.f/d,top=s.hor-(q.h-y)*m,bot=s.hor+(y-(q.y0||0))*m;let x0=s.cx+(q.x-q.w/2-s.x)*m,x1=s.cx+(q.x+q.w/2-s.x)*m,y0=Math.min(top,bot-46),y1=bot;if(x1-x0<64){const c=(x0+x1)/2;x0=c-32;x1=c+32}
+    for(const k of FAR){const q=SITE_[k],b=$('b_'+k);b.hidden=k==='lot'&&!lot()||!opened(k);if(b.hidden)continue;const d=CAM.z-q.z,m=s.f/d,top=s.hor-(q.h-y)*m,bot=s.hor+(y-(q.y0||0))*m;let x0=s.cx+(q.x-q.w/2-s.x)*m,x1=s.cx+(q.x+q.w/2-s.x)*m,y0=Math.min(top,bot-46),y1=bot;if(x1-x0<64){const c=(x0+x1)/2;x0=c-32;x1=c+32}
       const st=b.style;st.left=x0+'px';st.top=y0+'px';st.width=x1-x0+'px';st.height=y1-y0+'px';b.classList.toggle('new',!!(NEWS[k]&&NEWS[k]()));
       const tag=b.firstElementChild;tag.style.transform='';const w=tag.offsetWidth,h=tag.offsetHeight,c=(x0+x1)/2;let tx=clamp(c-w/2,pan?-1e4:L,pan?1e4:R-w),ty=Math.max(4,y0-h*.72);put.push({tag,x:tx,y:ty,w,h,x0,y0})}
     // names never sit on top of each other: the one further back moves up
@@ -133,15 +133,19 @@ const Town=(()=>{
   const seen=(k,n)=>{save.seen[k]=n;store()};
   function glide(k){from=now_;t0=performance.now();at=k}
   function open(){const fresh_=G.mode!=='garage';if(typeof Rides!=='undefined')Rides.leave();hub();G.mode='garage';setMood(MOODS[(save.day-1)%4]);Sound.setMode('menu');if(!save.seen){save.seen={paint:paints(),crew:save.crew.length,badges:tro()};store()}crowd();plate();if(fresh_){from=now_=null;at='';pan=0}else glide('');$('town').dataset.v=(+$('town').dataset.v||0)+1;show('town')}
+  // a brand new player's town opens one building at a time, sooner if there is already something inside. Everyone else sees all of it
+  const OPENS={garage:1,board:1,map:2,paint:3,roam:4,lot:5,crew:6,badges:7},opened=k=>!save.tut||save.day>=OPENS[k]||k==='crew'&&save.crew.length>0||k==='badges'&&tro()>0||k==='lot'&&save.bank>=3000||k==='paint'&&!!save.seen&&paints()>save.seen.paint;
+  // the building that opened today
+  const fresh_name=()=>{if(!save.tut||save.day<2)return'';const k=FAR.find(k=>OPENS[k]===save.day);return k||''};
   let busy=0;
   function go(k){if(performance.now()<busy)return;if(G.mode!=='garage'&&k!=='roam')open();busy=performance.now()+250;
     const wait=(fn)=>{glide(k);$('town').hidden=true;setTimeout(()=>{if(G.mode==='garage'&&at===k)fn()},330)};
-    if(k==='garage')wait(garage);else if(k==='board')typeof Missions!=='undefined'?wait(()=>Missions.board()):startRun();else if(k==='lot')wait(()=>Rides.open());else if(k==='roam')Regions.posts().length?wait(()=>Regions.outs()):startRun(true);
+    if(k==='garage')wait(garage);else if(k==='board'&&newbie()&&save.day===1){const o=Missions.list().find(q=>q.kind==='salvage')||Missions.list()[0];startRun(false,false,o)}else if(k==='board')typeof Missions!=='undefined'?wait(()=>Missions.board()):startRun();else if(k==='lot')wait(()=>Rides.open());else if(k==='roam')Regions.posts().length?wait(()=>Regions.outs()):startRun(true);
     else if(k==='map')wait(()=>{show('maproom');p.x=HAVEN.x;p.z=HAVEN.z;p.h=Math.PI;Regions.room()});
     else wait(()=>{seen(k,k==='paint'?paints():k==='crew'?save.crew.length:tro());$('bookTitle').textContent=SITE_[k].n;$('haven').dataset.b=k;Book.set(k);show('haven')})}
   // the signs and the yard are wired up once; dragging looks around when the town is wider than the screen
   {const el=document.getElementById('town');el.insertAdjacentHTML('afterbegin',FAR.map(k=>`<button class="bld" id="b_${k}"><span>${SITE_[k].n}</span></button>`).join(''));let d=null,moved=0;
     el.addEventListener('pointerdown',e=>{d=SCR.x(e);moved=0});el.addEventListener('pointermove',e=>{if(d===null)return;const m=SCR.x(e)-d;moved+=Math.abs(m);pan+=m;d=SCR.x(e)});for(const v of['pointerup','pointercancel'])el.addEventListener(v,()=>d=null);
     el.addEventListener('click',e=>{const b=e.target.closest('.bld');if(!b||moved>14)return;Sound.init();Sound.play.click();go(b.id.slice(2))})}
-  return{open,back:open,go,pose,raise,get at(){return at},x:-14,z:-55,SITE:SITE_};
+  return{open,back:open,go,pose,raise,get at(){return at},get fresh(){return fresh_name()},x:-14,z:-55,SITE:SITE_};
 })();

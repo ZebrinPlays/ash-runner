@@ -15,6 +15,8 @@ const Cockpit=(()=>{
     const dashY=Y+top*u,safe=(W/2-pad)/u,A={...PLACE[land?'land':'port']};if(land){A.wheel=[-safe+118,-36,.95];const e=clamp(safe-354,0,26)*.5;A.speed=[safe-90,-101,.97];A.rev=[safe-92,-24,.9];A.boost=[-103-e,-85,1.42];A.scope=[136+e,-101,1];A.pause=[128+e,-36,.88];A.tyres=[175+e,-32,.92]}
     const cw=(land?232:206)*u,ch=40*u,cy=land?H*.02+3*u:Math.max(H*.02+3*u,st+3*u);
     L={W,H,Y,st,land,pad,u,top,flip,A,safe,dashY,hor:land?(Y+(top-15)*u)*.54:Math.max(H*.36,st+(dashY-st)*.5),f:land?Math.max(H*.95,W*.5):Math.min(W,H)*.92,glH:Math.min(H,Math.ceil(dashY+26*u)),comp:{x:W/2,y:cy,w:cw,h:ch},pause:{x:W/2+A.pause[0]*u,y:Y+A.pause[1]*u,r:Math.max(24,21*u)},rev:{x:W/2+(A.rev[0]-84*A.rev[2])*u,y:Y+(A.rev[1]-27*A.rev[2])*u}};// reverse: from here to the corner of the screen
+    // with the buttons on, the right end of the dash belongs to the pedals: the speedometer takes the radar's place, and there is no reverse slab
+    if(Pad.on&&land){A.speed=[132,-103,.8];A.scope=[1e3,300,1];A.rev=[1e3,300,1];if(OPT.swap){for(const k of['wheel','speed','boost','pause','tyres'])A[k]=[-A[k][0],A[k][1],A[k][2]];A.radio=[-86,-144,1];A.hull=[-89,-75,1];A.tally=[-88,-31,1]}}L.pause.x=W/2+A.pause[0]*u;L.pause.box=[L.pause.x-40,L.pause.y-40,80,Math.min(80,H-L.pause.y+40)];Pad.fit(L);
     return Chase.on?Chase.layout(L):L
   }
   const CRACKS=(()=>{const r=seeded(5),l=[];for(let k=0;k<4;k++){const cx=[.78,.22,.6,.4][k],cy=[.4,.62,.75,.3][k];for(let i=0;i<9;i++){let a=i*.7+r()*.4,x=cx,y=cy;const p=[[x,y]];for(let s=0;s<4;s++){a+=(r()-.5)*.7;x+=Math.cos(a)*(.03+r()*.05);y+=Math.sin(a)*(.03+r()*.05);p.push([x,y])}l.push({k,p})}}return l})();
@@ -40,9 +42,9 @@ const Cockpit=(()=>{
     if(G.mode==='run'&&G.lock&&!p.dead&&!G.lock.gone){const k=G.lock,r=clamp(k.r*1.35,13*u,H*.2),new_=sight.e!==k.e;if(new_){sight.e=k.e;sight.r=r*2.2}sight.r+=(r-sight.r)*Math.min(1,dt*14);const R=sight.r,on=run.rk>=1,col=on?'255,96,56':'255,214,140',x=k.x+jx,y=k.y+jy;
       if(y<L.dashY+10){g.lineCap='round';g.lineWidth=2.4*u;g.strokeStyle='rgba(30,14,8,.35)';for(let i=0;i<4;i++){const a=.785+i*1.571;g.beginPath();g.arc(x+1,y+1,R,a-.3,a+.3);g.stroke()}g.strokeStyle='rgba('+col+',.9)';for(let i=0;i<4;i++){const a=.785+i*1.571;g.beginPath();g.arc(x,y,R,a-.3,a+.3);g.stroke()}
         g.lineWidth=3*u;g.strokeStyle='rgba('+col+',.55)';g.beginPath();g.arc(x,y,R+5*u,-1.571,-1.571+6.283*k.f);g.stroke()}}else sight.e=null;
-    if(G.mode==='run')Patrols.draw(g,L);g.restore();
+    if(G.mode==='run')Patrols.draw(g,L);if(!out)Threat.glass(g,L,live);g.restore();
     if(U.uFlash.value>.15){g.fillStyle='rgba(214,228,255,'+Math.min(.22,U.uFlash.value*.13)+')';g.fillRect(0,0,W,H)}
-    Hits.draw(g,W,H);if(out)Chase.hud(g,L,dt);
+    Hits.draw(g,W,H);if(G.mode!=='over'){if(out)Chase.hud(g,L,dt);Pad.draw(g,dt)}
   }
   let fontsReady=0;if(document.fonts)document.fonts.load('16px "Patrick Hand SC"').then(()=>fontsReady=1,()=>{});
   return{measure,draw,shake,clock:t=>Cabin.clock(t),get fonts(){return fontsReady},canvas:c,get L(){return L},get jolt(){return[jx,jy]}};

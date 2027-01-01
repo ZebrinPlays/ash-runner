@@ -2,6 +2,7 @@
 // 3501 reads as 0.35.1: bigger updates move the middle number, fixes the last. Up to 34 they were counted one by one
 const verName=v=>v<100?'0.'+v+'.0':(v/1e4|0)+'.'+(v%1e4/100|0)+'.'+v%100;
 const NOTES=[
+  {v:3600,t:'Hands on the wheel',l:['New controls: a steering wheel, gas, brake, boost and missile buttons. Gas never boosts by itself any more, and only the missile button fires missiles.','Brake while turning to drift. Keep holding it once you have stopped to reverse.','Settings has a see-through slider for the buttons, and a way to hide them or go back to thumb slides.','New first drive that shows you one thing at a time. Play it again any time with Driving lesson.','The compass starts empty. The first time you meet something, the game stops to show you what it is, and after that it shows up when you are close.','Red arrows round your car point at whoever is coming for you.','Drifts and jumps no longer pay scrap. They are just for fun now.']},
   {v:3506,t:'Bring a friend',l:['New: Share, on the title screen, the pause menu and after every trip. Send the game in a message, copy the link, or let a friend next to you scan the code.','There is a new trailer. Watch it on the Share card. Some apps also play it when you send them the link.']},
   {v:3505,t:'Turn your phone',l:['The game plays sideways only. Hold your phone upright and it pauses and asks you to turn it.']},
   {v:3504,t:'No more black bar',l:['On iPhones with a Dynamic Island, the black bar with a speaker icon should no longer stretch over the side of the screen while you play.']},

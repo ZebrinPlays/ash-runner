@@ -38,7 +38,7 @@ const Biomes=(()=>{
   // ---- driving ----
   let found=null,look=0,pass=null,gt=0,key='';
   function begin(){ready();run.mats=[0,0,0,0,0];run.harm=0;run.told=-99;pass=null;gt=0;key='';found=null;for(let i=1;i<5;i++)TINT.w[i]=0}
-  function gain(l,n){if(G.lesson||!run.mats||!n)return;run.mats[l]+=n;run.toast={t:2.6,s:'+'+n+' '+ORE[l]+'  ('+(save.mats[l]+run.mats[l])+')'};Sound.play.scrap()}
+  function gain(l,n){if(G.lesson||!run.mats||!n)return;run.mats[l]+=n;if(!newbie())run.toast={t:2.6,s:'+'+n+' '+ORE[l]+'  ('+(save.mats[l]+run.mats[l])+')'};Sound.play.scrap()}
   function take(it){const l=+it.type[3];gain(l,1);for(let i=0;i<9;i++)puff(it.x+rr2(.6),it.y+.8,it.z+rr2(.6),{life:.6,vx:p.vx*.7+rr2(6),vy:2+Math.random()*6,vz:p.vz*.7+rr2(6),s:.25,s1:.05,a:1,add:.8,c:COL[l],k:1.6})}
   function step(dt){
     if(G.lesson)return;const l=run.land=landAt(p.x,p.z),e=EDGE;for(let i=1;i<5;i++){const w=i===l?smooth(0,160,e):0;TINT.w[i]+=clamp(w-TINT.w[i],-dt*.5,dt*.5)}

@@ -16,7 +16,7 @@ const BADGES=[
   ['First blood','Wreck 10 raiders',()=>save.kills>=10],['Road menace','Wreck 250 raiders',()=>save.kills>=250],['Extinction','Wreck 1000 raiders',()=>save.kills>=1000],
   ['Gate crasher','Take a stronghold',()=>save.forts.length>=1],['Warlord','Take 8 strongholds',()=>save.forts.length>=8],['Sightseer','Find 10 places',()=>places()>=10],['Cartographer','Find 60 places',()=>places()>=60],
   ['Good company','Bring home 3 survivors',()=>save.crew.length>=3],['Full house','Bring home every survivor',()=>save.crew.length>=CREW.length],['Odd jobs','Finish 5 radio jobs',()=>save.st.jobs>=5],['Reliable','Finish 30 radio jobs',()=>save.st.jobs>=30],
-  ['Flag to flag','Win a road race',()=>save.st.race>=1],['Frequent flyer','Stay airborne for 2.5 seconds',()=>save.st.air>=2.5],['Sideways','Hold a drift for 4 seconds',()=>save.st.drift>=4],
+  ['Flag to flag','Win a road race',()=>save.st.race>=1],['Scrap king','Have 3000 scrap in the bank',()=>save.bank>=3000],['Bounty hunter','Collect 3 bounties',()=>save.st.bounty>=3],
   ['Rig breaker','Destroy a war rig',()=>save.st.rig>=1],['Ten days','Survive ten days',()=>save.day>10],['Long haul','Drive 100 km',()=>save.st.km>=100],['Unscathed','Finish a day above 90% health',()=>save.st.clean>=1],
   ['Battering ram','Smash 30 raiders while boosting',()=>save.st.ram>=30],
   ['Magpie eye','Find 10 keepsakes',()=>Finds.count().k>=10],['Whole set','Complete a set of keepsakes',()=>[0,1,2,3,4].some(Finds.set)],['Shutterbug','Take 10 photos',()=>Finds.count().p>=10],['Friend of the road','Do 10 jobs for people you meet',()=>Finds.count().f>=10],

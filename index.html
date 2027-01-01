@@ -96,21 +96,36 @@ button:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
 body.boxed:not([data-screen=run]) #wrap::after{content:"";position:absolute;inset:0 0 auto;height:22%;background:linear-gradient(var(--soot),#160d0a00);pointer-events:none}
 body.boxed .screen{z-index:1}
 .plan{margin:0;padding:0 0 0 26px;border-top:2px solid var(--ink)}.plan li{padding:5px 0;border-bottom:1px dashed #8f563688}.plan b{font-weight:400;color:#a93620}
-/* the driving lesson and the dash guide: a note on the glass, and a ring round the part it is about */
+/* the dash guide: a note on the glass, and a ring round the part it is about */
 .ring{position:absolute;pointer-events:none;border:3px solid #ffd84a;transition:left .3s,top .3s,width .3s,height .3s}
-#lesson{position:absolute;inset:0;pointer-events:none}#lesson .ring{animation:ring 1.1s ease-in-out infinite}
+/* help for new players: a huge word on a dark band, a moving hand, the track it slides along. --r: size of the button it points at, --n: letters in the word, --t: where the compass ends */
+#coach{--r:30px;position:absolute;inset:0;z-index:8;pointer-events:none;overflow:hidden}#coach::before{content:"";position:absolute;inset:0;background:linear-gradient(#120906f0,#120906c8 20%,#1209062e 36%,#12090624);opacity:0;transition:opacity .22s}#coach.loud::before{opacity:1}
+#coach::after{content:"";position:absolute;inset:0;background:radial-gradient(90% 90% at 50% 45%,#c98a52,#7a3f24);opacity:0;transition:opacity .34s;z-index:1}#coach.cut::after{opacity:1}#shout{z-index:2}
+#shout{position:absolute;left:0;right:0;top:calc(14px*var(--k));text-align:center;text-transform:uppercase;font-size:max(calc(27px*var(--k)),min(calc(42px*var(--k)),calc(46cqw/var(--n,10)/.46)));line-height:.95;letter-spacing:.01em;-webkit-text-stroke:calc(9px*var(--k)) #1d1210;paint-order:stroke fill;padding:0 24cqw;transform-origin:50% 0;transition:font-size .2s,top .2s}
+#coach.deep:not(.loud) #shout{top:var(--t,62px)}#coach.loud #shout{font-size:min(calc(76px*var(--k)),calc(84cqw/var(--n,10)/.46));padding:0;white-space:nowrap}#shout.in{animation:slam .26s cubic-bezier(.2,1.5,.4,1)}@keyframes slam{0%{transform:scale(1.7) rotate(-3deg);opacity:0}}
+#shout.left{left:0;right:auto;width:42cqw;top:max(calc(20px*var(--k)),var(--it));padding:0 0 0 max(18px,var(--il));text-align:left;white-space:normal;font-size:calc(50px*var(--k))}body[data-screen=town] #shout.left{width:100%;top:auto;bottom:calc(20px*var(--k));text-align:center;padding:0}
+#hand,#track{position:absolute;width:0;height:0}#hand svg{position:absolute;left:-38px;top:-5px;width:74px;transform-origin:38px 5px;fill:#fff6e0;stroke:#1d1210;stroke-width:5;stroke-linejoin:round;filter:drop-shadow(2px 4px 0 #1d121088)}#hand b{position:absolute;left:calc(var(--r)*-1);top:calc(var(--r)*-1);width:calc(var(--r)*2);height:calc(var(--r)*2);border-radius:50%;border:5px solid #ffd84a;box-shadow:0 0 0 3px #1d1210aa,inset 0 0 0 3px #1d121066;animation:pulse 1.1s ease-out infinite}
+@keyframes pulse{0%{transform:scale(.6);opacity:1}100%{transform:scale(1.5);opacity:0}}
+/* over: the hand comes down from above, for anything near the bottom edge */
+#hand.over svg{rotate:166deg}#hand.over.flip svg{rotate:194deg}#hand.menu.over svg{rotate:158deg}
+#hand.press svg{animation:hpress 2s ease-in-out infinite}@keyframes hpress{0%,100%{transform:translate(0,26px) scale(1.12)}22%,82%{transform:scale(.94)}}#hand.press b{animation:hhold 2s ease-in-out infinite}@keyframes hhold{0%,12%,100%{transform:scale(1.35);opacity:0}26%,82%{transform:scale(1.12);opacity:1}}
+#hand.tap svg,#hand.menu svg{animation:htap .9s ease-in-out infinite}@keyframes htap{0%,100%{transform:translate(0,20px) scale(1.08)}45%{transform:none}}
+#hand.wheel{animation:hwheel 2.2s ease-in-out infinite}#hand.wheel b{display:none}#hand.wheel svg{left:-38px;top:calc(var(--r)*-.82);rotate:180deg}@keyframes hwheel{0%,100%{transform:rotate(-58deg)}50%{transform:rotate(58deg)}}
+#track::before{content:"";position:absolute;left:-43px;top:-25cqh;width:86px;height:50cqh;border-radius:44px;background:linear-gradient(#fff0cf66,#fff0cf1f);border:4px solid #fff0cfcc;box-shadow:0 0 0 3px #1d121088}#track i{position:absolute;left:-15px;width:22px;height:22px;border:solid #ffd84a;border-width:8px 0 0 8px;transform:rotate(45deg);top:-20cqh;animation:chev 1s infinite}#track i:nth-of-type(2){top:-11cqh;animation-delay:-.2s}#track i:nth-of-type(3){top:-2cqh;animation-delay:-.4s}@keyframes chev{0%,100%{opacity:.25}30%{opacity:1}}
+#track svg{display:none}#track.wheel::before,#track.wheel i{display:none}#track.wheel svg{display:block;position:absolute;width:calc(var(--r)*3);left:calc(var(--r)*-1.5);top:calc(var(--r)*-1.5);fill:none;overflow:visible}#track.wheel path{stroke:#1d1210;stroke-width:17;stroke-linecap:round;stroke-linejoin:round}#track.wheel path+path{stroke:#ffd84a;stroke-width:8}
+#hand.up,#hand.top{animation:hup 1.5s ease-in-out infinite}@keyframes hup{0%,10%{transform:translateY(20cqh)}65%,90%{transform:translateY(-20cqh)}100%{transform:translateY(20cqh);opacity:0}}#track.top::before{background:linear-gradient(#ff5a2acc 0 24%,#fff0cf22 24%)}#hand.top{animation-name:htop}@keyframes htop{0%,10%{transform:translateY(8cqh)}55%,92%{transform:translateY(-22cqh)}100%{transform:translateY(8cqh);opacity:0}}
+#track.down{transform:rotate(180deg)}#hand.down{animation:hdown 1.3s ease-in-out infinite}@keyframes hdown{0%,10%{transform:translateY(-18cqh)}70%,92%{transform:translateY(20cqh)}100%{transform:translateY(-18cqh);opacity:0}}
+#track.side::before{left:-16cqw;top:-43px;width:32cqw;height:86px}#track.side i{top:-11px;left:-13cqw;transform:rotate(-45deg)}#track.side i:nth-of-type(2){left:calc(13cqw - 22px);transform:rotate(135deg)}#track.side i:nth-of-type(3){display:none}#hand.side{animation:hside 1.9s ease-in-out infinite}@keyframes hside{0%,100%{transform:translateX(-10cqw)}50%{transform:translateX(10cqw)}}
+/* new players see one way forward */
+.first #title .text:not(.opts):not(#unbar),.first #best{display:none}.first #title{padding-bottom:max(calc(44px*var(--k)),var(--ib))}.first #go{font-size:44px;padding:12px 52px 16px}.newbie #garage nav,.newbie #townOut,.newbie #again,.newbie #boardBack,.newbie #result .send{display:none}.newbie #drive{background:var(--red);color:#fff3d6;font-size:28px;line-height:1;padding:8px 34px 11px;border:3px solid var(--ink);border-radius:16px 9px 19px 8px/9px 17px 8px 15px;text-decoration:none}.newbie #garage header{justify-content:flex-end}
+#town .pop span{background:#ffd84a;color:var(--ink);animation:pop .7s ease-in-out infinite}@keyframes pop{50%{transform:scale(1.18)}}.newbie #result .card{width:auto;min-width:0;max-width:340px;gap:10px}.newbie #rNote:not(:has(b)),.newbie #rRows div:not(.sum){display:none}.newbie #rRows .sum{font-size:32px;gap:26px}.newbie #rTitle{font-size:36px}.newbie #next{align-self:flex-start;font-size:28px;padding:10px 30px 13px}.buying #drive{display:none}.buying #ups .up:not([data-k=engine]){opacity:.3;pointer-events:none}
+@media(prefers-reduced-motion:reduce){#shout,#shout.in,#hand,#hand svg,#track i{animation:none!important;transition:none}#hand b{animation:hhold 3s ease-in-out infinite!important}#hand.top{transform:translateY(-22cqh)}#hand.up{transform:translateY(-12cqh)}}
 #tour .ring{box-shadow:0 0 0 200vmax #120906a8}
-@keyframes ring{50%{opacity:.35;transform:scale(1.04)}}
 .slip{position:absolute;width:min(300px,76cqw);padding:calc(9px*var(--k)) calc(14px*var(--k)) calc(7px*var(--k));color:var(--ink);background:#f3e3a6;border:3px solid var(--ink);border-radius:14px 8px 16px 7px/8px 15px 7px 13px;box-shadow:3px 4px 0 #2b1a1788}
 .slip h3{margin:0;font-size:calc(24px*var(--k));font-weight:400;line-height:1;color:#a93620}.slip p{font-size:calc(18px*var(--k));line-height:1.12;margin-top:3px}.slip ul{list-style:none;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:0 10px;font-size:calc(16px*var(--k));line-height:1.25}.slip li i{display:inline-block;width:11px;height:11px;margin-right:6px;border:1.5px solid var(--ink);border-radius:50%}
-.foot{display:flex;align-items:center;gap:6px;margin-top:2px}.foot .main{font-size:calc(20px*var(--k));min-height:calc(44px*var(--k));padding:calc(4px*var(--k)) calc(18px*var(--k)) calc(6px*var(--k))}.dots{flex:1;font-size:calc(15px*var(--k));color:var(--soft);text-align:right}#lesson .dots{text-align:left}
-#lesson .slip button{pointer-events:auto;min-height:calc(38px*var(--k));padding:2px 8px}#lesson .slip.yes{background:#cfe0a0}#tour .slip{width:min(calc(370px*var(--k)),86cqw)}
+.foot{display:flex;align-items:center;gap:6px;margin-top:2px}.foot .main{font-size:calc(20px*var(--k));min-height:calc(44px*var(--k));padding:calc(4px*var(--k)) calc(18px*var(--k)) calc(6px*var(--k))}.dots{flex:1;font-size:calc(15px*var(--k));color:var(--soft);text-align:right}
+#tour .slip{width:min(calc(370px*var(--k)),86cqw)}
 .foot .text{font-size:calc(19px*var(--k));min-height:calc(44px*var(--k))}
-.thumb{position:absolute;width:54px;height:54px;margin:-27px 0 0 -27px;border:4px solid #fff3d6;border-radius:50%;background:#fff3d655;box-shadow:0 0 0 2px #2b1a1799}
-.thumb.up{animation:tUp 1.5s ease-out infinite}.thumb.down{animation:tDown 1.5s ease-out infinite}.thumb.side{animation:tSide 2s ease-in-out infinite}.thumb.tap{animation:tTap .9s ease-out infinite}.thumb.hold{animation:tHold 1.6s ease-in-out infinite}
-@keyframes tUp{0%{transform:translateY(50px);opacity:0}20%{opacity:1}75%{transform:translateY(-50px);opacity:1}100%{transform:translateY(-50px);opacity:0}}
-@keyframes tDown{0%{transform:translateY(-50px);opacity:0}20%{opacity:1}75%{transform:translateY(50px);opacity:1}100%{transform:translateY(50px);opacity:0}}
-@keyframes tSide{0%,100%{transform:translateX(-52px)}50%{transform:translateX(52px)}}@keyframes tTap{0%{transform:scale(1.5);opacity:0}45%{transform:scale(1);opacity:1}100%{transform:scale(1.25);opacity:0}}@keyframes tHold{0%{transform:scale(1.4);opacity:0}25%,85%{transform:scale(1);opacity:1}100%{opacity:0}}
 #fit,#creds{font-size:13px;line-height:1.1;color:var(--soft)}#creds a{color:inherit}
 #carlot .card{max-width:480px;overflow:hidden}#carlot header,#carlot .acts{flex:none}#lotRows{min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;border-top:2px solid var(--ink)}@container (min-aspect-ratio:5/4){#carlot .card{width:min(56%,480px)}}
 #board .card{width:min(74%,620px);max-width:620px;overflow:hidden}#board header{gap:14px;flex:none}#board h2{white-space:nowrap}#board header .cap{text-align:right;line-height:1.1}#board header b{font-weight:400;color:var(--ink)}#board .acts{flex:none}.split{display:grid;grid-template-columns:minmax(0,46fr) minmax(0,54fr);gap:12px;min-height:0;flex:1;border-top:2px solid var(--ink)}
@@ -177,6 +192,7 @@ const GET=(()=>{const $_=id=>document.getElementById(id),ua=navigator.userAgent,
 <canvas id="gl"></canvas><canvas id="hud"></canvas><div id="safe"></div>
 <div id="snap" hidden></div>
 <button id="pauseBtn" aria-label="Pause" hidden></button>
+<div id="coach" hidden><div id="track"><i></i><i></i><i></i><svg viewBox="-100 -100 200 200" aria-hidden="true"><path d="M-71-46A85 85 0 0 1 71-46M-74-70-72-45-48-52M74-70 72-45 48-52"/><path d="M-71-46A85 85 0 0 1 71-46M-74-70-72-45-48-52M74-70 72-45 48-52"/></svg></div><div id="hand"><b></b><svg viewBox="0 0 90 110" aria-hidden="true"><path d="M36 6c5.500 0 10 4.500 10 10v29c1.500-2 4-3 6.500-3 4 0 7 2.500 8 6 1.500-1 3.500-1.700 5.500-1.700 4 0 7.300 2.700 8.200 6.400C75.500 52 77 51.700 78.500 51.700c5 0 8.500 3.800 8.500 8.800V76c0 17-11 29-27 29H49c-9 0-15-4-20-11L9 66c-3-4.500-2-9.500 2-12 4-2.600 8.500-1.800 12 2l3 4V16c0-5.500 4.500-10 10-10z"/></svg></div><p id="shout" aria-live="assertive"></p></div>
 <p id="load">Loading the wastes</p>
 <section id="title" class="screen" hidden>
   <h1>Ash<br>Runner</h1><p id="best"></p>
@@ -248,61 +264,55 @@ const GET=(()=>{const $_=id=>document.getElementById(id),ua=navigator.userAgent,
   <p id="shareSay">It is free and plays right from the link, on a phone or a computer.</p>
   <div class="acts"><button id="shareGo" class="main">Send the link</button><button id="shareCopy" class="text">Copy the link</button><button id="shareBack" class="text">Back</button></div>
 </div></section>
-<div id="lesson" hidden>
-  <div class="ring"></div><i class="thumb"></i>
-  <div class="slip"><h3></h3><p></p><div class="foot"><span class="dots"></span><button class="text">Skip</button></div></div>
-</div>
 <section id="tour" class="screen" hidden aria-live="polite">
   <div class="ring"></div>
   <div class="slip"><h3></h3><p></p><ul></ul><div class="foot"><button id="tourNext" class="main">Next</button><button id="tourBack" class="text">Back</button><button id="tourEnd" class="text">Close</button><span class="dots"></span></div></div>
 </section>
-<section id="learned" class="screen panel" hidden><div class="card">
-  <header><h2>You are ready</h2></header>
-  <ol class="plan"><li>Follow the <b>blue mark</b> to each cache.</li><li>Wreck raiders on the way for <b>scrap</b>.</li><li>When the mark turns <b>green</b>, race home before the storm.</li><li>Spend your scrap on a <b>better car</b>.</li></ol>
-  <div class="acts"><button id="ready" class="main">Drive out</button><button id="relearn" class="text">Do it again</button></div>
-</div></section>
 <section id="paused" class="screen" hidden><div class="card">
   <canvas id="chart" aria-label="Map"></canvas>
   <div class="side"><h2 id="pTitle">Paused</h2><p id="pJob" class="cap"></p>
   <p class="cap">Last on the radio</p><ul id="log"></ul>
-  <div class="acts"><button id="resume" class="main">Keep driving</button><button id="view" class="text">Change view</button><button id="guide" class="text">Dash guide</button><button class="text opts">Settings</button><button class="text send">Share</button><button id="quit" class="text">Abandon run</button></div></div>
+  <div class="acts"><button id="resume" class="main">Keep driving</button><button id="view" class="text">Change view</button><button id="guide" class="text">Guide</button><button class="text opts">Settings</button><button class="text send">Share</button><button id="quit" class="text">Abandon run</button></div></div>
 </div></section>
 </div>
 <script>addEventListener("error",()=>{const l=document.getElementById("load");if(l)l.textContent="This device could not start 3D graphics. Close other tabs and reload, or try another browser."})</script>
-<script src="js/screen.js?v=3506"></script>
-<script src="js/three.min.js?v=3506"></script>
-<script src="js/world.js?v=3506"></script>
-<script src="js/audio.js?v=3506"></script>
-<script src="js/samples.js?v=3506"></script>
-<script src="js/car.js?v=3506"></script>
-<script src="js/fx.js?v=3506"></script>
-<script src="js/rigs.js?v=3506"></script>
-<script src="js/rides.js?v=3506"></script>
-<script src="js/weather.js?v=3506"></script>
-<script src="js/cockpit.js?v=3506"></script>
-<script src="js/cabin.js?v=3506"></script>
-<script src="js/map.js?v=3506"></script>
-<script src="js/quests.js?v=3506"></script>
-<script src="js/life.js?v=3506"></script>
-<script src="js/danger.js?v=3506"></script>
-<script src="js/patrol.js?v=3506"></script>
-<script src="js/finds.js?v=3506"></script>
-<script src="js/craft.js?v=3506"></script>
-<script src="js/deco.js?v=3506"></script>
-<script src="js/regions.js?v=3506"></script>
-<script src="js/hits.js?v=3506"></script>
-<script src="js/chase.js?v=3506"></script>
-<script src="js/storm.js?v=3506"></script>
-<script src="js/lesson.js?v=3506"></script>
-<script src="js/town.js?v=3506"></script>
-<script src="js/notes.js?v=3506"></script>
-<script src="js/missions.js?v=3506"></script>
-<script src="js/light.js?v=3506"></script>
-<script src="js/game.js?v=3506"></script>
-<script src="js/share.js?v=3506"></script>
+<script src="js/screen.js?v=3600"></script>
+<script src="js/three.min.js?v=3600"></script>
+<script src="js/world.js?v=3600"></script>
+<script src="js/audio.js?v=3600"></script>
+<script src="js/samples.js?v=3600"></script>
+<script src="js/car.js?v=3600"></script>
+<script src="js/fx.js?v=3600"></script>
+<script src="js/rigs.js?v=3600"></script>
+<script src="js/rides.js?v=3600"></script>
+<script src="js/weather.js?v=3600"></script>
+<script src="js/cockpit.js?v=3600"></script>
+<script src="js/cabin.js?v=3600"></script>
+<script src="js/map.js?v=3600"></script>
+<script src="js/quests.js?v=3600"></script>
+<script src="js/life.js?v=3600"></script>
+<script src="js/danger.js?v=3600"></script>
+<script src="js/patrol.js?v=3600"></script>
+<script src="js/finds.js?v=3600"></script>
+<script src="js/craft.js?v=3600"></script>
+<script src="js/deco.js?v=3600"></script>
+<script src="js/regions.js?v=3600"></script>
+<script src="js/hits.js?v=3600"></script>
+<script src="js/chase.js?v=3600"></script>
+<script src="js/pad.js?v=3600"></script>
+<script src="js/storm.js?v=3600"></script>
+<script src="js/coach.js?v=3600"></script>
+<script src="js/lesson.js?v=3600"></script>
+<script src="js/meet.js?v=3600"></script>
+<script src="js/town.js?v=3600"></script>
+<script src="js/notes.js?v=3600"></script>
+<script src="js/missions.js?v=3600"></script>
+<script src="js/light.js?v=3600"></script>
+<script src="js/game.js?v=3600"></script>
+<script src="js/share.js?v=3600"></script>
 <script>
 // Updates: compare this page's version with version.json, skipping every cache, and reload when it is behind.
-{const BUILD=3506,v=document.getElementById('ver');let busy=false;v.textContent='Version '+verName(BUILD);
+{const BUILD=3600,v=document.getElementById('ver');let busy=false;v.textContent='Version '+verName(BUILD);
 async function check(tapped){
   if(busy||G.mode==='run'||G.mode==='pause')return;busy=true;if(tapped)v.textContent='Checking';
   try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'}),n=(await r.json()).build;

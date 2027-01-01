@@ -31,7 +31,7 @@ const Life=(()=>{
       d.w+=dt;d.a+=((d.t<2?0:1)-d.a)*Math.min(1,dt*1.2);const go=5+4*Math.sin(d.w*.4);d.x+=(wind.x*go+Math.sin(d.w*.8)*6)*dt;d.z+=(wind.z*go+Math.cos(d.w*.63)*6)*dt;const y=terrain(d.x,d.z),R=Math.hypot(d.x-p.x,d.z-p.z);d.m.visible=true;d.m.position.set(d.x,y-.5,d.z);d.m.scale.set(8,34,8);d.m.material.uniforms.uA.value=d.a*(1-Weather.S.haze*clamp(R/220,0,1));
       if(Math.random()<dt*20&&R<200)puff(d.x+rr2(3),y+.4,d.z+rr2(3),{life:1.2,vx:rr2(7),vy:3,vz:rr2(7),s:1,s1:4,a:.3,c:'#a8785a'});
       if(d.t<0||R>330){d.on=d.m.visible=false;d.t=10+Math.random()*20;continue}
-      d.cd-=dt;if(d.a>.6&&d.cd<0&&R<4.6&&!p.dead&&p.air<=0){d.cd=2;p.y+=.4;p.vy=8.5+p.speed*.05;p.air=.01;p.w+=(Math.random()<.5?-1:1)*1.5;p.loose=.5;p.shake=.5;Sound.play.boost();award(20,'Rode the twister');buzz(90)}
+      d.cd-=dt;if(d.a>.6&&d.cd<0&&R<4.6&&!p.dead&&p.air<=0){d.cd=2;p.y+=.4;p.vy=8.5+p.speed*.05;p.air=.01;p.w+=(Math.random()<.5?-1:1)*1.5;p.loose=.5;p.shake=.5;Sound.play.boost();buzz(90)}
       for(const f of G.foes)if(f.alive&&f.K.mass<4&&!f.K.fly&&f.tum<=0&&Math.hypot(f.x-d.x,f.z-d.z)<5){flip(f,11);f.loose=1;f.vx+=rr2(10);f.vz+=rr2(10)}}
     // lightning, in thunderstorms and dry storms
     if(Weather.S.volt>.4){if(L.warn<=0)L.t-=dt;if(L.t<0&&L.warn<=0){const lead=1.15,a=Math.random()<.45;L.x=p.x+p.vx*lead+rr2(a?5:26);L.z=p.z+p.vz*lead+rr2(a?5:26);const f=G.foes.filter(o=>o.alive&&!o.K.still);if(f.length&&Math.random()<.4){const o=pick(f);L.x=o.x+o.vx*lead;L.z=o.z+o.vz*lead}L.warn=lead;L.t=5+Math.random()*7;mark.visible=true;Sound.play.beep(.5)}}
