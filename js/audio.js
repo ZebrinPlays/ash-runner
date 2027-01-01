@@ -4,12 +4,12 @@ const Sound=(()=>{
   const gainNode=(v,to)=>{const g=ax.createGain();g.gain.value=v;g.connect(to);return g};
   // iPhones mute web audio when the ringer switch is off. A silent clip on repeat puts the page on the media channel instead.
   // Do not use navigator.audioSession 'playback' for this: iOS then treats the game as a music player and stretches the Dynamic Island over the screen.
-  // Clips too short to be a song are left out of that, so keep this one at a few seconds.
+  // Safari only leaves clips out of that when they last under 0.95 seconds, so this one is half a second.
   let quiet;
   function mediaChannel(){
     if(!/iPhone|iPad|iPod/.test(navigator.userAgent)&&!(navigator.maxTouchPoints>1&&/Mac/.test(navigator.userAgent)))return;
     try{
-      if(!quiet){const n=40000,b=new Uint8Array(44+n),v=new DataView(b.buffer),w=(o,s)=>[...s].forEach((c,i)=>b[o+i]=c.charCodeAt(0));
+      if(!quiet){const n=4000,b=new Uint8Array(44+n),v=new DataView(b.buffer),w=(o,s)=>[...s].forEach((c,i)=>b[o+i]=c.charCodeAt(0));
         w(0,'RIFF');v.setUint32(4,36+n,true);w(8,'WAVEfmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,8000,true);v.setUint32(28,8000,true);v.setUint16(32,1,true);v.setUint16(34,8,true);w(36,'data');v.setUint32(40,n,true);b.fill(128,44);
         let s='';for(const x of b)s+=String.fromCharCode(x);quiet=new Audio('data:audio/wav;base64,'+btoa(s));quiet.loop=true;quiet.setAttribute('playsinline','');quiet.disableRemotePlayback=true}
       if(quiet.paused){const q=quiet.play();if(q)q.catch(()=>{})}
