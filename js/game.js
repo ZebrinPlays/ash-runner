@@ -91,7 +91,7 @@ function sideSpot(d){for(let i=0;i<14;i++){const a=run.fh+(i%2?-1:1)*(i<8?.95+Ma
 function spawnPack(type){const q=sideSpot(52+Math.random()*18);if(!q)return;const e=spawn(type,q[0],q[1]),v=Math.max(20,p.speed*1.1);e.h=run.fh;e.vx=Math.sin(run.fh)*v;e.vz=Math.cos(run.fh)*v;Sound.play.honk(type==='biker'?.35:.6);save.seen=save.seen||{};if(INTRO[type]&&!save.seen[type]){save.seen[type]=1;store();say(INTRO[type])}return e}
 function hurtFoe(e,n,byRam){
   if(!e.alive)return;if(e.guard)for(const o of G.foes)if(o.guard&&Math.hypot(o.x-e.x,o.z-e.z)<60)o.guard=false;if(e.type==='magpie'&&(e.hp/e.max*7|0)!==(Math.max(0,e.hp-n)/e.max*7|0))drop(e.x+rr2(2),e.z+rr2(2),false);e.hp-=n;e.guard=false;if(e.type==='rig'&&e.hp>0){const ph=e.hp<e.max*.33?2:e.hp<e.max*.66?1:0;if(!e.phase&&!e.met){e.met=1;toast(e.boss,'#ff7a4a',28,2.6);Sound.play.horn()}if(ph>e.phase){e.phase=ph;Sound.play.horn();toast(ph>1?e.boss+' is burning!':'It is launching flyers!','#ff7a4a',22,2.4);for(let i=0;i<Math.min(3,ph+(save.day>9?1:0));i++){const g=spawn('gyro',e.x+rr2(5),e.z+rr2(5));g.y=e.y+7}explode(e.x,e.y+5,e.z,1.4);Sound.play.boom(.9);drop(e.x+rr2(8),e.z+rr2(8),'ammo');drop(e.x+rr2(8),e.z+rr2(8),true)}}if(e.hp>0)return;
-  e.alive=false;e.m.visible=false;run.kills++;save.kills++;const big=e.type==='rig',k=big?2.6:e.type==='depot'?3.2:e.type==='brute'||e.type==='hauler'?1.6:1;if(big)save.st.rig++;
+  e.alive=false;e.m.visible=false;run.kills++;if(!G.lesson)save.kills++;const big=e.type==='rig',k=big?2.6:e.type==='depot'?3.2:e.type==='brute'||e.type==='hauler'?1.6:1;if(big)save.st.rig++;
   explode(e.x,e.y+1,e.z,k);debris(e.x,e.y,e.z,big?22:9,e.vx,e.vz,k);const d=Math.hypot(e.x-p.x,e.z-p.z);Sound.play.boom(clamp(1.1-d/160,.2,1));p.shake=Math.max(p.shake,clamp(.7-d/60,0,.6)*k);
   run.rk=Math.min(1,run.rk+(e.type==='biker'?.1:.3));if(d<80&&(byRam||big||!e.K.still&&G.foes.filter(o=>o.alive&&!o.guard).length===0))run.slo=big?.7:.3;
   if(e.K.blow){// its cargo goes up and takes its neighbours along
@@ -103,8 +103,8 @@ function hurtFoe(e,n,byRam){
 }
 // a boosted ram: you go through them, not into them. Light ones are finished, heavy ones lose a big bite. Either way some boost comes back
 function takedown(e,rv){
-  const hp=e.hp,light=e.K.mass<1.2&&!e.name;e.vx+=Math.sin(p.h)*rv*.6;e.vz+=Math.cos(p.h)*rv*.6;p.shake=Math.max(p.shake,.45);buzz(90);p.tank=Math.min(1,p.tank+.1);for(let i=0;i<10;i++)puff(p.x+Math.sin(p.h)*3+rr2(1.6),p.y+.8+rr2(.8),p.z+Math.cos(p.h)*3+rr2(1.6),{life:.5,vx:p.vx*.8+rr2(9),vy:2+Math.random()*6,vz:p.vz*.8+rr2(9),g:12,s:.16,s1:.05,a:1,add:.8,c:'#ffc06a',k:2.4});
-  hurtFoe(e,light?1e5:(110+rv*5+save.day*14)*(1+save.up.armor*.18),true);if(!e.alive){run.rams=(run.rams||0)+1;save.st.ram++;p.tank=Math.min(1,p.tank+.12);if(p.tank>.05)p.spent=false}
+  const hp=e.hp,light=e.K.mass<1.2&&!e.name;e.vx+=Math.sin(p.h)*rv*.6;e.vz+=Math.cos(p.h)*rv*.6;p.shake=Math.max(p.shake,.45);buzz(90);if(!e.tk){e.tk=1;p.tank=Math.min(1,p.tank+.1)}for(let i=0;i<10;i++)puff(p.x+Math.sin(p.h)*3+rr2(1.6),p.y+.8+rr2(.8),p.z+Math.cos(p.h)*3+rr2(1.6),{life:.5,vx:p.vx*.8+rr2(9),vy:2+Math.random()*6,vz:p.vz*.8+rr2(9),g:12,s:.16,s1:.05,a:1,add:.8,c:'#ffc06a',k:2.4});
+  hurtFoe(e,light?1e5:(110+rv*5+save.day*14)*(1+save.up.armor*.18),true);if(!e.alive){run.rams=(run.rams||0)+1;if(!G.lesson)save.st.ram++;p.tank=Math.min(1,p.tank+.12);if(p.tank>.05)p.spent=false}
   else if(e.K.mass<=2)flip(e,9+rv*.2);
   return true}
 function drop(x,z,fix){// false scrap, true repair kit, 'boost', 'ammo' (missiles)
@@ -179,6 +179,7 @@ function stepFoe(e,dt){
     let ta,tl,want;e.ph+=dt;
     if(e.guard){if(dist<135){for(const o of G.foes)if(o.guard&&Math.hypot(o.x-e.x,o.z-e.z)<60)o.guard=false;if(!run.met){run.met=true;toast('Raiders!','#ff7a4a',26)}}ta=al;tl=lat;want=0}
     else if(e.type==='magpie'){ta=al+24;tl=Math.sin(e.ph*1.3)*13;want=Math.min(74,cruise+clamp((36-al)*.7,-9,17)+(al<4?14:0))}
+    else if(e.duck>0&&run.idle>20){e.duck-=dt;ta=tl=0;want=Math.max(36,p.speed+16);if(e.cd>0)e.duck=0}
     else if(e.atk>0&&e.type==='bomber'){// runs straight at you, ticking faster as it closes
       e.atk-=dt;ta=al-14;tl=0;want=al>0?p.speed-17:p.speed+20;want=Math.max(want,3);e.tick=(e.tick||0)-dt;if(e.tick<0){e.tick=clamp(dist/70,.07,.5);Sound.play.beep(clamp(1.2-dist/60,.2,1));puff(e.x,e.y+2.9,e.z,{life:.12,s:1.6,s1:1,a:1,add:1,c:'#ff3a20',k:3})}
       if(dist<4.6){hurtFoe(e,1e4,false);return}}
@@ -278,8 +279,8 @@ function stepPlayer(dt){
     const rate=1.62*p.steer*Math.min(1,Math.abs(vf)/8)*(1-.42*Math.min(1,v/70))*(flick?1.6:p.drift?1.15:1)*(vf<-.5?-1:1);
     let want=-rate;if(p.back>0){const a=Math.atan2(p.hx,p.hz)-p.h;want=Math.sign(Math.sin(a)||1)*1.5}
     p.w+=(want-p.w)*Math.min(1,(p.loose>0?2.2:10)*dt);
-    if(p.drift&&Math.abs(p.slide)>.16){run.drift=(run.drift||0)+dt;if(Math.random()<dt*40)for(const s of[-1,1])puff(p.x-fx*2-fz*s,p.y+.3,p.z-fz*2+fx*s,{life:1.1,s:.9,s1:4,a:.34,c:'#a8785a',vy:1})}
-    else{if(run.drift>.7)award(Math.round(run.drift*9),'Drift '+run.drift.toFixed(1)+'s');run.drift=0}
+    if(p.drift&&Math.abs(p.slide)>.16){if(!run.drift){run.dx=p.x;run.dz=p.z}run.drift=(run.drift||0)+dt;if(Math.random()<dt*40)for(const s of[-1,1])puff(p.x-fx*2-fz*s,p.y+.3,p.z-fz*2+fx*s,{life:1.1,s:.9,s1:4,a:.34,c:'#a8785a',vy:1})}
+    else{if(run.drift>.7&&Math.hypot(p.x-run.dx,p.z-run.dz)>run.drift*11)award(Math.round(Math.min(6,run.drift)*9),'Drift '+run.drift.toFixed(1)+'s');run.drift=0}
     // nose against something: back out and swing clear
     p.jam=!brake&&v<2.5&&p.hx!==undefined&&p.back<=0&&run.driven>10?p.jam+dt:0;if(p.jam>.8){p.jam=0;p.back=1}
     if(im0>0)im0-=dt;
@@ -310,7 +311,7 @@ function stepGun(dt){
   _b.set(e.x,e.y+h,e.z).sub(hood.position).applyQuaternion(_q.copy(hood.quaternion).invert());aimY=Math.atan2(_b.x,_b.z);aimX=-Math.atan2(_b.y,Math.hypot(_b.x,_b.z));
   if(p.gun<=0&&!run.nogun){p.gun=.125-u*.007;p.recoil=1;const w=wingGuns[side^=1];w.kick=1;w.fl.rotation.z=Math.random()*6;
     const A=new T.Vector3(0,.01,GUN_LEN+.45).applyEuler(w.g.rotation).add(w.g.position).multiply(hood.scale).applyQuaternion(hood.quaternion).add(hood.position),Bb=new T.Vector3(e.x+rr2(.7),e.y+h+rr2(.5),e.z+rr2(.7));A.x+=p.vx*dt;A.z+=p.vz*dt;
-    tracer(A,Bb,0xffd27a,p.vx,p.vz);sparks(Bb.x,Bb.y,Bb.z,4,.8);if(Math.random()<.16)debris(Bb.x,Bb.y-1,Bb.z,1,e.vx,e.vz,.5);Sound.play.thunk();puff(A.x,A.y+.05,A.z,{life:.35,vx:p.vx*.9,vz:p.vz*.9,vy:1,s:.12,s1:.5,a:.22,c:'#8a7a6c'});Sound.play.gun();const pl=e.type==='plated'&&((e.x-p.x)*Math.sin(e.h)+(e.z-p.z)*Math.cos(e.h))/(d||1)>.55;if(pl&&Math.random()<.5){Sound.play.ping();sparks(Bb.x,Bb.y+.3,Bb.z,5,1.2)}hurtFoe(e,(4.6+u*2)*(pl?.2:1)*(has('guns')?1.2:1))}
+    tracer(A,Bb,0xffd27a,p.vx,p.vz);sparks(Bb.x,Bb.y,Bb.z,4,.8);if(Math.random()<.16)debris(Bb.x,Bb.y-1,Bb.z,1,e.vx,e.vz,.5);Sound.play.thunk();puff(A.x,A.y+.05,A.z,{life:.35,vx:p.vx*.9,vz:p.vz*.9,vy:1,s:.12,s1:.5,a:.22,c:'#8a7a6c'});Sound.play.gun();const pl=e.type==='plated'&&((e.x-p.x)*Math.sin(e.h)+(e.z-p.z)*Math.cos(e.h))/(d||1)>.55;if(pl&&Math.random()<.5){Sound.play.ping();sparks(Bb.x,Bb.y+.3,Bb.z,5,1.2)}const far=(e.K.still||e.type==='rig')&&d>82;if(far){if(Math.random()<.4)Sound.play.ping();if(!run.farSaid&&(run.farN=(run.farN||0)+1)>12){run.farSaid=1;say('Your rounds are bouncing off at that range. You have to get in close.')}}hurtFoe(e,(4.6+u*2)*(pl?.2:1)*(far?.08:1)*(has('guns')?1.2:1))}
 }
 let im0=0,side=0,aimY=0,aimX=0;
 // ---- rockets: tap the glass. One in the tube, reloads by itself, faster when you kill ----
@@ -335,6 +336,9 @@ function stepArms(dt){
 function packBrain(dt){
   {const v=p.speed>6?Math.atan2(p.vx,p.vz):p.h,a=Math.atan2(Math.sin(v-run.fh),Math.cos(v-run.fh));run.fh+=a*Math.min(1,2.4*dt)}
   const act=G.foes.filter(e=>e.alive&&!e.guard&&!e.K.solo);const rank={harpoon:0,flamer:0,plated:1,brute:2,bomber:3,buggy:4,biker:5,gunner:6};act.sort((a,b)=>rank[a.type]-rank[b.type]);run.lead=act.length;act.forEach((e,i)=>e.slot=i);
+  // parked, or going round and round on one spot: they stop circling and take turns driving into you
+  if(!run.at||Math.hypot(p.x-run.at[0],p.z-run.at[1])>190){run.at=[p.x,p.z];run.idle=0}run.idle=!G.lesson&&!p.dead&&act.length?run.idle+dt*(p.speed<7?4:1):0;const duck=run.idle>20;if(duck&&!run.duckSaid){run.duckSaid=1;toast('Keep moving!','#ff7a4a',24,2)}
+  if(duck){run.duckT=(run.duckT||0)-dt;if(run.duckT<0){run.duckT=1.6;const e=act.filter(e=>!(e.duck>0)&&Math.hypot(e.x-p.x,e.z-p.z)<90).sort((a,b)=>Math.hypot(b.x-p.x,b.z-p.z)-Math.hypot(a.x-p.x,a.z-p.z))[0];if(e){e.duck=4;Sound.play.honk(1)}}}
   // one attack at a time, always announced
   run.atk-=dt;if(run.atk<0&&act.length&&!p.dead){const c=act.filter(e=>e.atk<=0&&e.type!=='gunner'&&e.type!=='flamer'&&e.type!=='harpoon'&&Math.hypot(e.x-p.x,e.z-p.z)<60&&(e.x-p.x)*Math.sin(run.fh)+(e.z-p.z)*Math.cos(run.fh)>12);run.atk=1;
     if(c.length){const e=pick(c);run.atk=(Math.max(1.7,3.9-save.day*.2)+Math.random()*1.2)/(1+Math.max(0,act.length-3)*.1);
@@ -344,6 +348,7 @@ function packBrain(dt){
 
 function poseGuns(dt){for(const w of wingGuns){w.kick*=Math.exp(-17*dt);w.body.position.z=-w.kick*.13;w.fl.visible=w.kick>.5;const k=Math.min(1,14*dt);w.g.rotation.y+=(clamp(aimY,-.52,.52)-w.g.rotation.y)*k;w.g.rotation.x+=(clamp(aimX,-.16,.1)-w.g.rotation.x)*k}if(!G.lock){aimY*=Math.exp(-5*dt);aimX*=Math.exp(-5*dt)}}
 function stepRules(dt){
+  run.pay=Math.min(run.pay??9,HARD[OPT.hard].pay);
   if(G.lesson)Lesson.pre();
   G.time-=dt;const want=G.time>30?0:G.time>0?(30-G.time)/30*.4:Math.min(1,.4-G.time/25);storm+=(want-storm)*Math.min(1,dt);
   if(G.time<30&&!run.w1){run.w1=true;Sound.play.alarm();toast('Storm closing in','#ff7a4a',24,2.4);say('Sky is turning. Whatever you have, bring it home now.')}
@@ -400,7 +405,7 @@ const FIX={
   tire:{n:'Tyres',full:()=>120+save.day*15,miss:()=>1-(p.tire[0]+p.tire[1]+p.tire[2]+p.tire[3])/4,add:f=>{const k=f/Math.max(.001,FIX.tire.miss());p.tire=p.tire.map(t=>Math.min(1,t+(1-t)*k))}},
 };
 const costOf=k=>{const m=FIX[k].miss();return m<.012?0:Math.max(1,Math.ceil(FIX[k].full()*m*(has('wrench')?.75:1)))};
-function mend(k){const c=costOf(k),h=cash();if(!c)return true;if(h<1)return false;const n=Math.min(c,h);FIX[k].add(FIX[k].miss()*n/c+1e-6);pay(n);return true}
+function mend(k){const c=costOf(k),h=cash();if(!c)return true;if(h<1)return false;if(k==='ammo'){const need=p.maxRockets-p.rockets,each=c/need,k_=Math.min(need,Math.floor(h/each+1e-6));if(k_<1)return false;p.rockets+=k_;pay(Math.min(h,Math.ceil(k_*each)));return true}const n=Math.min(c,h);FIX[k].add(FIX[k].miss()*n/c+1e-6);pay(n);return true}
 let shopUps=false;
 function openShop(q){G.mode='shop';run.served=q;touches={};for(const k in keys)keys[k]=false;p.lever=0;p.vx=p.vz=p.speed=0;shopUps=false;Sound.drive({speed:0,throttle:0,boost:0,slip:0,storm:0,on:false});Sound.play.buy();store();shopDraw();show('shop')}
 function shopDraw(){
@@ -416,7 +421,7 @@ function finish(ok){
   rows.push(['Caches',run.caches],['Raiders, stunts and salvage',G.scrap+(run.spent||0)-run.caches]);if(run.spent)rows.push(['Spent at repair shops',-run.spent]);
   if(ok){if(!G.free){const b=left*2;total+=b;rows.push(['Time to spare, '+Cockpit.clock(left),b])}Sound.play.win()}else{total=Math.floor(total/2);rows.push(['Lost in the wreck',total-G.scrap])}
   if(ok&&has('trade')){const b=Math.round(total*.15);total+=b;rows.push(['Ada\'s prices',b])}if(ok&&!G.free&&p.hull>p.maxHull*.9)save.st.clean++;const joined=ok?Quests.home():'';Quests.clear();
-  if(ok&&HARD[OPT.hard].pay>1){const b=Math.round(total*(HARD[OPT.hard].pay-1));total+=b;rows.push(['Hard road bonus',b])}
+  if(ok&&run.pay>1&&run.pay<9){const b=Math.round(total*(run.pay-1));total+=b;rows.push(['Hard road bonus',b])}
   Sound.setMode('menu');const day=save.day;save.bank+=total;let ending=false;
   if(ok&&!G.free){save.best=Math.max(save.best,day);save.day++;if(day===10&&!save.won)ending=save.won=true}store();
   $('rTitle').textContent=ok?(G.free?'Back in Haven':ending?'The road is open':'Day '+day+' survived'):run.why||'Wrecked';
