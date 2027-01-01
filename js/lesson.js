@@ -51,43 +51,48 @@ const Tour=(()=>{
   return{open,close,ALL,TEXT:T_,get at(){return list[i]}};
 })();
 
-// ---- the driving lesson: a quiet road, no storm, and one new thing at a time ----
+// ---- the first drive: one thing at a time, shown with a moving hand, and it only moves on once you have done it. It is the whole game in two minutes: scrap, a fight, the storm, home, a better car ----
 const Lesson=(()=>{
-  const el=document.getElementById('lesson'),q=s=>el.querySelector(s),ring=q('.ring'),slip=q('.slip'),thumb=q('.thumb');
-  const touch=()=>navigator.maxTouchPoints>0;let n=0,s={},won=0,placed='';
+  let n=0,s={},won=0,tell='';const T_=(a,b)=>Coach.touch()?a:b,far=o=>Math.hypot(o.x-p.x,o.z-p.z),ahead_=o=>{const a=Math.atan2(o.x-p.x,o.z-p.z)-p.h;return Math.abs(Math.atan2(Math.sin(a),Math.cos(a)))};
   // a clear point on the road about d metres in front
   function ahead(d){const h=run.fh,v=Math.abs(Math.cos(h))>Math.abs(Math.sin(h)),k=Math.round((v?p.x:p.z)/S),g=Math.sign(v?Math.cos(h):Math.sin(h))||1,[x,z]=roadAt(v,k,(v?p.z:p.x)+g*d,0);
     if(Math.hypot(x-p.x,z-p.z)<d*1.5)return[x,z];for(let i=0;i<12;i++){const a=h+(i%2?-1:1)*i*.12,X=p.x+Math.sin(a)*d,Z=p.z+Math.cos(a)*d;if(free(X,Z,4))return[X,Z]}return[p.x+Math.sin(h)*d,p.z+Math.cos(h)*d]}
-  function foe(type,hp){if(!s.e){s.e=spawnPack(type);if(s.e&&hp)s.e.hp=s.e.max=hp}}
-  // title, text for touch, text for keyboard, part to ring, thumb, test. Each test returns true when it has been done
+  // a raider in front of you, where you can see it. Lost it behind you? Another turn brings it round in front again
+  function foe(type,hp,d=62){
+    if(!s.e){const[x,z]=ahead(d);s.e=spawn(type,x,z);s.e.hp=s.e.max=hp;s.lost=0;const e=s.e;e.h=run.fh;e.vx=Math.sin(run.fh)*Math.max(16,p.speed*.9);e.vz=Math.cos(run.fh)*Math.max(16,p.speed*.9);Sound.play.honk(.7)}
+    const e=s.e;if(!e.alive)return e;s.lost=ahead_(e)>1.1||far(e)>130?(s.lost||0)+1/60:0;if(s.lost>3&&p.speed>6){const[x,z]=ahead(d);Object.assign(e,{x,z,y:terrain(x,z),h:run.fh,vx:Math.sin(run.fh)*p.speed*.85,vz:Math.cos(run.fh)*p.speed*.85,tum:0,flipA:0,loose:0});s.lost=0;s.again=(s.again||0)+1}
+    G.goal={x:e.x,z:e.z,c:'#ff5a34'};return e}
+  const word=(t,o)=>{if(tell!==t){tell=t;Coach.shout(t,o)}};
+  // see: the parts of the screen that are there by then. go: runs every step, true once it has been done
   const STEPS=[
-    ['Go','Slide your right thumb up, anywhere on the right half. Higher is faster. Let go and you slow down.','Hold W or the up arrow. Let go and you slow down.','speed','up',()=>p.speed>14],
-    ['Steer','Slide your left thumb left and right, anywhere on the left half. Try both ways.','Use A and D, or the left and right arrows. Try both ways.','wheel','side',dt=>{if(p.speed>5){s.l=(s.l||0)+(p.steer<-.3?dt:0);s.r=(s.r||0)+(p.steer>.3?dt:0)}return s.l>.35&&s.r>.35}],
-    ['Brake','Slide your right thumb all the way down to stop.','Hold S or the down arrow to stop.','speed','down',()=>p.speed<1.5],
-    ['Reverse','Hold the red Reverse button to back up. It gets you out of any mess.','Keep holding S or the down arrow to back up.','rev','hold',dt=>{if(p.vx*Math.sin(p.h)+p.vz*Math.cos(p.h)<-2)s.t=(s.t||0)+dt;return s.t>.8}],
-    ['Boost','Slide your right thumb up into the red. Steer with your left as you go. The tank empties as you boost, and fills again when you ease off.','Hold W until the arrow is in the red. The tank empties as you boost, and fills again when you ease off.','boost','up',dt=>{if(p.b>.6)s.t=(s.t||0)+dt;return s.t>1.6}],
-    ['Find the cache','The blue mark on the compass is a cache. Turn until it is in the middle, then drive right through the blue light.','','comp','',()=>{if(!s.c){const[x,z]=ahead(260);s.c=1;G.caches=[{x,z,got:false,place:'Lesson'}];setCache(0,G.caches[0])}return G.got>0}],
-    ['Raider!','Your guns aim and fire by themselves. Just keep the raider in front of you.','','','',()=>{if(s.e&&!s.e.alive)return true;foe('buggy')}],
-    ['Missile','This one is plated and bullets bounce off. Tap the screen to fire a missile. The ring turns red when one is ready.','This one is plated and bullets bounce off. Press space to fire a missile. The ring turns red when one is ready.','shots','tap',dt=>{if(s.e&&!s.e.alive)return true;run.nogun=true;foe('plated',60);p.rockets=Math.max(p.rockets,2);run.rk=Math.min(1,run.rk+dt*.5)}],
-    ['Smash','Boost straight into the back of a raider. At full boost you go right through, and win some boost back.','','boost','up',()=>{if(s.e&&!s.e.alive){if(run.rams)return true;s.e=null}run.nogun=true;p.tank=Math.max(p.tank,.5);run.rk=0;foe('buggy',400)}],
-    ['Repair','That fight hurt. Drive over the white repair kits on the road to get your health back.','','hull','',()=>{run.nogun=false;if(!s.h){s.h=1;p.hull=p.maxHull*.45}const on=pickups.filter(k=>k.on&&k.fix===true);if(!on.some(k=>Math.hypot(k.position.x-p.x,k.position.z-p.z)<170&&(k.position.x-p.x)*Math.sin(run.fh)+(k.position.z-p.z)*Math.cos(run.fh)>-5)){for(const k of on)k.on=k.visible=false;const X=Math.sin(run.fh),Z=Math.cos(run.fh);for(const d of[85,100,115]){const x=p.x+X*d,z=p.z+Z*d;drop(...(free(x,z,2)?[x,z]:ahead(d)),true)}}return p.hull>p.maxHull*.6}],
+    {see:[],go(){word(T_('Slide up to go','Hold W to go'),{big:.1});Coach.hand('up');return p.speed>12}},
+    {see:[],go(dt){word(T_('Steer','A and D to steer'),{big:.8});if(!Coach.rescue(dt))Coach.hand('side');else tell='';if(p.speed>5){s.l=(s.l||0)+(p.steer<-.3?dt:0);s.r=(s.r||0)+(p.steer>.3?dt:0)}return s.l>.25&&s.r>.25}},
+    {see:['scrap'],go(dt){if(!s.c){const[x,z]=ahead(210);s.c=1;G.caches=[{x,z,got:false,place:'Lesson'}];setCache(0,G.caches[0]);Coach.shout('Follow the arrow',{c:'#8ff0ff',big:1.7,life:4,freeze:1});Coach.hand(null)}
+      else if(!G.got&&far(G.caches[0])>520){const[x,z]=ahead(200);G.caches[0].x=x;G.caches[0].z=z;setCache(0,G.caches[0])}
+      if((s.t=(s.t||0)+dt)>4)Coach.rescue(dt);if(G.got&&!s.g){s.g=1;G.scrap=Math.max(G.scrap,120);for(let i=0;i<26;i++)puff(p.x+rr2(2),p.y+1,p.z+rr2(2),{life:1,vx:p.vx*.8+rr2(9),vy:4+Math.random()*8,vz:p.vz*.8+rr2(9),s:.35,s1:.08,a:1,add:1,c:i%2?'#ffd27a':'#6fe3f2',k:2})}return!!s.g}},
+    {see:['scrap','hull'],go(dt){if(!s.e){foe('buggy',46);Coach.shout('Raider! Chase it',{c:'#ff8a5a',big:1.6,life:3.4,freeze:.9});Coach.hand(null)}if((s.t=(s.t||0)+dt)>4)Coach.rescue(dt);return!foe().alive}},
+    {see:['scrap','hull','shots'],go(dt){run.nogun=true;p.rockets=Math.max(p.rockets,3);run.rk=1;const e=foe('plated',60,48);if(!e.alive)return true;if(s.shot){if((s.shot-=dt)<=0)s.shot=0;return false}
+      // it is right there: nothing moves until the missile is away
+      if(far(e)>13&&far(e)<68&&ahead_(e)<.3&&G.lock){const q=project(e.x,e.y+1,e.z);Coach.at(clamp(q.x,Cockpit.L.W*.2,Cockpit.L.W*.8),clamp(q.y,Cockpit.L.H*.25,Cockpit.L.H*.6));word(T_('Tap to fire','Space to fire'),{big:99,c:'#ff8a5a'});Coach.hand('tap');s.n=p.rockets;s.wait=1;Coach.halt(1e9)}
+      else{word('Get behind it',{big:0,c:'#ff8a5a'});Coach.hand(null);if((s.t=(s.t||0)+dt)>4&&Coach.rescue(dt))tell=''}return false}},
+    {see:['hull','scrap','shots','boost'],go(dt){p.tank=Math.max(p.tank,.5);p.spent=false;run.nogun=!(s.again>2);run.rk=0;const e=foe('buggy',300,50);if(!e.alive)return true;if(!s.h){s.h=1;Coach.shout(T_('Slide all the way up','Hold W all the way'),{c:'#ffb03a',big:1.5,freeze:.9});tell='x'}
+      if((s.t=(s.t||0)+dt)>1){if(p.b>.6){word('Smash it!',{c:'#ff8a5a',big:0});Coach.hand(null)}else if(!Coach.rescue(dt))word(T_('Slide all the way up','Hold W all the way'),{c:'#ffb03a',big:0});else tell=''}if(!Coach.helping)Coach.hand(p.b>.6?null:'top');return false}},
+    {see:['hull','scrap','shots','boost','storm'],go(dt){if(!s.h){s.h=1;G.homeward=true;run.nogun=false;G.goal={x:HAVEN.x,z:HAVEN.z,c:GOOD};Coach.hand(null);Coach.shout('Storm! Get home!',{c:WARN,big:2,life:4,freeze:1.3});Sound.play.thunder();U.uFlash.value=1.1;p.shake=.5}
+      if((s.t=(s.t||0)+dt)>4)Coach.rescue(dt);return far(HAVEN)<HAVEN.r+10||Math.hypot(p.x+8,p.z+50)<62}},
   ];
-  function start(){n=0;s={};won=0;placed='';startRun(false,true);run.teach=9;pageOn()}
-  function pageOn(){const S_=STEPS[n];s={};won=0;q('h3').textContent=S_[0];q('p').textContent=!touch()&&S_[2]||hands(S_[1]);q('.dots').textContent=(n+1)+' of '+STEPS.length;slip.classList.remove('yes');thumb.className='thumb '+S_[4];thumb.hidden=!S_[4]||!touch();placed=''}
-  function lay(){const L=Cockpit.L,k=[n,L.W,L.H,L.pad,L.st].join();if(k===placed)return;placed=k;const S_=STEPS[n];Spot.place(ring,S_[3]);const m=L.land?Math.max(L.pad,L.W*.05)+6:12,room=L.land?L.comp.x-L.comp.w*.56-m-8:330;slip.style.width=clamp(room,165,330)+'px';
-    slip.style.left=m+'px';slip.style.top=(L.land?Math.max(L.st+6,L.H*.05+5):L.comp.y+L.comp.h+34*L.u)+'px';
-    const t=S_[4],r=Spot.rect('rev'),at=t==='side'?[L.W*(OPT.swap?.7:.3),L.H*.74]:t==='tap'?[L.W*.62,L.dashY*.6]:t==='hold'?[r.x+r.w/2,r.y+r.h/2]:[L.W*(OPT.swap?.26:.74),L.H*.62];thumb.style.left=at[0]+'px';thumb.style.top=at[1]+'px'}
+  const GOODJOB=['Go!','Nice','Got it!','Wrecked!','Boom!','Smashed!','You made it!'];
+  function start(){n=0;s={};won=0;tell='';startRun(false,true);run.teach=9;Coach.begin()}
   // before the rules run: nothing from a normal day may happen
-  function pre(){G.time=150;run.spawn=run.jobT=run.atk=1e6;run.wave=0;p.inv=1;G.homeward=false}
+  function pre(){const T=STEPS[n];G.time=n===6&&s.h?Math.max(7,33-(s.t||0)*.55):150;run.spawn=run.jobT=run.atk=1e6;run.wave=0;p.inv=1;G.homeward=n===6}
+  // the world is standing still for the missile: has it been fired?
+  function waiting(){if(!s.wait)return;if(p.rockets<s.n||rockets.some(r=>r.on)){s.wait=0;s.shot=2.6;tell='';Coach.at();Coach.halt(0);Coach.quiet()}}
   function step(dt){
-    lay();queue=[];G.radio=null;if(won>0){won-=dt;if(won<=0){if(++n>=STEPS.length)return over();pageOn()}return}
-    if(STEPS[n][5](dt)){won=.9;slip.classList.add('yes');q('h3').textContent=['Good','That is it','Nice','Got it'][n%4];thumb.hidden=ring.hidden=true;Sound.play.ready();buzz(30)}
+    queue=[];G.radio=null;G.hint='';if(won>0){won-=dt;if(won<=0){if(++n>=STEPS.length){n=STEPS.length-1;return over()}s={};tell='';Coach.quiet()}return}
+    if(STEPS[n].go(dt)){won=n===6?1.5:n?1:.5;Coach.hand(null);Coach.at();run.nogun=false;Coach.shout(GOODJOB[n],{c:GOOD,big:n===6?1.5:.6,freeze:n===6?1.4:0});Sound.play.ready();buzz(30)}
   }
-  function over(){save.taught=true;store();touches={};for(const k in keys)keys[k]=false;G.mode='pause';Sound.drive({speed:0,throttle:0,boost:0,slip:0,storm:0,on:false});n=STEPS.length-1;for(const k of pickups)k.on=k.visible=false;
-    Tour.open(['storm','scrap','caches','scope','tyres','pause'],()=>show('learned'))}
-  function skip(){save.taught=true;store();G.lesson=false;leave()}
-  // on to the real thing
-  function leave(){G.lesson=false;Sound.setMode('menu');if(save.day>1||save.bank)Town.open();else Town.go('board')}
-  q('button').onclick=()=>{Sound.play.click();skip()};
-  return{start,pre,step,skip,leave,STEPS,get n(){return n}};
+  function quit(){save.taught=true;touches={};for(const k in keys)keys[k]=false;G.lesson=false;store()}
+  // home: the first time, what you carried is yours and there is exactly one thing to spend it on
+  function over(){const first=!save.taught;quit();if(first)save.bank+=Math.max(COST[0]+20,Math.round(G.scrap));store();Sound.play.win();Sound.setMode('menu');Town.open();if(first)Town.go('garage')}
+  function skip(){const first=!save.taught;quit();if(first)save.bank+=COST[0]+20;store();Sound.setMode('menu');Town.open()}
+  return{start,pre,step,skip,waiting,points:()=>n>1,sees:k=>STEPS[n].see.includes(k),STEPS,get n(){return n}};
 })();

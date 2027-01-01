@@ -47,8 +47,8 @@ const Missions=(()=>{
     o.pay=Math.round((150+len*.115)*mul(o.L)*K.k/10)*10;o.risk=clamp(Math.ceil((o.L+K.d)/2.1),1,5);o.title=K.title(o);o.text=K.text(o);return o}
   const rigDue=()=>Math.floor(save.day/5)>save.rigs;
   function list(){
-    const day=save.day,key=[day,save.forts.length,save.rigs,Biomes.top()].join();if(memo&&memo.key===key)return memo.l;const l=[],r=seeded(day*7919+13),used=new Set(),had=new Set();
-    for(const B of BANDS(day)){const pool=POOL[B[2]].filter(k=>!had.has(k)&&KIND_[k].day<=day);while(pool.length){const k=pool.splice(r()*pool.length|0,1)[0],o=make(k,B,r,used);if(o){had.add(k);l.push(o);break}}}
+    const day=save.day,key=[day,save.forts.length,save.rigs,Biomes.top(),newbie()].join();if(memo&&memo.key===key)return memo.l;const l=[],r=seeded(day*7919+13),used=new Set(),had=new Set(),EASY=!newbie()?null:day===1?['salvage']:day===2?['salvage','courier','scout']:null;// new players start with jobs that are only driving and grabbing
+    for(const B of BANDS(day)){const pool=POOL[B[2]].filter(k=>!had.has(k)&&KIND_[k].day<=day&&(!EASY||EASY.includes(k)));while(pool.length){const k=pool.splice(r()*pool.length|0,1)[0],o=make(k,B,r,used);if(o){had.add(k);l.push(o);break}}}
     if(rigDue()){const o=make('rig',[[600,1500,1,0],[3500,8600,1,1],[3500,8600,2,2],[3500,8600,2,3],[11200,14000,3,4]][Math.min(save.rigs,Biomes.top())],r,used);if(o){o.who=o.title=BOSS[save.rigs%BOSS.length][0];l.unshift(o)}}
     memo={key,l};sel=0;return l}
   // ---- while driving ----

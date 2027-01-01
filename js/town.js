@@ -123,7 +123,7 @@ const Town=(()=>{
   const NEWS={garage:()=>Biomes.can()||Craft.ready()||Object.keys(UP).some(k=>save.up[k]<5&&COST[save.up[k]]<=save.bank),paint:()=>paints()>(save.seen.paint??1),crew:()=>save.crew.length>(save.seen.crew??0),badges:()=>tro()>(save.seen.badges??0),lot:()=>lot()&&!!(Rides.news&&Rides.news())};
   const tro=()=>save.badges.length+Finds.total(),paints=()=>Regions.R().p.length+Regions.R().c.length,lot=()=>typeof Rides!=='undefined'&&!!Rides.open;
   function signs(W,H){const s=home(W,H),el=$('town'),cs=getComputedStyle(el),L=parseFloat(cs.paddingLeft),R=W-parseFloat(cs.paddingRight),y=CAM.y,put=[];
-    for(const k of FAR){const q=SITE_[k],b=$('b_'+k);b.hidden=k==='lot'&&!lot();if(b.hidden)continue;const d=CAM.z-q.z,m=s.f/d,top=s.hor-(q.h-y)*m,bot=s.hor+(y-(q.y0||0))*m;let x0=s.cx+(q.x-q.w/2-s.x)*m,x1=s.cx+(q.x+q.w/2-s.x)*m,y0=Math.min(top,bot-46),y1=bot;if(x1-x0<64){const c=(x0+x1)/2;x0=c-32;x1=c+32}
+    for(const k of FAR){const q=SITE_[k],b=$('b_'+k);b.hidden=k==='lot'&&!lot()||newbie()&&!(k==='garage'||k==='board'||save.day>2&&(k==='roam'||k==='map'));if(b.hidden)continue;const d=CAM.z-q.z,m=s.f/d,top=s.hor-(q.h-y)*m,bot=s.hor+(y-(q.y0||0))*m;let x0=s.cx+(q.x-q.w/2-s.x)*m,x1=s.cx+(q.x+q.w/2-s.x)*m,y0=Math.min(top,bot-46),y1=bot;if(x1-x0<64){const c=(x0+x1)/2;x0=c-32;x1=c+32}
       const st=b.style;st.left=x0+'px';st.top=y0+'px';st.width=x1-x0+'px';st.height=y1-y0+'px';b.classList.toggle('new',!!(NEWS[k]&&NEWS[k]()));
       const tag=b.firstElementChild;tag.style.transform='';const w=tag.offsetWidth,h=tag.offsetHeight,c=(x0+x1)/2;let tx=clamp(c-w/2,pan?-1e4:L,pan?1e4:R-w),ty=Math.max(4,y0-h*.72);put.push({tag,x:tx,y:ty,w,h,x0,y0})}
     // names never sit on top of each other: the one further back moves up
@@ -136,7 +136,7 @@ const Town=(()=>{
   let busy=0;
   function go(k){if(performance.now()<busy)return;if(G.mode!=='garage'&&k!=='roam')open();busy=performance.now()+250;
     const wait=(fn)=>{glide(k);$('town').hidden=true;setTimeout(()=>{if(G.mode==='garage'&&at===k)fn()},330)};
-    if(k==='garage')wait(garage);else if(k==='board')typeof Missions!=='undefined'?wait(()=>Missions.board()):startRun();else if(k==='lot')wait(()=>Rides.open());else if(k==='roam')Regions.posts().length?wait(()=>Regions.outs()):startRun(true);
+    if(k==='garage')wait(garage);else if(k==='board'&&newbie()&&save.day===1)startRun(false,false,Missions.list()[0]);else if(k==='board')typeof Missions!=='undefined'?wait(()=>Missions.board()):startRun();else if(k==='lot')wait(()=>Rides.open());else if(k==='roam')Regions.posts().length?wait(()=>Regions.outs()):startRun(true);
     else if(k==='map')wait(()=>{show('maproom');p.x=HAVEN.x;p.z=HAVEN.z;p.h=Math.PI;Regions.room()});
     else wait(()=>{seen(k,k==='paint'?paints():k==='crew'?save.crew.length:tro());$('bookTitle').textContent=SITE_[k].n;$('haven').dataset.b=k;Book.set(k);show('haven')})}
   // the signs and the yard are wired up once; dragging looks around when the town is wider than the screen
