@@ -16,7 +16,7 @@ const fresh=()=>({day:1,bank:0,best:0,won:false,up:{engine:0,armor:0,cooling:0,g
 let save=fresh();
 try{const s=JSON.parse(localStorage.getItem('ash.save'));if(s&&s.up)save={...save,...s,rigs:s.rigs??Math.floor((s.day-1)/5),up:{...save.up,...s.up},st:{...save.st,...s.st}}}catch(e){}
 // ---- settings: kept apart from the save, so a new game does not reset them ----
-const DEFAULTS={vol:100,sfx:100,mus:75,turn:100,push:100,swap:0,buzz:1,shake:1,flash:1,pic:'auto',light:'auto',hard:1,radio:1},OPT={...DEFAULTS};
+const DEFAULTS={view:'behind',coast:1,vol:100,sfx:100,mus:75,turn:100,push:100,swap:0,buzz:1,shake:1,flash:1,pic:'auto',light:'auto',hard:1,radio:1},OPT={...DEFAULTS};
 try{const o=JSON.parse(localStorage.getItem('ash.opt'))||{};
   // settings saved before there were sliders
   if(o.mus===undefined&&o.music!==undefined)o.mus=[0,50,75,100][o.music];if(o.turn===undefined&&o.steer)o.turn=Math.round(o.steer*20)*5;if(o.vol===undefined&&localStorage.getItem('ash.mute')==='1')o.vol=0;
@@ -66,7 +66,7 @@ function startRun(roam,lesson,o){
   Object.assign(G,{mode:'run',cabin:true,moving:true,scrap:0,got:0,time:D.time,combo:0,comboT:0,homeward:false,radio:null,lock:null,hint:''});queue=[];
   run={fh:0,rk:1,atk:3,wave:0,stag:0,slo:0,style:0,kills:0,seen:{},spawn:16,caches:0,total:D.time,D,driven:0,teach:save.taught?9:0,warned:false};storm=0;slow=1;
   cacheMeshes.forEach((m,i)=>{const c=G.caches[i];m.visible=!!c&&!c.boss&&!c.task;m.beam.visible=!!c&&!c.boss;if(c&&!c.boss){m.position.set(c.x,terrain(c.x,c.z),c.z);m.rotation.y=i;m.beam.position.copy(m.position);c.m=m}});
-  G.L=danger(p.x,p.z);Quests.begin();Hits.clear();Life.clear();setMood(D.mood);Weather.start(lesson?2:roam?1+Math.random()*9|0:save.day);hero.visible=false;hood.visible=true;buildGuns(u.guns);show(null);Sound.setMode('run');Sound.setTune(save.day);
+  G.L=danger(p.x,p.z);Quests.begin();Hits.clear();Chase.reset();Life.clear();setMood(D.mood);Weather.start(lesson?2:roam?1+Math.random()*9|0:save.day);hero.visible=false;hood.visible=true;buildGuns(u.guns);show(null);Sound.setMode('run');Sound.setTune(save.day);
   Missions.ready();if(big)spawnRig();else for(const c of G.caches)if(!c.task)if(Math.random()<Math.min(.9,danger(c.x,c.z)*.2-.1))spawn(kind({gyro:9}),c.x+rr2(25),c.z+rr2(25),true);
   if(lesson)return;
   if(roam)say('No storm. Stop at the gate to bank scrap.');else say(Missions.opening(),big?WARN:AMBER);
@@ -126,10 +126,10 @@ function die(why){p.dead=.001;run.why=why;explode(p.x+Math.sin(p.h)*4,p.y+1,p.z+
 const MYBODY={offs:[-1.2,1.2],rad:1.05,m:1,I:4.2};
 const bodyOf=K=>K.body||(K.body=K.mass>10?{offs:[-8,-4,0,4,8],rad:2.1,m:K.mass,I:K.mass*40}:{offs:[-K.r*.65,K.r*.65],rad:K.r*.62,m:K.mass,I:K.mass*K.r*K.r*.75});
 // ---- jumps: three things hang in the air past each one, once per run ----
-const ARC=[[6,'gear'],[13,'gift'],[20,'gear']];let treatT=0;
+const ARC=[[5,'gear'],[11,'gift'],[17,'gear']];let treatT=0;
 function stepTreats(dt){
   if((treatT-=dt)<=0){treatT=.25;const near=[];if(!G.lesson)for(const t of tiles.values())for(const o of t.ramps){const d=Math.hypot(o.x-p.x,o.z-p.z);if(d<330)near.push([d,o])}near.sort((a,b)=>a[0]-b[0]);let n=0;
-    for(const[d,o]of near.slice(0,10))ARC.forEach(([f,kind],i)=>{const m=treats[n++],key=o.key+i,got=run.air&&run.air.has(key),lip=5*o.s+f;m.key=key;m.kind=kind==='gift'?o.gift:kind;m.visible=!got;m.geometry=GIFT[m.kind]||gearGeo;m.scale.setScalar(kind==='gift'?1.25:.8);m.base=o.y+2.5*o.s+.29*f-f*f/176+1;m.position.set(o.x+o.si*lip,m.base,o.z+o.co*lip)});
+    for(const[d,o]of near.slice(0,10))ARC.forEach(([f,kind],i)=>{const m=treats[n++],key=o.key+i,got=run.air&&run.air.has(key),lip=5*o.s+f;m.key=key;m.kind=kind==='gift'?o.gift:kind;m.visible=!got;m.geometry=GIFT[m.kind]||gearGeo;m.scale.setScalar(kind==='gift'?1.25:.8);m.base=o.y+2.5*o.s+.29*f-f*f/120+1;m.position.set(o.x+o.si*lip,m.base,o.z+o.co*lip)});
     for(;n<treats.length;n++)treats[n].visible=false;
     if(near.length&&near[0][0]<170&&!save.tipAir&&!G.radio&&!queue.length){save.tipAir=1;store();say('Hit the jumps. There are goodies in the air.')}}
   for(const m of treats)if(m.visible){m.rotation.y+=dt*2.4;m.position.y=m.base+Math.sin(G.t*2.6+m.position.x)*.15;if(p.dead)continue;
@@ -198,15 +198,15 @@ function stepFoe(e,dt){
     const Fx=Math.sin(run.fh),Fz=Math.cos(run.fh),al=-dx*Fx-dz*Fz,lat=dx*Fz-dz*Fx,cruise=Math.max(p.speed,7),n=run.lead||1,i=e.slot||0;
     let ta,tl,want;e.ph+=dt;
     if(e.guard){if(dist<135){for(const o of G.foes)if(o.guard&&Math.hypot(o.x-e.x,o.z-e.z)<60)o.guard=false;run.met=true}ta=al;tl=lat;want=0}
-    else if(e.type==='magpie'){ta=al+24;tl=Math.sin(e.ph*1.3)*13;want=Math.min(74,cruise+clamp((36-al)*.7,-9,17)+(al<4?14:0))}
-    else if(e.duck>0&&run.idle>20){e.duck-=dt;ta=tl=0;want=Math.max(36,p.speed+16);if(e.cd>0)e.duck=0}
+    else if(e.type==='magpie'){ta=al+24;tl=Math.sin(e.ph*1.3)*13;want=Math.min(62,cruise+clamp((36-al)*.7,-9,17)+(al<4?14:0))}
+    else if(e.duck>0&&run.idle>20){e.duck-=dt;ta=tl=0;want=Math.max(26,p.speed+13);if(e.cd>0)e.duck=0}
     else if(e.atk>0&&e.type==='bomber'){// runs straight at you, ticking faster as it closes
       e.atk-=dt;ta=al-14;tl=0;want=al>0?p.speed-17:p.speed+20;want=Math.max(want,3);e.tick=(e.tick||0)-dt;if(e.tick<0){e.tick=clamp(dist/70,.07,.5);Sound.play.beep(clamp(1.2-dist/60,.2,1));puff(e.x,e.y+2.9,e.z,{life:.12,s:1.6,s1:1,a:1,add:1,c:'#ff3a20',k:3})}
       if(dist<4.6){hurtFoe(e,1e4,false);return}}
     else if(e.atk>0){e.atk-=dt;ta=al>4?al-12:al+14;tl=al>7?0:-Math.sign(lat||1)*2;want=al>5?p.speed-(K.mass>1.8?11:14):p.speed+2;want=Math.max(want,al>5?3:9);if(al<-7)e.atk=0;
       if(Math.random()<dt*30)sparks(e.x-Math.sin(e.h)*2,e.y+.3,e.z-Math.cos(e.h)*2,1,.4)}
     else{const row=i/4|0,cols=Math.min(4,n-row*4),da=(e.type==='flamer'?15:K.mass>1.8?20:24)+row*11+(i%2)*5;
-      if(al<9){tl=Math.sign(lat||e.side)*(7.5+K.r);ta=al+24;want=cruise+(al<-20?30:21)}
+      if(al<9){tl=Math.sign(lat||e.side)*(7.5+K.r);ta=al+24;want=cruise+(al<-20?24:16)}
       else{tl=(i%4-(cols-1)/2)*7.5+(row%2)*3.5+Math.sin(e.ph*(e.type==='biker'?1.7:.95))*(e.type==='biker'?8:5);ta=al+17;want=cruise+clamp((da-al)*.8,-14,15)+Math.min(8,Math.abs(tl-lat)*.25)}}
     // you are bearing down on this one at full boost: it panics, holds its line and cannot pull away
     const prey=p.b>.5&&!p.dead&&!e.guard&&al>2&&al<70&&Math.abs(lat)<4+al*.3&&e.type!=='magpie';if(prey&&e.atk<=0)tl=lat*.2;
@@ -276,6 +276,8 @@ function stepPlayer(dt){
   const u=save.up,C_=Rides.stat;let st=(keys.right?1:0)-(keys.left?1:0);for(const t of Object.values(touches))if(t.side<0)st=t.s;
   if(p.dead){st=0;p.lever=0}
   // running dry drops the speed setting out of the red, and it stays out until you push it up again yourself
+  // thumb off the speed side: after a moment (so a tap to fire costs nothing) the setting falls away and the car rolls to a stop
+  const held_=!OPT.coast||keys.up||keys.down||Object.values(touches).some(t=>t.side>0||t.rev);p.idle=held_?0:(p.idle||0)+dt;const coast=p.idle>.22;if(coast)p.lever=Math.max(0,p.lever-2.6*dt);
   if(!keys.up)p.rekey=false;if(p.spent)p.lever=Math.max(Math.min(p.lever,CRUISE),p.lever-2*dt);
   st*=.55+.45*Math.abs(st);p.steer+=(st-p.steer)*Math.min(1,11*dt);p.lever=clamp(p.lever+((keys.up&&!((p.spent||p.rekey)&&p.lever>=CRUISE)?1:0)-(keys.down?1:0))*1.8*dt,0,1);
   // the boost tank: empties while you hold the lever in the red, fills again on its own once you let go
@@ -283,28 +285,28 @@ function stepPlayer(dt){
   const boost=p.lever>.8&&!p.spent&&!p.dead;if(boost&&p.b<.05)Sound.play.boost();p.b+=((boost?1:0)-p.b)*Math.min(1,5*dt);
   p.tank=clamp(p.tank+(boost?-.17*(has('boost')?.75:1)/(1+u.cooling*.26)/C_.tank:(.055+u.cooling*.007)*(has('fuel')?1.35:1))*dt,0,1);
   const K_=p.tire,flats=(K_[0]<=0)+(K_[1]<=0)+(K_[2]<=0)+(K_[3]<=0),tread=(K_[0]+K_[1]+K_[2]+K_[3])/4,limp=1-flats*.1;if(flats&&p.speed>4&&!p.dead)p.steer=clamp(p.steer+((K_[1]<=0)*.8+(K_[3]<=0)*.5-(K_[0]<=0)*.8-(K_[2]<=0)*.5)*.9*dt,-1,1);
-  const road=roadDist(p.x,p.z)<7.5,off=(road?1:Math.min(1.02,(.8+u.tires*.035)*C_.dirt))*limp,brake=p.lever<.06,cruise=(39+u.engine*2.2)*off*C_.cruise,top=(61+u.engine*3)*(road?1:Math.min(1.02,(.88+u.tires*.02)*C_.dirt))*limp*C_.top;
+  const road=roadDist(p.x,p.z)<7.5,off=(road?1:Math.min(1.02,(.8+u.tires*.035)*C_.dirt))*limp,brake=p.lever<.06&&!coast,cruise=(29+u.engine*1.8)*off*C_.cruise,top=(43+u.engine*2.4)*(road?1:Math.min(1.02,(.88+u.tires*.02)*C_.dirt))*limp*C_.top;
   if(p.speed>2&&p.air<=0){const n=p.speed*dt*(road?9e-6:2.4e-5)+(p.drift?.022*dt:0);for(let i=0;i<4;i++)if(K_[i]>0)hurtTire(i,n*(i>1?1.3:1))}p.cruise=cruise;p.top=top;
   // held past the bottom of the lever: brake to a stop, then back up
   {const T=Object.values(touches),press=T.some(t=>t.rev);if(press)p.lever=0;p.revHeld=press||!!keys.down;const held=!p.dead&&(press||brake&&(keys.down||T.some(t=>t.side>0&&t.over>10))),f=p.vx*Math.sin(p.h)+p.vz*Math.cos(p.h);p.rev=held&&f<1.5?p.rev+dt:0;if(p.rev>0){p.back=0;p.jam=0;if(p.rev>.18)run.reversed=true}}
-  const hill=1-.4*Math.sin(clamp(p.pitch,-.6,.6)),reverse=p.rev>.18,target=reverse?-11:p.back>0?-11:(boost?top:brake?0:clamp((p.lever-.06)/.62,0,1)*cruise)*hill;p.hop-=dt;p.loose-=dt;p.back-=dt;
+  const hill=1-.4*Math.sin(clamp(p.pitch,-.6,.6)),reverse=p.rev>.18,target=reverse?-11:p.back>0?-11:(boost?top:brake||coast?0:clamp((p.lever-.06)/.62,0,1)*cruise)*hill;p.hop-=dt;p.loose-=dt;p.back-=dt;
   const ground=p.air<=0;let v=Math.hypot(p.vx,p.vz);
   if(ground){
     const hard=Math.abs(p.steer),flick=brake&&!reverse&&hard>.45&&v>12;
-    p.drift=p.back<=0&&(flick||p.b>.5&&hard>.92&&v>40||p.drift&&v>11&&(hard>.6||Math.abs(p.slide)>.3));
+    p.drift=p.back<=0&&(flick||p.b>.5&&hard>.92&&v>30||p.drift&&v>11&&(hard>.6||Math.abs(p.slide)>.3));
     const grip=p.loose>0?2.2:p.drift?(flick?1.5:2.9)+u.tires*.15:((road?9:6.8)+u.tires*.6)*C_.grip*(.62+.38*Math.min(1,tread*1.25));
     const vf=tyres(p,dt,grip,p.loose>0?0:.6);v=Math.hypot(p.vx,p.vz);
     // engine and brakes change the speed along the way the car is travelling, so a slide keeps its momentum
     const fx=Math.sin(p.h),fz=Math.cos(p.h);
-    if(vf>2&&target>=0){const k=(v+clamp(target-v,-(brake?(flick?11:30):7)*dt,(boost?25:16+u.engine*1.6)*C_.pull*dt))/v;p.vx*=k;p.vz*=k}
-    else{const d=clamp(target-vf,-(vf>2?30:14)*dt,18*dt);p.vx+=fx*d;p.vz+=fz*d}
-    const rate=1.62*C_.turn*p.steer*Math.min(1,Math.abs(vf)/8)*(1-.42*Math.min(1,v/70))*(flick?1.6:p.drift?1.15:1)*(vf<-.5?-1:1);
+    if(vf>2&&target>=0){const k=(v+clamp(target-v,-(brake?(flick?11:30):coast?4.5+v*.06:7)*dt,(boost?25:16+u.engine*1.6)*C_.pull*dt))/v;p.vx*=k;p.vz*=k}
+    else{const d=clamp(target-vf,-(coast?6:vf>2?30:14)*dt,18*dt);p.vx+=fx*d;p.vz+=fz*d}
+    const rate=1.62*C_.turn*p.steer*Math.min(1,Math.abs(vf)/8)*(1-.42*Math.min(1,v/52))*(flick?1.6:p.drift?1.15:1)*(vf<-.5?-1:1);
     let want=-rate;if(p.back>0){const a=Math.atan2(p.hx,p.hz)-p.h;want=Math.sign(Math.sin(a)||1)*1.5}
     p.w+=(want-p.w)*Math.min(1,(p.loose>0?2.2:10)*dt);
     if(p.drift&&Math.abs(p.slide)>.16){if(!run.drift){run.dx=p.x;run.dz=p.z}run.drift=(run.drift||0)+dt;if(Math.random()<dt*40)for(const s of[-1,1])puff(p.x-fx*2-fz*s,p.y+.3,p.z-fz*2+fx*s,{life:1.1,s:.9,s1:4,a:.34,c:'#a8785a',vy:1})}
     else{if(run.drift>.7&&Math.hypot(p.x-run.dx,p.z-run.dz)>run.drift*11)award(Math.round(Math.min(6,run.drift)*9),'Drift '+run.drift.toFixed(1)+'s');run.drift=0}
     // nose against something: back out and swing clear
-    p.jam=!brake&&v<2.5&&p.hx!==undefined&&p.back<=0&&run.driven>10?p.jam+dt:0;if(p.jam>.8){p.jam=0;p.back=1}
+    p.jam=!brake&&p.lever>.1&&v<2.5&&p.hx!==undefined&&p.back<=0&&run.driven>10?p.jam+dt:0;if(p.jam>.8){p.jam=0;p.back=1}
     if(im0>0)im0-=dt;
   }else p.w+=(-p.steer*.55-p.w)*Math.min(1,.9*dt);
   p.h+=p.w*dt;const fx=Math.sin(p.h),fz=Math.cos(p.h);
@@ -401,12 +403,12 @@ function stepRules(dt){
   // giving up: stop at the gate and keep what you found
   if(!G.homeward&&!G.free&&!G.lesson&&run.driven>600&&(inTown||dh<HAVEN.r+14)&&!p.dead){if(p.speed<4&&inTown)return finish(true,true);run.quit=1}else run.quit=0;
   // first-drive prompts
-  G.hint='';if(!G.lesson&&!save.rk&&G.lock&&run.rk>=1&&run.fight)G.hint='Tap the windscreen to fire a missile';if(im0>0&&p.speed<6&&!p.dead)G.hint=p.rev>.18?'':'Hold REVERSE to back out';
+  G.hint='';if(!G.lesson&&!save.rk&&G.lock&&run.rk>=1&&run.fight)G.hint='Tap the screen to fire a missile';if(im0>0&&p.speed<6&&!p.dead)G.hint=p.rev>.18?'':'Hold REVERSE to back out';
   if(sd<34&&run.served!==G.shop&&!p.dead){G.hint='Stop under the roof for repairs';if(sd<12.5&&p.speed<6)return openShop(G.shop)}
   if(run.quit)G.hint='Stop here to give up the job';if(!G.lesson){Quests.step(dt);Missions.step(dt)}Life.step(dt);
   if(run.teach===0){G.hint='Slide your right thumb up to go';if(p.speed>12){run.teach=1;run.tt=0}}
   else if(run.teach===1){G.hint='Slide your left thumb to steer';run.tt+=(Math.abs(p.steer)+.12)*dt;if(run.tt>1){run.teach=2;run.tt=0}}
-  else if(run.teach===2&&p.speed>30){G.hint='Slide up into the red to boost';run.tt+=dt;if(p.b>.8||run.tt>7){run.teach=9;save.taught=true;store()}}
+  else if(run.teach===2&&p.speed>22){G.hint='Slide up into the red to boost';run.tt+=dt;if(p.b>.8||run.tt>7){run.teach=9;save.taught=true;store()}}
   // markers
   // current goal: home, or the nearest cache. Keep it until another is clearly closer, so the arrow never flits between two
   if(G.homeward)G.goal={x:HAVEN.x,z:HAVEN.z,c:'#9be886'};
@@ -472,7 +474,7 @@ const GIVES={
   armor:l=>'Health '+Math.round((100+l*35)*Rides.stat.hp)+(l>4?'':' to '+Math.round((135+l*35)*Rides.stat.hp)+', harder rams'),
   cooling:l=>'Boost lasts '+lasts(l)+(l>4?'':' to '+lasts(l+1))+' seconds',
   guns:l=>l>4?'Full power, '+(6+l+Rides.stat.missiles)+' missiles':'Guns '+Math.round(200/(4.6+l*2))+'% stronger, '+(7+l+Rides.stat.missiles)+' missiles',
-  tires:l=>l>4?'Best grip, hard to burst':'More grip, harder to burst'},mph=l=>Math.round((61+l*3)*2.4*Rides.stat.top),lasts=l=>((1+l*.26)/.17*Rides.stat.tank/(has('boost')?.75:1)).toFixed(0);
+  tires:l=>l>4?'Best grip, hard to burst':'More grip, harder to burst'},mph=l=>Math.round((43+l*2.4)*MPH*Rides.stat.top),lasts=l=>((1+l*.26)/.17*Rides.stat.tank/(has('boost')?.75:1)).toFixed(0);
 function upsHtml(cash){return Object.entries(UP).map(([k,v])=>{const l=save.up[k],c=COST[l];return`<button class="up" data-k="${k}" ${l>4?'disabled':''} ${c>cash?'data-poor':''}><span class="n">${v.name}<span class="d">${GIVES[k](l)}</span></span><span class="pips">${[0,1,2,3,4].map(i=>`<i${i<l?' class="on"':''}></i>`).join('')}</span><span class="c">${l>4?'Max':c}</span></button>`}).join('')}
 $('ups').onclick=e=>{const b=e.target.closest('.up');if(!b)return;const k=b.dataset.k,l=save.up[k],c=COST[l];if(l>4)return;if(save.bank<c){Sound.play.deny();b.classList.remove('no');void b.offsetWidth;b.classList.add('no');return}save.bank-=c;save.up[k]++;store();Sound.play.buy();garage();const n=document.querySelector(`[data-k=${k}]`);n.classList.add('yes');n.focus({preventScroll:true})};
 $('fixes').onclick=e=>{const b=e.target.closest('.up');if(!b)return;const k=b.dataset.f;if(!mend(k)){Sound.play.deny();b.classList.remove('no');void b.offsetWidth;b.classList.add('no');return}Sound.play.repair();shopDraw();document.querySelector(`[data-f=${k}]`).classList.add('yes')};
@@ -481,7 +483,7 @@ $('toUps').onclick=()=>{Sound.play.click();shopUps=!shopUps;shopDraw()};
 $('shopUps').onclick=e=>{const b=e.target.closest('.up');if(!b)return;const k=b.dataset.k,l=save.up[k],c=COST[l];if(l>4)return;if(cash()<c){Sound.play.deny();b.classList.remove('no');void b.offsetWidth;b.classList.add('no');return}pay(c);save.up[k]++;store();if(k==='armor'){p.maxHull+=35;p.hull+=35}fitOut();if(k==='guns')buildGuns(save.up.guns);paintHood();Sound.play.buy();shopDraw();$('shopUps').querySelector(`[data-k=${k}]`).classList.add('yes')};
 const tap=(id,fn)=>$(id).onclick=()=>{Sound.init();Sound.play.click();fn()};
 tap('go',()=>save.day>1||save.bank?Town.open():save.taught?Town.go('board'):Lesson.start());tap('learn',()=>Lesson.start());tap('ready',()=>Lesson.leave());tap('relearn',()=>Lesson.start());tap('guide',()=>Tour.open(Tour.ALL,()=>show('paused')));
-tap('drive',()=>Town.go('board'));tap('next',Town.open);tap('townOut',Town.back);tap('mapBack',Town.back);tap('again',()=>G.free?startRun(true):run.again?startRun(false,false,run.again):Town.go('board'));tap('take',()=>startRun(false,false,Missions.chosen()));tap('boardBack',Town.back);tap('lotBack',Town.back);tap('resume',resume);tap('quit',()=>{if(G.lesson)return Lesson.skip();Sound.setMode('menu');Town.open()});tap('back',title);tap('bookBack',Town.back);
+tap('drive',()=>Town.go('board'));tap('next',Town.open);tap('townOut',Town.back);tap('mapBack',Town.back);tap('again',()=>G.free?startRun(true):run.again?startRun(false,false,run.again):Town.go('board'));tap('take',()=>startRun(false,false,Missions.chosen()));tap('boardBack',Town.back);tap('lotBack',Town.back);tap('resume',resume);tap('view',()=>{OPT.view=OPT.view==='behind'?'seat':'behind';keepOpt();resume()});tap('quit',()=>{if(G.lesson)return Lesson.skip();Sound.setMode('menu');Town.open()});tap('back',title);tap('bookBack',Town.back);
 for(const b of document.querySelectorAll('#haven [data-tab]'))b.onclick=()=>{Sound.play.click();Book.set(b.dataset.tab)};
 $('bookBody').onclick=e=>{const b=e.target.closest('[data-p]');if(!b)return;save.paint=b.dataset.p;store();Sound.play.buy();Car.dress(hero,save.up);paintHood();Book.draw()};tap('leave',leaveShop);
 tap('fresh',()=>{$('fresh').hidden=true;$('sure').hidden=false});tap('keep',()=>{$('sure').hidden=true;$('fresh').hidden=false});tap('wipe',()=>{save=fresh();Chart.load();store();$('sure').hidden=true;title()});
@@ -491,8 +493,8 @@ const keepOpt=()=>{try{localStorage.setItem('ash.opt',JSON.stringify(OPT))}catch
 const slide=(k,n,lo,hi,say_=pct)=>({k,n,lo,hi,say:say_}),step_=(k,n,opts)=>({k,n,opts}),rate=v=>v+'%';
 const SET={
   sound:[slide('vol','Volume',0,100),slide('sfx','Engine and effects',0,100),slide('mus','Music',0,100)],
-  controls:[slide('turn','Steering speed',50,170,rate),slide('push','Speed slide',50,170,rate),step_('swap','Steer with',[[0,'Left thumb'],[1,'Right thumb']]),step_('buzz','Vibration',[[1,'On'],[0,'Off']])],
-  screen:[step_('shake','Camera shake',[[1,'Full'],[.4,'Less'],[0,'None']]),step_('flash','Bright flashes',[[1,'Full'],[0,'Softer']]),step_('pic','Picture',[['auto','Automatic'],['sharp','Sharpest'],['smooth','Smoothest']]),step_('light','Lighting',[['auto','Automatic'],['full','Full'],['simple','Simple'],['off','Off']])],
+  controls:[step_('coast','Let go to slow down',[[1,'On'],[0,'Off']]),slide('turn','Steering speed',50,170,rate),slide('push','Speed slide',50,170,rate),step_('swap','Steer with',[[0,'Left thumb'],[1,'Right thumb']]),step_('buzz','Vibration',[[1,'On'],[0,'Off']])],
+  screen:[step_('view','View',[['behind','Behind the car'],['seat','Driver\'s seat']]),step_('shake','Camera shake',[[1,'Full'],[.4,'Less'],[0,'None']]),step_('flash','Bright flashes',[[1,'Full'],[0,'Softer']]),step_('pic','Picture',[['auto','Automatic'],['sharp','Sharpest'],['smooth','Smoothest']]),step_('light','Lighting',[['auto','Automatic'],['full','Full'],['simple','Simple'],['off','Off']])],
   game:[step_('hard','Raiders',[[0,'Easy'],[1,'Normal'],[2,'Hard']]),step_('radio','Radio messages',[[1,'Normal'],[1.7,'Stay longer']])]};
 let optBack='title',optTab='sound';
 function optDraw(){for(const b of document.querySelectorAll('[data-opt]'))b.classList.toggle('on',b.dataset.opt===optTab);$('fit').hidden=optTab!=='screen';$('creds').hidden=optTab!=='sound';
@@ -527,7 +529,7 @@ $('pauseBtn').onclick=pause;document.addEventListener('visibilitychange',()=>{if
 // phones only unlock sound on a finished tap, and drop it again after calls or app switches
 for(const ev of['pointerup','touchend','click','keydown'])addEventListener(ev,()=>{if(Sound.state()!=='running')Sound.init()},true);
 const hud=Cockpit.canvas;
-hud.onpointerdown=e=>{e.preventDefault();if(G.mode!=='run')return;Sound.init();const r=hud.getBoundingClientRect(),x=e.clientX-r.left;const y=e.clientY-r.top,b=Cockpit.L.rev,rev=!!b&&x>b.x&&y>b.y;touches[e.pointerId]={side:x<r.width/2===!OPT.swap?-1:1,x:e.clientX,y:e.clientY,s:0,rev,t0:performance.now(),x0:e.clientX,y0:e.clientY};if(rev&&OPT.buzz&&navigator.vibrate)navigator.vibrate(12);try{hud.setPointerCapture(e.pointerId)}catch(_){}};
+hud.onpointerdown=e=>{e.preventDefault();if(G.mode!=='run')return;Sound.init();const r=hud.getBoundingClientRect(),x=e.clientX-r.left;const y=e.clientY-r.top,b=Cockpit.L.rev,rev=!!b&&x>b.x&&y>b.y&&y<(b.bottom||1e9);if(OPT.coast&&!rev&&x<r.width/2===!!OPT.swap&&!p.spent)p.lever=Math.max(p.lever,Math.min(CRUISE,p.speed/(p.cruise||29)*.62+(p.speed>2?.06:0)));touches[e.pointerId]={side:x<r.width/2===!OPT.swap?-1:1,x:e.clientX,y:e.clientY,s:0,rev,t0:performance.now(),x0:e.clientX,y0:e.clientY};if(rev&&OPT.buzz&&navigator.vibrate)navigator.vibrate(12);try{hud.setPointerCapture(e.pointerId)}catch(_){}};
 hud.onpointermove=e=>{const t=touches[e.pointerId];if(!t||t.rev)return;const W=hud.clientWidth,H=hud.clientHeight,m=Math.min(W,H);
   if(t.side<0){const w=m*.17/(OPT.turn/100),d=e.clientX-t.x;if(Math.abs(d)>w)t.x=e.clientX-Math.sign(d)*w;t.s=clamp((e.clientX-t.x)/w,-1,1)}else{const dy=e.clientY-t.y,raw=p.lever-dy*OPT.push/100/clamp(H*.17,85,135);p.lever=clamp(raw,0,p.spent?Math.max(CRUISE,p.lever):1);t.over=raw<0?Math.min(40,(t.over||0)+dy):0;t.y=e.clientY}};
 hud.onpointerup=e=>{const t=touches[e.pointerId];if(t&&!t.rev&&performance.now()-t.t0<280&&Math.hypot(e.clientX-t.x0,e.clientY-t.y0)<14){const L=Cockpit.L,r=hud.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;if(y<L.dashY+8*L.u||Math.hypot(x-L.W/2-L.A.wheel[0]*L.u,y-L.Y-L.A.wheel[1]*L.u)<40*L.u)fireRocket()}delete touches[e.pointerId]};hud.onpointercancel=e=>{delete touches[e.pointerId]};
@@ -542,21 +544,22 @@ const TURN=new T.Quaternion(0,1,0,0);// half turn about y
 let look=0,frame=0,sizeKey='',shown=0,slowAt=0,locked=false;renderer.shadowMap.autoUpdate=false;
 function draw(dt){
   const W=hud.clientWidth,H=hud.clientHeight;if(!W||!H)return;const L=Cockpit.measure(W,H);if(L.flip)touches={};
-  const inCar=G.cabin,h=inCar?L.glH:H,pr=Math.min(devicePixelRatio||1,quality),sk=[W,H,L.Y,pr].join();if(sk!==sizeKey){sizeKey=sk;renderer.setPixelRatio(pr);renderer.setSize(W,H,false);const s=renderer.domElement.style;s.width=W+'px';s.height=H+'px';const b=$('pauseBtn').style,q=L.pause;b.left=q.x-q.r+'px';b.top=q.y-q.r+'px';b.width=b.height=q.r*2+'px'}
+  const inCar=G.cabin,h=inCar?L.glH:H,pr=Math.min(devicePixelRatio||1,quality),sk=[W,H,L.Y,pr,inCar&&OPT.view].join();if(sk!==sizeKey){sizeKey=sk;renderer.setPixelRatio(pr);renderer.setSize(W,H,false);const s=renderer.domElement.style;s.width=W+'px';s.height=H+'px';const b=$('pauseBtn').style,q=L.pause;b.left=q.x-q.r+'px';b.top=q.y-q.r+'px';b.width=b.height=q.r*2+'px'}
   if(!OPT.flash){U.uFlash.value=Math.min(U.uFlash.value,.14)}
   Car.env(mood);
   setMood(mood,Math.max(storm,inCar?Weather.S.dust*.3:0),inCar?Weather.S.rain:0);hemi.intensity*=(1+U.uFlash.value)*(inCar?1:1.25+mood.lamp*1.3);
   let fx=p.x,fz=p.z;
   if(inCar){
-    const fast=clamp((p.speed-40)/35,0,1),sh=(p.shake*.13+fast*.004+p.b*.006)*OPT.shake,ex=p.x,ez=p.z,si=Math.sin(p.h),co=Math.cos(p.h),dead=p.dead?Math.min(1,p.dead*1.2):0;
+    const fast=clamp((p.speed-26)/26,0,1),sh=(p.shake*.13+fast*.004+p.b*.006)*OPT.shake,ex=p.x,ez=p.z,si=Math.sin(p.h),co=Math.cos(p.h),dead=p.dead?Math.min(1,p.dead*1.2):0;
+    if(Chase.on){Chase.pose(L,dt,sh);const[jx,jy]=Cockpit.shake(G);lens(W/2+jx*.5,L.hor+jy*.5,L.f*(1-.13*fast-.22*p.b),W,h)}else{Chase.leave();
     look+=((p.dead||p.speed<3?0:p.slide||0)*.22-look)*Math.min(1,7*dt);// eased, so hops over bumps never snap the view
     camera.position.set(ex+rr2(sh),p.y+1.5+Rides.stat.eye+p.susp+rr2(sh)-dead*.7,ez+rr2(sh));
     camera.rotation.set(p.pitch*.85-p.recoil*.002+rr2(sh*.15),p.h+Math.PI-look,-p.roll-p.steer*.012*Math.min(1,p.speed/30)+rr2(sh*.2)+dead*.5,'YXZ');
-    const fl=L.f*(1-.09*fast-.2*p.b),[jx,jy]=Cockpit.shake(G);lens(W/2+jx,L.hor+jy,fl,W,h);
+    const fl=L.f*(1-.13*fast-.22*p.b),[jx,jy]=Cockpit.shake(G);lens(W/2+jx,L.hor+jy,fl,W,h);
     const f=L.f,rise=(L.dashY-L.hor-43*L.u)/f*2.36;const zoom=L.f/fl;// the bonnet is bolted to the view like the dash; zoom cancels the lens widening
-    hood.position.set(0,-Math.max(.33,rise)*zoom,0).applyEuler(camera.rotation).add(camera.position);hood.quaternion.copy(camera.quaternion).multiply(TURN);hood.scale.set(zoom,zoom,1);
+    hood.position.set(0,-Math.max(.33,rise)*zoom,0).applyEuler(camera.rotation).add(camera.position);hood.quaternion.copy(camera.quaternion).multiply(TURN);hood.scale.set(zoom,zoom,1);hero.visible=false}
     G.dark=clamp((G.dark||0)+(mood.lamp>.8||storm>.55?1:-1)*.03,0,1);lamp.intensity=G.dark*(Car.grade(save.up)?28:19);lamp.position.set(ex+si*3.2,p.y+1.5,ez+co*3.2);lamp.target.position.set(ex+si*30,p.y-1,ez+co*30);
-  }else if(Town.pose(W,H)){fx=Town.x;fz=Town.z;lamp.intensity=0}
+  }else if(Chase.leave(),Town.pose(W,H)){fx=Town.x;fz=Town.z;lamp.intensity=0}
   else{
     const land=L.land,a=(G.mode==='garage'||G.mode==='over'?.75:.55)+Math.sin(shown*.12)*.45,x=-5,z=0,y=terrain(x,z),r=G.mode==='title'?8:L.land?5.9:7;fx=x;fz=z;
     hero.position.set(x,y,z);hero.rotation.set(0,.12,0);camera.position.set(x+Math.sin(a)*r,y+2.1,z+Math.cos(a)*r);camera.position.y=Math.max(camera.position.y,terrain(camera.position.x,camera.position.z)+.8);camera.lookAt(x,y+.85,z);
@@ -567,8 +570,8 @@ function draw(dt){
   const s=U.uSun.value,q=6;sun.target.position.set(Math.round((fx+Math.sin(p.h)*(inCar?45:0))/q)*q,terrain(fx,fz),Math.round((fz+Math.cos(p.h)*(inCar?45:0))/q)*q);sun.position.copy(sun.target.position).addScaledVector(s,200);
   Life.draw();frame++;{const c=camera.position,jump=Math.hypot(c.x-lastFill.x,c.z-lastFill.z)>300;stream(c.x,c.z,jump);Storm.look(inCar,dt);fill(camera,Storm.reach*(quality<1.5?.75:1),jump);for(const m of special)if(m.name==='beacon'&&U.uTime.value%1.6>.9)m.visible=false}
   Light.frame(dt,inCar);
-  renderer.autoClear=false;renderer.setViewport(0,0,W,H);renderer.clear();if(inCar){const[jx,jy]=Cockpit.jolt;Cabin.update(G,dt,L,camera);Cabin.solid(renderer,jx,jy,pr)}
-  renderer.shadowMap.needsUpdate=Storm.shadows;renderer.setViewport(0,H-h,W,h);renderer.render(scene,camera);renderer.setViewport(0,0,W,H);if(inCar)Cabin.glass(renderer);
+  renderer.autoClear=false;renderer.setViewport(0,0,W,H);renderer.clear();if(inCar&&!Chase.on){const[jx,jy]=Cockpit.jolt;Cabin.update(G,dt,L,camera);Cabin.solid(renderer,jx,jy,pr)}
+  renderer.shadowMap.needsUpdate=Storm.shadows;renderer.setViewport(0,H-h,W,h);renderer.render(scene,camera);renderer.setViewport(0,0,W,H);if(inCar&&!Chase.on)Cabin.glass(renderer);
   Cockpit.draw(G,dt);
 }
 let last=0,beat=16.67,owed=0;

@@ -21,7 +21,7 @@ const Missions=(()=>{
   };
   const POOL=[['salvage','courier','rescue','stunt','race','scout','hold'],['salvage','hunt','convoy','rescue','courier','scout','hold','race','fragile','cull','fort'],['hunt','fort','salvage','fragile','scout','convoy','cull','rescue'],['hunt','fort','salvage','cull','convoy','scout','fragile']];
   const BANDS=day=>day===1?[[650,1400,0],[650,1500,0],[1100,1900,0]]:day<4?[[700,1600,0],[1000,2200,1],[1700,3200,1],[3000,5200,2]]:[[700,1800,0],[1600,3600,1],[3200,6200,2],[6000,9500,3],...(day>7?[[9500,14300,3]]:[])];
-  const far=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z),O={x:HAVEN.x,z:HAVEN.z},PACE=34,mul=b=>1+.09*(b-1);
+  const far=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z),O={x:HAVEN.x,z:HAVEN.z},PACE=26,mul=b=>1+.09*(b-1);
   let memo=null,sel=0;
   // the places a job visits: one the right distance out, then others close by, each used once
   function chain(r,n,lo,hi,used,ok=q=>q.id!=='fort'){
@@ -39,7 +39,7 @@ const Missions=(()=>{
     else{const l=chain(r,o.n,lo,hi,used,kind==='fort'?q=>q.id==='fort'&&!save.forts.includes(q.n):kind==='scout'&&r()<.9?q=>q.id!=='fort'&&!save.found.includes(q.n):undefined);if(!l)return null;
       o.stops=l.map(q=>({x:q.x,z:q.z,r:q.r,name:q.name,n:q.n}));o.n=l.length;l.forEach(q=>used.add(q.n));len=trip(l);o.place=l[0].name;o.at=l.reduce((a,q)=>far(q,O)>far(a,O)?q:a)}
     if(kind==='hold')o.need=b>1?60:45;o.len=len;o.L=danger(o.at.x,o.at.z);
-    o.time=Math.round((27+(kind==='race'?len/42:len/PACE)+K.t*o.n+(kind==='fort'||kind==='hunt'||kind==='cull'?o.L*3*o.n:0))/5)*5;
+    o.time=Math.round((27+(kind==='race'?len/30:len/PACE)+K.t*o.n+(kind==='fort'||kind==='hunt'||kind==='cull'?o.L*3*o.n:0))/5)*5;
     o.pay=Math.round((150+len*.115)*mul(o.L)*K.k/10)*10;o.risk=clamp(Math.ceil((o.L+K.d)/2.1),1,5);o.title=K.title(o);o.text=K.text(o);return o}
   const rigDue=()=>Math.floor(save.day/5)>save.rigs;
   function list(){

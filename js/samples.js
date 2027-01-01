@@ -50,10 +50,10 @@ const Samples=(()=>{
       set(E.f.frequency,750+x*2400+load*1500+s.boost*1800);set(E.g.gain,on*e.vol*(.34+.12*x+.16*load+.1*s.boost),.1);done.eng=1}
     const B=make('boost',['rocket_loop'],()=>{const g=gain(0,out);loop('rocket_loop',g);return g});if(B)set(B.gain,on*s.boost*.3,.12);
     const W=make('wind',['wind'],()=>{const g=gain(0,out),f=low(500,g);loop('wind',f);return{g,f}});
-    if(W){set(W.g.gain,on?.05+Math.pow(v/75,2)*.38+s.storm*.6:s.storm*.2+.03,.2);set(W.f.frequency,350+v*16+s.storm*900);done.wind=1}
+    if(W){set(W.g.gain,on?.05+Math.pow(v/55,2)*.38+s.storm*.6:s.storm*.2+.03,.2);set(W.f.frequency,350+v*16+s.storm*900);done.wind=1}
     // rain from inside the car: the cabin recording opens up as it gets heavier, and the drumming on the roof joins in
     const C=make('rain',['rain_car','rain_roof'],()=>{const g=gain(0,out),f=low(1500,g),r=gain(0,out);pair('rain_car',f);pair('rain_roof',r);return{g,f,r}});
-    if(C){const k=on*(1+.25*Math.min(1,v/75));set(C.g.gain,k*Math.min(1,Math.pow(rn,.8)*1.15)*.62,.5);set(C.f.frequency,1400+rn*3600,.5);set(C.r.gain,k*rn*rn*.5,.6);done.rain=1}
+    if(C){const k=on*(1+.25*Math.min(1,v/55));set(C.g.gain,k*Math.min(1,Math.pow(rn,.8)*1.15)*.62,.5);set(C.f.frequency,1400+rn*3600,.5);set(C.r.gain,k*rn*rn*.5,.6);done.rain=1}
     const K=make('skid',['gravel','squeal'],()=>{const a=gain(0,out),b=gain(0,out);loop('gravel',a);loop('squeal',b);return{a,b}});
     if(K){const q=Math.max(0,s.slip-5);set(K.a.gain,on*Math.min(.5,q*.055));set(K.b.gain,on*Math.min(.09,Math.max(0,s.slip-9)*.012));done.skid=1}
     return done}

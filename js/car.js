@@ -45,7 +45,7 @@ diffuseColor.rgb=mix(own,rust,ru);`)
   function Kit(ts,seed=5){
     const P=[],Q=[],Cc=[],D=[],K=[],r=seeded(seed),col=new T.Color(),m=new T.Matrix4(),nm=new T.Matrix3(),q=new T.Quaternion(),e=new T.Euler(),a=new T.Vector3(),b=new T.Vector3(),c=new T.Vector3(),n=[new T.Vector3(),new T.Vector3(),new T.Vector3()];let st=[new T.Matrix4()];
     const top=()=>st[st.length-1],api={
-      get n(){return P.length/3},r,
+      get n(){return P.length/3},get at(){return top().clone()},r,
       in(M){st.push(top().clone().multiply(M));return api},out(){st.pop();return api},
       go(x,y,z,rx=0,ry=0,rz=0,s=1){return api.in(new T.Matrix4().compose(new T.Vector3(x,y,z),new T.Quaternion().setFromEuler(new T.Euler(rx,ry,rz)),new T.Vector3(s,s,s)))},
       add(g0,f,x=0,y=0,z=0,rx=0,ry=0,rz=0,sx=1,sy=sx,sz=sx){
@@ -88,7 +88,9 @@ diffuseColor.rgb=mix(own,rust,ru);`)
 
   const knob=(t,g=1,i=0)=>t>1?.034+t*.004:g===0&&i>1?0:.012,tyreR=t=>.43+t*.022,
     lift=u=>{const t=u.tires,R=tyreR(t)+(grade(u)===0?.05:0);return Math.max(0,R*2+knob(t)-.93)},archR=t=>.6+t*.015,ARCH=.45;
-  function wheel(k,x,z,t,i,g){// tyre, rim, nuts. Four odd ones at first
+  let apart=null;// while set, wheels are listed instead of built in, and the guns are left off
+  const split=fn=>{apart=[];fn();const l=apart;apart=null;return l.map(([M,...a])=>{const k=Kit(1.4,9);k.in(M);wheel(k,...a);const geo=k.done();geo.computeBoundingBox();const at=geo.boundingBox.getCenter(new T.Vector3()),r=(geo.boundingBox.max.y-geo.boundingBox.min.y)/2;geo.translate(-at.x,-at.y,-at.z);geo.computeBoundingSphere();return{geo,at,r}})};
+  function wheel(k,x,z,t,i,g){if(apart)return void apart.push([k.at,x,z,t,i,g]);// tyre, rim, nuts. Four odd ones at first
     const odd=g===0?[0,.035,-.02,.05][i]:0,R_=tyreR(t)+odd,w=(.26+t*.032)*(g===0&&i===1?.75:1),s=Math.sign(x);k.go(x+s*(w/2-.08+t*.005),R_,z,0,0,s*1.571);// local +y points inboard
     const o=-1;k.add(turn([[R_*.6,-w/2],[R_*.86,-w/2-.012],[R_*.965,-w*.38],[R_,-w*.2],[R_,w*.2],[R_*.965,w*.38],[R_*.86,w/2+.012],[R_*.6,w/2]],26,false),F.rubber);
     const nb=t>3?18:t>1?22:26,kn=knob(t,g,i);if(kn)for(let q=0;q<nb;q++)for(const sd of[-1,1]){const a=(q+(sd>0?.5:0))/nb*6.2832;k.add(slab(R_*4.1/nb,w*.42,kn*2),F.rubber,Math.sin(a)*R_,sd*w*.27,Math.cos(a)*R_,0,a,sd*.22)}
@@ -216,7 +218,7 @@ diffuseColor.rgb=mix(own,rust,ru);`)
   let panes=null;
   // put her together again after anything changes
   function dress(hero,u){hero.geometry.dispose();hero.geometry=heroGeo(u);if(!panes){panes=new T.Mesh(glassGeo(),glassMat(grade(u)));panes.renderOrder=3;hero.add(panes)}panes.material=glassMat(grade(u));panes.position.y=lift(u)}
-  function gunParts(k,l){const r=.024+l*.002,o=l>2?[-.042,.042]:[0],m=l>3?F.steel:l>1?F.dark:F.iron;
+  function gunParts(k,l){if(apart)return;const r=.024+l*.002,o=l>2?[-.042,.042]:[0],m=l>3?F.steel:l>1?F.dark:F.iron;
     k.add(box(.13,.1,.42,.02),l>3?F.paint(paintJob()[1],.3):F.iron,0,0,0);k.add(box(.12,.014,.26,.005),l?F.steel:F.wood,0,.055,-.02);k.add(cyl(.045,.06,.12,10),F.dark,0,-.1,.05);for(const z of[-.15,.12])for(const s of[-1,1])bolt(k,s*.066,.01,z,.01,0,1.571);
     for(const x of o){k.add(cyl(r,r,.86,10),m,x,.01,.58,1.571);k.add(turn([[r*1.05,-.07],[r*1.7,-.06],[r*1.7,.07],[r*1.05,.075]],10),F.dark,x,.01,.95,1.571);k.add(cyl(r*1.55,r*1.55,.32,10),F.dark,x,.01,.36,1.571);if(l>1)for(let i=0;i<5;i++)k.add(donut(r*1.6,.004,4,10),F.steel,x,.01,.24+i*.06)}
     if(l===0){for(const z of[-.08,.05])k.add(box(.14,.112,.03,.01),F.tape,0,0,z);k.add(tube([[-.08,.04,-.2],[-.12,.08,-.1],[-.1,.0,.12]],.008,5,10),F.paint('#b8321c',0))}
@@ -224,5 +226,5 @@ diffuseColor.rgb=mix(own,rust,ru);`)
     if(l>4)k.add(box(.026,.022,.07,.006),F.glow('#e0321c',.3),0,.07,.12)}
   const gunGeo=l=>{const k=Kit(1.4,7);gunParts(k,l);return k.done()};
   const hoodGeo=u=>{US.uRust.value=wear(u);const k=Kit(.95,31);bonnet(k,u,true);return k.done()};
-  return{BODY,material,track,env,US,Kit,F,box,slab,cyl,ball,donut,cone,turn,weld,tube,spring,plate,sheet,bar,bolt,grade,sum,wear,heroGeo,dress,lift,tyreR,archR,knob,hoodGeo,gunGeo,JUNK,wheel,gunParts,engineBlock,panel,glassMat};
+  return{BODY,material,track,env,US,Kit,F,box,slab,cyl,ball,donut,cone,turn,weld,tube,spring,plate,sheet,bar,bolt,grade,sum,wear,heroGeo,dress,lift,tyreR,archR,knob,hoodGeo,gunGeo,JUNK,wheel,split,deck:u=>1.06+lift(u),gunParts,engineBlock,panel,glassMat};
 })();

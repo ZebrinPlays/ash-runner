@@ -14,11 +14,12 @@ const Cockpit=(()=>{
     const u=land?Math.min((W-pad*2)/720,Y/390):Math.min(W/390,Y/750),top=land?-170:-278,flip=land!==wasLand;wasLand=land;
     const dashY=Y+top*u,safe=(W/2-pad)/u,A={...PLACE[land?'land':'port']};if(land){A.wheel=[-safe+118,-36,.95];const e=clamp(safe-354,0,26)*.5;A.speed=[safe-90,-101,.97];A.rev=[safe-92,-24,.9];A.boost=[-103-e,-85,1.42];A.scope=[136+e,-101,1];A.pause=[128+e,-36,.88];A.tyres=[175+e,-32,.92]}
     const cw=(land?232:206)*u,ch=40*u,cy=land?H*.02+3*u:Math.max(H*.02+3*u,st+3*u);
-    return L={W,H,Y,st,land,pad,u,top,flip,A,safe,dashY,hor:land?(Y+(top-15)*u)*.54:Math.max(H*.36,st+(dashY-st)*.5),f:land?Math.max(H*.95,W*.5):Math.min(W,H)*.92,glH:Math.min(H,Math.ceil(dashY+26*u)),comp:{x:W/2,y:cy,w:cw,h:ch},pause:{x:W/2+A.pause[0]*u,y:Y+A.pause[1]*u,r:Math.max(24,21*u)},rev:{x:W/2+(A.rev[0]-84*A.rev[2])*u,y:Y+(A.rev[1]-27*A.rev[2])*u}};// reverse: from here to the corner of the screen
+    L={W,H,Y,st,land,pad,u,top,flip,A,safe,dashY,hor:land?(Y+(top-15)*u)*.54:Math.max(H*.36,st+(dashY-st)*.5),f:land?Math.max(H*.95,W*.5):Math.min(W,H)*.92,glH:Math.min(H,Math.ceil(dashY+26*u)),comp:{x:W/2,y:cy,w:cw,h:ch},pause:{x:W/2+A.pause[0]*u,y:Y+A.pause[1]*u,r:Math.max(24,21*u)},rev:{x:W/2+(A.rev[0]-84*A.rev[2])*u,y:Y+(A.rev[1]-27*A.rev[2])*u}};// reverse: from here to the corner of the screen
+    return Chase.on?Chase.layout(L):L
   }
   const CRACKS=(()=>{const r=seeded(5),l=[];for(let k=0;k<4;k++){const cx=[.78,.22,.6,.4][k],cy=[.4,.62,.75,.3][k];for(let i=0;i<9;i++){let a=i*.7+r()*.4,x=cx,y=cy;const p=[[x,y]];for(let s=0;s<4;s++){a+=(r()-.5)*.7;x+=Math.cos(a)*(.03+r()*.05);y+=Math.sin(a)*(.03+r()*.05);p.push([x,y])}l.push({k,p})}}return l})();
   const sight={e:null,r:0};
-  const shakeAmp=G=>OPT.shake*Math.min(24,(G.p.shake*13+clamp((G.p.speed-40)/35,0,1)*1.1+G.p.b*2)*(G.moving?1:0));
+  const shakeAmp=G=>OPT.shake*Math.min(24,(G.p.shake*13+clamp((G.p.speed-26)/26,0,1)*1.1+G.p.b*2)*(G.moving?1:0));
   // one shake per frame, shared by the dash and the bonnet so they move as one piece
   function shake(G){const a=shakeAmp(G);jx=rr2(.5)*a;jy=rr2(.5)*a;return[jx,jy]}
   // G: game state snapshot, see game.js
@@ -29,18 +30,19 @@ const Cockpit=(()=>{
   function draw(G,dt){
     const W=c.clientWidth,H=c.clientHeight,d=Math.min(devicePixelRatio||1,2);if(c.width!==Math.round(W*d)||c.height!==Math.round(H*d)){c.width=Math.round(W*d);c.height=Math.round(H*d)}
     g.setTransform(d,0,0,d,0,0);g.clearRect(0,0,W,H);if(!G.cabin)return;
-    const{u}=L,p=G.p,fast=clamp((p.speed-40)/35,0,1),live=G.mode==='run'?dt:0;g.save();pane();
+    const{u}=L,p=G.p,fast=clamp((p.speed-26)/26,0,1),live=G.mode==='run'?dt:0,out=Chase.on;g.save();if(!out)pane();
     if(fast+p.b>.05){const Q=Math.max(W,L.dashY)*.62,n=8+p.b*34;for(let i=0;i<n;i++){const an=Math.random()*6.283,r0=Q*(.5+Math.random()*.4),r1=r0*(1.06+p.b*.25);line(W/2+Math.cos(an)*r0,L.hor+Math.sin(an)*r0,W/2+Math.cos(an)*r1,L.hor+Math.sin(an)*r1,1+p.b,'rgba(255,232,205,'+(.05+.17*p.b)*Math.random()+')')}}
+    if(out)Chase.rain(g,L);else{
     g.strokeStyle='rgba(255,236,205,.045)';g.lineWidth=13*u;for(const x of[.2,.3,.74]){g.beginPath();g.moveTo(W*x,0);g.lineTo(W*(x-.12),L.dashY);g.stroke()}
     const dm=1-p.hull/p.maxHull,ck=dm>.8?4:dm>.6?3:dm>.4?2:dm>.22?1:0;g.lineWidth=1.1;for(const l of CRACKS)if(l.k<ck){g.strokeStyle='rgba(255,240,220,.42)';g.beginPath();l.p.forEach(([x,y],i)=>g[i?'lineTo':'moveTo'](x*W,y*L.dashY));g.stroke()}
-    Weather.glass(g,L,live,p,jx,jy);Storm.glass(g,L,live);Hits.glass(g,L);
+    Weather.glass(g,L,live,p,jx,jy);Storm.glass(g,L,live);Hits.glass(g,L)}
     // the sight closes round whatever the guns have found, and fills as it breaks up
     if(G.mode==='run'&&G.lock&&!p.dead&&!G.lock.gone){const k=G.lock,r=clamp(k.r*1.35,13*u,H*.2),new_=sight.e!==k.e;if(new_){sight.e=k.e;sight.r=r*2.2}sight.r+=(r-sight.r)*Math.min(1,dt*14);const R=sight.r,on=run.rk>=1,col=on?'255,96,56':'255,214,140',x=k.x+jx,y=k.y+jy;
       if(y<L.dashY+10){g.lineCap='round';g.lineWidth=2.4*u;g.strokeStyle='rgba(30,14,8,.35)';for(let i=0;i<4;i++){const a=.785+i*1.571;g.beginPath();g.arc(x+1,y+1,R,a-.3,a+.3);g.stroke()}g.strokeStyle='rgba('+col+',.9)';for(let i=0;i<4;i++){const a=.785+i*1.571;g.beginPath();g.arc(x,y,R,a-.3,a+.3);g.stroke()}
         g.lineWidth=3*u;g.strokeStyle='rgba('+col+',.55)';g.beginPath();g.arc(x,y,R+5*u,-1.571,-1.571+6.283*k.f);g.stroke()}}else sight.e=null;
     g.restore();
     if(U.uFlash.value>.15){g.fillStyle='rgba(214,228,255,'+Math.min(.22,U.uFlash.value*.13)+')';g.fillRect(0,0,W,H)}
-    Hits.draw(g,W,H);
+    Hits.draw(g,W,H);if(out)Chase.hud(g,L,dt);
   }
   let fontsReady=0;if(document.fonts)document.fonts.load('16px "Patrick Hand SC"').then(()=>fontsReady=1,()=>{});
   return{measure,draw,shake,clock:t=>Cabin.clock(t),get fonts(){return fontsReady},canvas:c,get L(){return L},get jolt(){return[jx,jy]}};

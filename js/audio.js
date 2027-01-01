@@ -43,12 +43,12 @@ const Sound=(()=>{
   const set=(p,v,t=.06)=>p.setTargetAtTime(v,ax.currentTime,t);
   function drive(s){// s: {speed,throttle,boost,slip,storm,on}
     if(!ax)return;
-    const g=[0,13,25,38,52,200];let i=0;while(s.speed>g[i+1])i++;
-    const rpm=s.on?.28+.72*Math.min(1,(s.speed-g[i])/(Math.min(g[i+1],78)-g[i]))*(i?.75:1)+(i?.2:0):0;
+    const g=[0,9,18,28,38,200];let i=0;while(s.speed>g[i+1])i++;
+    const rpm=s.on?.28+.72*Math.min(1,(s.speed-g[i])/(Math.min(g[i+1],58)-g[i]))*(i?.75:1)+(i?.2:0):0;
     const real=typeof Samples==='undefined'?{}:Samples.drive(s,rpm);// layers a recording has taken over
     for(const[o,m]of eng)set(o.frequency,(34+rpm*78+s.boost*20)*m);
     set(engF.frequency,220+rpm*700+s.throttle*500+s.boost*1500);set(engGain.gain,s.on&&!real.eng?.1+.07*s.throttle+.07*s.boost:0,.1);
-    set(wind.gain,real.wind?0:s.on?.03+Math.pow(s.speed/75,2)*.22+s.storm*.3:s.storm*.1+.015,.2);set(windF.frequency,300+s.speed*9+s.boost*500);
+    set(wind.gain,real.wind?0:s.on?.03+Math.pow(s.speed/55,2)*.22+s.storm*.3:s.storm*.1+.015,.2);set(windF.frequency,300+s.speed*9+s.boost*500);
     const rn=real.rain?0:s.rain||0;set(rainG.gain,s.on?Math.min(1,rn*1.6)*.34:0,.5);set(roofG.gain,s.on?rn*rn*.34:0,.6);set(washG.gain,s.on?rn*.035:0,.6);
     set(skid.gain,s.on&&!real.skid?Math.min(.13,Math.max(0,s.slip-5)*.014):0);
   }
