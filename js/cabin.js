@@ -1,3 +1,5 @@
+// the row of lamps under the radio: one for each part of the job, eight at most
+const lampsOf=G=>Math.max(1,Math.min(8,G.mission?G.mission.need:G.caches.length));
 // The inside of the car, modelled. Everything you read or press is a part bolted to the dash. It is laid out in the same units as Cockpit
 // (origin bottom centre, y down, 1 unit = L.u pixels) and pushed back to its true depth, so thumbs find things where they look.
 const Cabin=(()=>{
@@ -96,7 +98,7 @@ const Cabin=(()=>{
     {const M=inst('radio');k.in(M).go(74,-32,0);const f=gr<1?F.wood:gr<3?F.paint('#6a4a35',.7):F.hide('#5a3324');k.add(box(150,66,24,6),f,0,0,-3);k.add(box(138,45,8,3),F.dark,0,4.5,8);for(const y of[23.4,-15.4])k.add(box(136,4,7,1.5),gr>2?F.chrome:F.iron,0,y,12);for(const x of[-67,67])k.add(box(4,42,7,1.5),gr>2?F.chrome:F.iron,x,4,12);
       for(const x of[-62,-44]){k.add(turn([[5.4,0],[5.4,6],[4.2,8],[.01,8.2]],16),gr>1?F.brass:F.plastic,x,-24.5,9,1.571);k.add(box(1,4,1,.3),F.glow('#f0dfb6',.2),x+1,-22.5,17.4)}
       if(gr<2){for(const s of[-1,1])k.add(slab(12,70,.8),F.tape,s*58,0,16.2,0,0,s*.05);k.add(tube([[70,28,-6],[78,60,-8],[70,96,-30]],1,5,16),F.steel)}for(const s of[-1,1])for(const y of[-28,28])bolt(k,s*70,y,9.4,2);k.out();k.out();
-      sc.quad(M,74,-27.5,12.4,130,37,D.radio.r);pr.quad(M,62,-57,9.6,30,9.5,tag('caches',30,9.5));W_.got=mesh(Print().quad(M,112,-56.8,9.8,54,12,D.got.r).done(),LCD);W_.pips=new T.InstancedMesh(ball(2.9,10),new T.MeshBasicMaterial({toneMapped:false}),8);W_.pips.castShadow=false;const o=grp(M);o.add(W_.pips);const n=Math.max(1,G.caches.length),w=Math.min(9.4,56/n),q=new T.Matrix4();for(let i=0;i<8;i++){W_.pips.setMatrixAt(i,q.makeTranslation(84+w*(i+.5),-56.5,9));W_.pips.setColorAt(i,_c.set('#24403f'))}W_.pips.count=G.free?0:Math.min(8,n);W_.pips.frustumCulled=false}
+      sc.quad(M,74,-27.5,12.4,130,37,D.radio.r);pr.quad(M,62,-57,9.6,30,9.5,tag(G.mission&&G.mission.kind!=='salvage'?'job':'caches',30,9.5));W_.got=mesh(Print().quad(M,112,-56.8,9.8,54,12,D.got.r).done(),LCD);W_.pips=new T.InstancedMesh(ball(2.9,10),new T.MeshBasicMaterial({toneMapped:false}),8);W_.pips.castShadow=false;const o=grp(M);o.add(W_.pips);const n=lampsOf(G),w=Math.min(9.4,56/n),q=new T.Matrix4();for(let i=0;i<8;i++){W_.pips.setMatrixAt(i,q.makeTranslation(84+w*(i+.5),-56.5,9));W_.pips.setColorAt(i,_c.set('#24403f'))}W_.pips.count=G.free?0:Math.min(8,n);W_.pips.frustumCulled=false}
     // radar: a green tube
     {const M=inst('scope');k.in(M);pod(k,35.5,gr<1?0:gr<3?1:2);if(gr<1)k.add(tube([[-30,-34,0],[-40,-52,10],[-26,-60,8],[-20,-74,-6]],2.4,6,22),F.paint('#d9a628',0));k.out();W_.scope=mesh(Print().disc(M,0,0,3,35.5,[0,0,1,1]).done(),TUBE);lens(M,35.5)}
     // health: a glass pipe of green, red cross at the end of it
@@ -204,7 +206,7 @@ const Cabin=(()=>{
   const hq=new T.Quaternion(),S={sway:0,sv:0,hull:1,ghost:1,tank:1,roll:0,side:0,gx:0,fl:0};
   const ease=(a,b,k)=>a+(b-a)*Math.min(1,k),dialA=f=>-(A0+clamp(f,0,1)*AS);
   function update(G,dt,l,view){
-    L=l;const u=save.up,ks=[L.W,L.H,L.pad,L.Y,L.st,Cockpit.fonts,Object.values(u).join(''),save.paint,save.day,!!G.free,G.caches.length].join();if(ks!==key){key=ks;build(G)}
+    L=l;const u=save.up,ks=[L.W,L.H,L.pad,L.Y,L.st,Cockpit.fonts,Object.values(u).join(''),save.paint,save.day,!!G.free,lampsOf(G),G.mission&&G.mission.kind==='salvage'].join();if(ks!==key){key=ks;build(G)}
     const p=G.p,blink=G.t%.44<.24;
     // the same sun that lights the desert comes through this windscreen
     hq.copy(view.quaternion).invert();dir.target.position.set(0,-140,-Zd);dir.position.copy(U.uSun.value).applyQuaternion(hq).multiplyScalar(1300).add(dir.target.position);dir.color.copy(sun.color);dir.intensity=sun.intensity*1.05;dir.castShadow=sun.castShadow;fill_.color.copy(hemi.color);fill_.groundColor.copy(hemi.groundColor);fill_.intensity=hemi.intensity*.85*(1-.05*G.dark);
@@ -220,7 +222,7 @@ const Cabin=(()=>{
     // health
     const f=p.hull/p.maxHull;S.hull=ease(S.hull,f,dt*9);S.ghost=S.ghost<S.hull?S.hull:ease(S.ghost,S.hull,dt*1.6);const lo=S.hull<.3,len=(m,v,r)=>{const l=76*clamp(v,.004,1);m.scale.set(r,l,r);m.position.x=33+l/2};len(W_.fluid,S.hull,5.6);len(W_.ghost,S.ghost,5);W_.fluid.material.color.set(lo?(blink?'#ff6a4a':'#a8301c'):S.hull<.6?'#e09a35':'#7fbe58');
     W_.ty.forEach((m,i)=>{const t=p.tire[i];m.material.color.set(t<=0?(blink?'#ff5a3a':'#5a1c14'):t<.35?'#e2583a':t<.7?'#e8b04a':'#8fc46a');m.scale.set(1,1,t<=0?.4:1)});
-    W_.shell.visible=p.rockets>0;for(let i=0;i<W_.pips.count;i++)W_.pips.setColorAt(i,_c.set(i<G.got?K.cyan:'#1f3534'));W_.pips.instanceColor.needsUpdate=true;W_.got.visible=!!G.free;
+    W_.shell.visible=p.rockets>0;const M_=G.mission,lit=M_?Math.floor(Math.min(1,M_.done/M_.need)*W_.pips.count+.001):G.got;for(let i=0;i<W_.pips.count;i++)W_.pips.setColorAt(i,_c.set(i<lit?K.cyan:'#1f3534'));W_.pips.instanceColor.needsUpdate=true;W_.got.visible=!!G.free;
     // swing
     const acc=clamp(-p.steer*Math.min(1,p.speed/20)*1.1,-1,1);S.sv+=((acc-S.sway)*32-S.sv*2.6)*dt+rr2(p.shake*.4+p.speed*.0006);S.sway=clamp(S.sway+S.sv*dt,-1.3,1.3);W_.skull.rotation.z=-S.sway;W_.skull.rotation.x=clamp(p.pitch*1.4,-.5,.5);if(W_.cactus){W_.cactus.rotation.z=-S.sway*.3;W_.cactus.rotation.x=clamp(p.pitch,-.3,.3)}
     compass(G,dt);

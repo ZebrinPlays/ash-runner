@@ -36,7 +36,7 @@ const Life=(()=>{
     // lightning in a thunderstorm
     if(Weather.S.kind.bolt&&Weather.S.rain>.25){if(L.warn<=0)L.t-=dt;if(L.t<0&&L.warn<=0){const lead=1.15,a=Math.random()<.45;L.x=p.x+p.vx*lead+rr2(a?5:26);L.z=p.z+p.vz*lead+rr2(a?5:26);const f=G.foes.filter(o=>o.alive&&!o.K.still);if(f.length&&Math.random()<.4){const o=pick(f);L.x=o.x+o.vx*lead;L.z=o.z+o.vz*lead}L.warn=lead;L.t=5+Math.random()*7;mark.visible=true;Sound.play.beep(.5)}}
     if(L.warn>0){L.warn-=dt;const k=1-L.warn/1.15;mark.position.set(L.x,terrain(L.x,L.z)+.5,L.z);mark.scale.setScalar(9-5*k);mark.material.opacity=.25+.75*k*(G.t%.12<.07?1:.55);
-      if(L.warn<=0){mark.visible=false;L.show=.22;bolt_.geometry.dispose();bolt_.geometry=boltGeo();bolt_.position.set(L.x,terrain(L.x,L.z),L.z);bolt_.visible=true;U.uFlash.value=1.4;Sound.play.thunder();explode(L.x,terrain(L.x,L.z)+.5,L.z,1);shockwave(L.x,L.z,16);const d=Math.hypot(L.x-p.x,L.z-p.z);if(d<5.5)hurt(12+save.day*.4,'Struck by lightning');for(const f of[...G.foes])if(f.alive&&Math.hypot(f.x-L.x,f.z-L.z)<8)hurtFoe(f,120,false)}}
+      if(L.warn<=0){mark.visible=false;L.show=.22;bolt_.geometry.dispose();bolt_.geometry=boltGeo();bolt_.position.set(L.x,terrain(L.x,L.z),L.z);bolt_.visible=true;U.uFlash.value=1.4;Sound.play.thunder();explode(L.x,terrain(L.x,L.z)+.5,L.z,1);shockwave(L.x,L.z,16);const d=Math.hypot(L.x-p.x,L.z-p.z);if(d<5.5)hurt(12+G.L*.4,'Struck by lightning');for(const f of[...G.foes])if(f.alive&&Math.hypot(f.x-L.x,f.z-L.z)<8)hurtFoe(f,120,false)}}
     if(L.show>0){L.show-=dt;boltMat.opacity=Math.min(1,L.show*8)*(Math.random()<.3?.4:1);if(L.show<=0)bolt_.visible=false}
   }
   function draw(){// matrices for the instanced things

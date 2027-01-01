@@ -23,7 +23,7 @@ const Tour=(()=>{
     boost:['Boost tank','Empties while you boost and fills again when you ease off. Ram raiders while boosting to smash them and win some back. Run it dry and you drop back to normal speed. Wait for the chime, then push up again to boost.'],
     wheel:['Wheel and missile button','Slide your left thumb to steer. Tap the glass, or this red button, to fire a missile. The ring round it fills as the next one loads.'],
     hull:['Health','How much more damage you can take. At zero you are wrecked and lose half your scrap. Repair kits and repair shops fill it up.'],
-    storm:['Storm clock','Time until the ash storm arrives. Be home before it reaches zero, or the storm eats your car.'],
+    storm:['Storm clock','Time until the ash storm arrives. At zero you can barely see, and a full health bar lasts 20 seconds.'],
     scrap:['Scrap','Your money from this run. It turns green to show what you just earned. Get home to keep it, then buy upgrades in the garage.'],
     shots:['Missiles','How many you have left. Your guns never run out, missiles do. Wrecked raiders sometimes drop more.'],
     caches:['Caches','One light for every cache you need today. When they are all lit, the compass turns green and points home.'],
@@ -86,7 +86,7 @@ const Lesson=(()=>{
     Tour.open(['storm','scrap','caches','scope','tyres','pause'],()=>show('learned'))}
   function skip(){save.taught=true;store();G.lesson=false;leave()}
   // on to the real thing
-  function leave(){G.lesson=false;Sound.setMode('menu');if(save.day>1||save.bank)garage();else startRun()}
+  function leave(){G.lesson=false;Sound.setMode('menu');if(save.day>1||save.bank)Town.open();else Town.go('board')}
   q('button').onclick=()=>{Sound.play.click();skip()};
   return{start,pre,step,skip,leave,STEPS,get n(){return n}};
 })();
