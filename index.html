@@ -47,8 +47,10 @@ button:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
 #title .text{color:var(--paper);text-shadow:0 0 5px var(--ink),0 0 5px var(--ink)}
 .panel{align-items:center;justify-content:flex-end;pointer-events:none}
 .card{pointer-events:auto;width:100%;max-width:400px;max-height:100%;overflow-y:auto;-webkit-overflow-scrolling:touch;display:flex;flex-direction:column;gap:8px;padding:14px 16px 10px;color:var(--ink);background:radial-gradient(90px 60px at 88% 12%,#c79a5a3d,#0000 70%),radial-gradient(130px 80px at 8% 92%,#b984473d,#0000 70%),var(--paper);border:3px solid var(--ink);border-radius:20px 11px 24px 9px/11px 22px 10px 19px;box-shadow:inset 0 0 0 3px #f0dfb6,inset 0 0 0 4px #8f563666,4px 5px 0 #2b1a1788}
-#optRows{display:flex;flex-direction:column}#optRows button{display:flex;justify-content:space-between;align-items:center;min-height:40px;padding:2px;border-bottom:1px dashed #8f563688}#optRows b{font-weight:400;color:var(--red)}
-#haven nav{display:flex;gap:4px;border-bottom:2px solid var(--ink);flex:none}#haven nav button{flex:1;font-size:22px;color:var(--soft);border-radius:10px 10px 0 0}#haven nav .on{background:var(--teal);color:#fff3d6}
+#optRows{display:flex;flex-direction:column}#optRows button{display:flex;justify-content:space-between;align-items:center;min-height:40px;padding:2px;border-bottom:1px dashed #8f563688}#optRows b{font-weight:400;color:var(--red);white-space:nowrap}#optRows label{display:grid;grid-template-columns:minmax(0,1fr) 46% 50px;align-items:center;gap:10px;min-height:46px;border-bottom:1px dashed #8f563688}#optRows label b{text-align:right}#optRows label span{line-height:1.05}#optRows{min-height:192px}#fit:not([hidden]){margin-top:-21px}
+#optRows input{-webkit-appearance:none;appearance:none;width:100%;height:40px;margin:0;background:none;cursor:pointer;touch-action:none}#optRows input::-webkit-slider-runnable-track{height:12px;border:2px solid var(--ink);border-radius:7px 5px 8px 5px;background:linear-gradient(90deg,#c2452d calc(var(--f)*100%),#dcc391 0)}#optRows input::-webkit-slider-thumb{-webkit-appearance:none;width:26px;height:26px;margin-top:-9px;border:2px solid var(--ink);border-radius:50% 46% 52% 48%;background:#fff3d6;box-shadow:1px 2px 0 #2b1a1766}
+#optRows input::-moz-range-track{height:9px;border:2px solid var(--ink);border-radius:6px;background:#dcc391}#optRows input::-moz-range-progress{height:9px;background:#c2452d}#optRows input::-moz-range-thumb{width:22px;height:22px;border:2px solid var(--ink);border-radius:50%;background:#fff3d6}
+#haven nav,#options nav{display:flex;gap:4px;border-bottom:2px solid var(--ink);flex:none}#haven nav button,#options nav button{flex:1;font-size:22px;color:var(--soft);border-radius:10px 10px 0 0}#haven nav .on,#options nav .on{background:var(--teal);color:#fff3d6}
 #haven .card{height:min(100%,560px)}#bookBody{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;display:flex;flex-direction:column}#bookBody.paint{display:grid;grid-template-columns:1fr 1fr;gap:6px;align-content:start}
 .who,.paint button{display:grid;grid-template-columns:30px 1fr;column-gap:10px;padding:5px 2px;border-bottom:1px dashed #8f563688;text-align:left;align-items:center}.who i,.paint i{grid-row:1/3;width:28px;height:28px;border:2px solid var(--ink);border-radius:50% 46% 52% 48%;font-style:normal}.who .star{border:0;font-size:27px;line-height:26px;text-align:center;color:var(--red)}.who b,.paint b{font-weight:400;font-size:19px;line-height:1.05}.who span,.paint span{font-size:15px;line-height:1.1;color:var(--soft)}.who.off b{color:var(--soft)}.off .star{color:var(--soft)}
 .paint button{min-height:52px;height:auto;border:2px solid #8f563655;border-radius:9px 12px 8px 13px;padding:4px 7px;grid-template-columns:34px 1fr}.paint i{width:32px;height:24px;border-radius:5px 7px 4px 6px}.paint .sel{border-color:var(--red);background:#fff3d6}.paint button:disabled{color:var(--soft)}.paint button:disabled i{opacity:.45}
@@ -76,11 +78,14 @@ button:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
   #install .card{width:min(66%,470px)}#insSteps{font-size:18px}#insSteps li{padding:1px 0}#install .acts{position:sticky;bottom:-6px;margin:0;padding:4px 0;background:#efdfb8}
 }
 @media(prefers-reduced-motion:reduce){.up{animation:none!important}}
+#options .card{max-width:480px}#news .card{max-width:480px;overflow:hidden}#news header,#news .acts{flex:none}#newsSince{font-size:16px;color:var(--soft)}#newsList{min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+#newsList article{padding:7px 4px 8px;border-bottom:1px dashed #8f563688}#newsList article:last-child{border:0}#newsList h3{margin:0;display:flex;justify-content:space-between;align-items:baseline;gap:10px;font-weight:400;font-size:21px;line-height:1.1}#newsList h3 span{font-size:15px;color:var(--soft);white-space:nowrap}#newsList h3 b{font-weight:400;color:#fff3d6;background:var(--red);border-radius:6px 8px 5px 7px;padding:0 7px;margin-right:5px}
+#newsList ul{display:block;margin:3px 0 0;padding:0 0 0 17px;list-style:disc}#newsList li{display:list-item;border:0;padding:1px 0;font-size:16px;line-height:1.15;color:var(--ink)}#newsDot{font-style:normal;display:inline-block;min-width:20px;margin-left:7px;padding:0 5px;border-radius:10px;background:#c2452d;color:#fff3d6;font-size:15px;line-height:20px;text-align:center;vertical-align:2px}#newsDot[hidden]{display:none}
 /* --k: how short this screen is compared with a normal phone on its side. Set by scaleMenus in game.js */
 .card{zoom:var(--k)}
 /* the title and the buttons always stay put; only the list between them scrolls, and only if it must */
 #garage .card,#shop .card,#result .card{max-width:480px;overflow:hidden}#garage header,#garage .acts,#shop header,#shop .acts,#result h2,#result p,#result .acts{flex:none}#rNote{font-size:17px;line-height:1.12}#rNote b{font-weight:400;color:#a93620}#rRows,#ups,#fixes,#shopUps{min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch}#ups .up:last-child,#shopUps .up:last-child{border:0}
-@media(min-aspect-ratio:5/4){#garage .card,#shop .card,#result .card,#haven .card{width:min(56%,480px)}#haven .card{max-width:480px}}
+@media(min-aspect-ratio:5/4){#garage .card,#shop .card,#result .card,#haven .card,#news .card,#options .card{width:min(56%,480px)}#haven .card{max-width:480px}}
 @media(max-height:470px){#rRows div{padding:1px 0}#rRows .sum{font-size:23px}#optRows button{min-height:36px}}
 /* boxed in by the app's bar: melt the top edge into the strip around the page */
 body.boxed:not([data-screen=run]) #wrap::after{content:"";position:absolute;inset:0 0 auto;height:22%;background:linear-gradient(var(--soot),#160d0a00);pointer-events:none}
@@ -113,7 +118,7 @@ body.boxed .screen{z-index:1}
 <section id="title" class="screen" hidden>
   <h1>Ash<br>Runner</h1><p id="best"></p><p id="turn">Turn your phone sideways for the best view.</p>
   <div class="acts"><button id="go" class="main">Start driving</button><button id="fresh" class="text" hidden>New game</button>
-  <div id="sure" hidden><span>Erase your progress?</span><button id="wipe" class="text">Erase</button><button id="keep" class="text">Keep it</button></div><button id="learn" class="text">Driving lesson</button><button class="text opts">Settings</button><button id="unbar" class="text" hidden>Hide the bar</button><button id="ver" class="text"></button></div>
+  <div id="sure" hidden><span>Erase your progress?</span><button id="wipe" class="text">Erase</button><button id="keep" class="text">Keep it</button></div><button id="learn" class="text">Driving lesson</button><button id="newsBtn" class="text">What's new<i id="newsDot" hidden></i></button><button class="text opts">Settings</button><button id="unbar" class="text" hidden>Hide the bar</button><button id="ver" class="text"></button></div>
 </section>
 <section id="garage" class="screen panel" hidden><div class="card">
   <header><h2>Garage</h2><p id="brief"></p><p class="scrap"><b id="bank">0</b> scrap</p></header>
@@ -135,8 +140,12 @@ body.boxed .screen{z-index:1}
   <div class="acts"><button id="leave" class="main">Drive on</button><button id="fixAll" class="main alt"></button><button id="toUps" class="text">Upgrades</button></div>
 </div></section>
 <section id="options" class="screen panel" hidden><div class="card">
-  <header><h2>Settings</h2></header><div id="optRows"></div><p id="fit"></p>
+  <nav><button data-opt="sound">Sound</button><button data-opt="controls">Controls</button><button data-opt="screen">Screen</button><button data-opt="game">Game</button></nav><div id="optRows"></div><p id="fit"></p>
   <div class="acts"><button id="optBack" class="main">Done</button><button class="text full" hidden>Full screen</button></div>
+</div></section>
+<section id="news" class="screen panel" hidden><div class="card">
+  <header><h2>What's new</h2><p id="newsSince"></p></header><div id="newsList" tabindex="0"></div>
+  <div class="acts"><button id="newsBack" class="main">Done</button></div>
 </div></section>
 <section id="install" class="screen panel" hidden><div class="card">
   <header><h2>Hide the browser bar</h2></header><p id="insNote"></p><ol id="insSteps"></ol>
@@ -163,22 +172,23 @@ body.boxed .screen{z-index:1}
 </div></section>
 </div>
 <script>addEventListener("error",()=>{const l=document.getElementById("load");if(l)l.textContent="This device could not start 3D graphics. Close other tabs and reload, or try another browser."})</script>
-<script src="js/three.min.js?v=24"></script>
-<script src="js/world.js?v=24"></script>
-<script src="js/audio.js?v=24"></script>
-<script src="js/car.js?v=24"></script>
-<script src="js/fx.js?v=24"></script>
-<script src="js/weather.js?v=24"></script>
-<script src="js/cockpit.js?v=24"></script>
-<script src="js/cabin.js?v=24"></script>
-<script src="js/map.js?v=24"></script>
-<script src="js/quests.js?v=24"></script>
-<script src="js/life.js?v=24"></script>
-<script src="js/lesson.js?v=24"></script>
-<script src="js/game.js?v=24"></script>
+<script src="js/three.min.js?v=25"></script>
+<script src="js/world.js?v=25"></script>
+<script src="js/audio.js?v=25"></script>
+<script src="js/car.js?v=25"></script>
+<script src="js/fx.js?v=25"></script>
+<script src="js/weather.js?v=25"></script>
+<script src="js/cockpit.js?v=25"></script>
+<script src="js/cabin.js?v=25"></script>
+<script src="js/map.js?v=25"></script>
+<script src="js/quests.js?v=25"></script>
+<script src="js/life.js?v=25"></script>
+<script src="js/lesson.js?v=25"></script>
+<script src="js/notes.js?v=25"></script>
+<script src="js/game.js?v=25"></script>
 <script>
 // Updates: compare this page's version with version.json, skipping every cache, and reload when it is behind.
-{const BUILD=24,v=document.getElementById('ver');let busy=false;v.textContent='Version '+BUILD;
+{const BUILD=25,v=document.getElementById('ver');let busy=false;v.textContent='Version '+BUILD;
 async function check(tapped){
   if(busy||G.mode==='run'||G.mode==='pause')return;busy=true;if(tapped)v.textContent='Checking';
   try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'}),n=(await r.json()).build;

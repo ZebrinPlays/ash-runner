@@ -13,6 +13,8 @@ const Spot=(()=>{
 })();
 
 // ---- the dash guide: one part at a time, everything else dimmed. Tap any part to jump to it ----
+// instructions are written for steering with the left thumb; swap the words for anyone who has swapped sides
+const hands=t=>OPT.swap?t.replace(/\b(left|right)(?= thumb| half| as you go)/g,w=>w==='left'?'right':'left'):t;
 const Tour=(()=>{
   const el=document.getElementById('tour'),q=s=>el.querySelector(s),ring=q('.ring'),slip=q('.slip');let list=[],i=0,done=null,last='';
   const T_={
@@ -32,7 +34,7 @@ const Tour=(()=>{
     pause:['Pause','Stops everything and opens the map. This guide is in there too.'],
   },ALL=Object.keys(T_);
   function draw(){
-    const k=list[i],[h,t,key]=T_[k];q('h3').textContent=h;q('p').textContent=t;q('ul').innerHTML=(key||[]).map(([c,n])=>`<li><i style="background:${c}"></i>${n}</li>`).join('');
+    const k=list[i],[h,t,key]=T_[k];q('h3').textContent=h;q('p').textContent=hands(t);q('ul').innerHTML=(key||[]).map(([c,n])=>`<li><i style="background:${c}"></i>${n}</li>`).join('');
     q('.dots').textContent=(i+1)+' of '+list.length;const end=i===list.length-1;q('#tourNext').textContent=end?'Done':'Next';q('#tourBack').hidden=!i;q('#tourEnd').hidden=end;lay();
   }
   // the note goes over the glass; for the compass, under it
@@ -70,10 +72,10 @@ const Lesson=(()=>{
     ['Repair','That fight hurt. Drive over the white repair kits on the road to get your health back.','','hull','',()=>{run.nogun=false;if(!s.h){s.h=1;p.hull=p.maxHull*.45}const on=pickups.filter(k=>k.on&&k.fix===true);if(!on.some(k=>Math.hypot(k.position.x-p.x,k.position.z-p.z)<170&&(k.position.x-p.x)*Math.sin(run.fh)+(k.position.z-p.z)*Math.cos(run.fh)>-5)){for(const k of on)k.on=k.visible=false;const X=Math.sin(run.fh),Z=Math.cos(run.fh);for(const d of[85,100,115]){const x=p.x+X*d,z=p.z+Z*d;drop(...(free(x,z,2)?[x,z]:ahead(d)),true)}}return p.hull>p.maxHull*.6}],
   ];
   function start(){n=0;s={};won=0;placed='';startRun(false,true);run.teach=9;pageOn()}
-  function pageOn(){const S_=STEPS[n];s={};won=0;q('h3').textContent=S_[0];q('p').textContent=!touch()&&S_[2]||S_[1];q('.dots').textContent=(n+1)+' of '+STEPS.length;slip.classList.remove('yes');thumb.className='thumb '+S_[4];thumb.hidden=!S_[4]||!touch();placed=''}
+  function pageOn(){const S_=STEPS[n];s={};won=0;q('h3').textContent=S_[0];q('p').textContent=!touch()&&S_[2]||hands(S_[1]);q('.dots').textContent=(n+1)+' of '+STEPS.length;slip.classList.remove('yes');thumb.className='thumb '+S_[4];thumb.hidden=!S_[4]||!touch();placed=''}
   function lay(){const L=Cockpit.L,k=[n,L.W,L.H,L.pad,L.st].join();if(k===placed)return;placed=k;const S_=STEPS[n];Spot.place(ring,S_[3]);const m=L.land?Math.max(L.pad,L.W*.05)+6:12,room=L.land?L.comp.x-L.comp.w*.56-m-8:330;slip.style.width=clamp(room,165,330)+'px';
     slip.style.left=m+'px';slip.style.top=(L.land?Math.max(L.st+6,L.H*.05+5):L.comp.y+L.comp.h+34*L.u)+'px';
-    const t=S_[4],r=Spot.rect('rev'),at=t==='side'?[L.W*.3,L.H*.74]:t==='tap'?[L.W*.62,L.dashY*.6]:t==='hold'?[r.x+r.w/2,r.y+r.h/2]:[L.W*.74,L.H*.62];thumb.style.left=at[0]+'px';thumb.style.top=at[1]+'px'}
+    const t=S_[4],r=Spot.rect('rev'),at=t==='side'?[L.W*(OPT.swap?.7:.3),L.H*.74]:t==='tap'?[L.W*.62,L.dashY*.6]:t==='hold'?[r.x+r.w/2,r.y+r.h/2]:[L.W*(OPT.swap?.26:.74),L.H*.62];thumb.style.left=at[0]+'px';thumb.style.top=at[1]+'px'}
   // before the rules run: nothing from a normal day may happen
   function pre(){G.time=150;run.spawn=run.jobT=run.atk=1e6;run.wave=0;p.inv=1;G.homeward=false}
   function step(dt){

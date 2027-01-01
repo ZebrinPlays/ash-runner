@@ -16,7 +16,11 @@ const fresh=()=>({day:1,bank:0,best:0,won:false,up:{engine:0,armor:0,cooling:0,g
 let save=fresh();
 try{const s=JSON.parse(localStorage.getItem('ash.save'));if(s&&s.up)save={...save,...s,up:{...save.up,...s.up},st:{...save.st,...s.st}}}catch(e){}
 // ---- settings: kept apart from the save, so a new game does not reset them ----
-const OPT={steer:1,shake:1,buzz:1,music:2,hard:1};try{Object.assign(OPT,JSON.parse(localStorage.getItem('ash.opt'))||{})}catch(e){}
+const DEFAULTS={vol:100,sfx:100,mus:75,turn:100,push:100,swap:0,buzz:1,shake:1,flash:1,pic:'auto',hard:1,radio:1},OPT={...DEFAULTS};
+try{const o=JSON.parse(localStorage.getItem('ash.opt'))||{};
+  // settings saved before there were sliders
+  if(o.mus===undefined&&o.music!==undefined)o.mus=[0,50,75,100][o.music];if(o.turn===undefined&&o.steer)o.turn=Math.round(o.steer*20)*5;if(o.vol===undefined&&localStorage.getItem('ash.mute')==='1')o.vol=0;
+  for(const k in DEFAULTS)if(typeof o[k]===typeof DEFAULTS[k])OPT[k]=o[k]}catch(e){}
 const HARD=[{n:'Easy',hurt:.6,pay:1},{n:'Normal',hurt:1,pay:1},{n:'Hard',hurt:1.45,pay:1.25}],buzz=ms=>{if(OPT.buzz&&navigator.vibrate)navigator.vibrate(ms)};
 const store=()=>{try{localStorage.setItem('ash.save',JSON.stringify(save))}catch(e){}};
 
@@ -27,7 +31,7 @@ const p=G.p,keys={};let touches={},storm=0,run={},queue=[],slow=1,bolt=0;
 // urgent ones cut in, and whatever they interrupted comes back afterwards. Anything that has waited too long is dropped.
 const AMBER='#ffc266',WARN='#ff8a5a',GOOD='#9be886',CYAN='#6fe3f2';
 function say(t,c=AMBER,urgent=false){
-  if(G.lesson||G.radio&&G.radio.t===t||queue.some(q=>q.t===t))return;const m={t,c,urgent,max:Math.max(3,1.7+t.length*.085),born:G.t};m.life=m.max;
+  if(G.lesson||G.radio&&G.radio.t===t||queue.some(q=>q.t===t))return;const m={t,c,urgent,max:Math.max(3,1.7+t.length*.085)*OPT.radio,born:G.t};m.life=m.max;
   if(urgent){const o=G.radio;if(o&&!o.urgent&&o.life>o.max*.35){o.life=o.max;queue.unshift(o)}G.radio=null;queue.unshift(m)}else queue.push(m);
   if(queue.length>3)queue.length=3}
 function stepRadio(dt){
@@ -447,7 +451,7 @@ function show(id){for(const s of document.querySelectorAll('.screen'))s.hidden=s
 function tighten(){const c=document.querySelector('.screen:not([hidden]) .card');if(!c)return;c.style.removeProperty('--k');if(innerWidth<innerHeight*1.25)return;const L=[c,...c.querySelectorAll('.rows,#rRows,.up,.paint button')].filter(e=>e.offsetParent),over=()=>L.some(e=>e.scrollHeight>e.clientHeight+3);for(let k=UI.k,n=0;n<9&&over();n++)c.style.setProperty('--k',(k*=.965).toFixed(3))}
 addEventListener('resize',()=>setTimeout(tighten,60));document.fonts&&document.fonts.ready.then(tighten);
 function hub(){G.cabin=false;G.lesson=false;Tour.close();Weather.calm();hood.visible=false;hero.visible=true;for(const e of G.foes)e.m.visible=false;G.foes=[];clearArms();for(const m of cacheMeshes)m.visible=m.beam.visible=false;for(const m of pickups)m.on=m.visible=false;storm=0;Quests.clear();Life.clear();Car.dress(hero,save.up);paintHood()}
-function title(){G.mode='title';hub();setMood(MOODS[0]);Sound.setMode('menu');$('go').textContent=save.day>1||save.bank?'Continue, day '+save.day:'Start driving';$('fresh').hidden=!(save.day>1||save.bank);$('best').textContent=save.best?'Best: '+save.best+(save.best>1?' days':' day')+' survived, '+save.kills+' raiders wrecked':'Ten days. Two war rigs. One way out.';show('title')}
+function title(){G.mode='title';hub();setMood(MOODS[0]);Sound.setMode('menu');$('go').textContent=save.day>1||save.bank?'Continue, day '+save.day:'Start driving';$('fresh').hidden=!(save.day>1||save.bank);$('best').textContent=save.best?'Best: '+save.best+(save.best>1?' days':' day')+' survived, '+save.kills+' raiders wrecked':'Ten days. Two war rigs. One way out.';News.badge();show('title')}
 function garage(){
   G.mode='garage';hub();const D=plan(save.day);setMood(D.mood);Sound.setMode('menu');$('bank').textContent=save.bank;
   $('brief').innerHTML='<b>Day '+save.day+'.</b> '+Weather.at(save.day).name+'. '+(D.caches.length+(isBoss(save.day)?1:0))+' caches'+(isBoss(save.day)?'. <em>War rig about.</em>':'.');
@@ -472,14 +476,24 @@ for(const b of document.querySelectorAll('#haven [data-tab]'))b.onclick=()=>{Sou
 $('bookBody').onclick=e=>{const b=e.target.closest('[data-p]');if(!b)return;save.paint=b.dataset.p;store();Sound.play.buy();Car.dress(hero,save.up);paintHood();Book.draw()};tap('leave',leaveShop);
 tap('fresh',()=>{$('fresh').hidden=true;$('sure').hidden=false});tap('keep',()=>{$('sure').hidden=true;$('fresh').hidden=false});tap('wipe',()=>{save=fresh();planned=null;Chart.load();store();$('sure').hidden=true;title()});
 $('chart').onclick=()=>{Sound.play.click();Chart.flip($('chart'))};Chart.load();
-// ---- settings page: every row is a button that steps to its next value ----
-const SET=[['Sound',()=>Sound.isMuted()?'Off':'On',()=>Sound.toggle()],['Music',()=>['Off','Quiet','Normal','Loud'][OPT.music],()=>{OPT.music=(OPT.music+1)%4;Sound.setMusic(OPT.music)}],['Raiders',()=>HARD[OPT.hard].n,()=>{OPT.hard=(OPT.hard+1)%3}],
-  ['Steering',()=>OPT.steer<1?'Gentle':OPT.steer>1?'Quick':'Normal',()=>{OPT.steer=OPT.steer<1?1:OPT.steer>1?.72:1.35}],['Camera shake',()=>OPT.shake>.6?'Full':OPT.shake?'Less':'None',()=>{OPT.shake=OPT.shake>.6?.4:OPT.shake?0:1}],['Vibration',()=>OPT.buzz?'On':'Off',()=>{OPT.buzz=OPT.buzz?0:1;buzz(40)}]];
-let optBack='title';
-function options(from){optBack=from;$('optRows').innerHTML=SET.map(([n,v],i)=>`<button data-o="${i}" ${n==='Vibration'&&!navigator.vibrate?'hidden':''}><span>${n}</span><b>${v()}</b></button>`).join('');show('options');fullText()}
-$('optRows').onclick=e=>{const b=e.target.closest('[data-o]');if(!b)return;Sound.init();SET[b.dataset.o][2]();Sound.play.click();try{localStorage.setItem('ash.opt',JSON.stringify(OPT))}catch(e){}options(optBack)};
-tap('optBack',()=>optBack==='paused'?show('paused'):title());for(const b of document.querySelectorAll('.opts'))b.onclick=()=>{Sound.init();Sound.play.click();options(b.closest('.screen').id)};Sound.setMusic(OPT.music);
-const muteText=()=>{for(const b of document.querySelectorAll('.mute'))b.textContent=Sound.isMuted()?'Sound off':'Sound on'};for(const b of document.querySelectorAll('.mute'))b.onclick=()=>{Sound.init();Sound.toggle();muteText()};muteText();
+// ---- settings: four tabs. Sliders act as you drag them; the other rows step to their next value when tapped ----
+const keepOpt=()=>{try{localStorage.setItem('ash.opt',JSON.stringify(OPT))}catch(e){}},pct=v=>v?v+'%':'Off',applyOpt=()=>{Sound.levels(OPT.vol,OPT.sfx,OPT.mus);setPicture()};
+const slide=(k,n,lo,hi,say_=pct)=>({k,n,lo,hi,say:say_}),step_=(k,n,opts)=>({k,n,opts}),rate=v=>v+'%';
+const SET={
+  sound:[slide('vol','Volume',0,100),slide('sfx','Engine and effects',0,100),slide('mus','Music',0,100)],
+  controls:[slide('turn','Steering speed',50,170,rate),slide('push','Speed slide',50,170,rate),step_('swap','Steer with',[[0,'Left thumb'],[1,'Right thumb']]),step_('buzz','Vibration',[[1,'On'],[0,'Off']])],
+  screen:[step_('shake','Camera shake',[[1,'Full'],[.4,'Less'],[0,'None']]),step_('flash','Bright flashes',[[1,'Full'],[0,'Softer']]),step_('pic','Picture',[['auto','Automatic'],['sharp','Sharpest'],['smooth','Smoothest']])],
+  game:[step_('hard','Raiders',[[0,'Easy'],[1,'Normal'],[2,'Hard']]),step_('radio','Radio messages',[[1,'Normal'],[1.7,'Stay longer']])]};
+let optBack='title',optTab='sound';
+function optDraw(){for(const b of document.querySelectorAll('[data-opt]'))b.classList.toggle('on',b.dataset.opt===optTab);$('fit').hidden=optTab!=='screen';
+  $('optRows').innerHTML=SET[optTab].map((o,i)=>o.opts?o.k==='buzz'&&!navigator.vibrate?'':`<button data-o="${i}"><span>${o.n}</span><b>${(o.opts.find(q=>q[0]===OPT[o.k])||o.opts[0])[1]}</b></button>`:
+    `<label><span>${o.n}</span><input type="range" data-s="${i}" min="${o.lo}" max="${o.hi}" step="5" value="${OPT[o.k]}" style="--f:${(OPT[o.k]-o.lo)/(o.hi-o.lo)}"><b>${o.say(OPT[o.k])}</b></label>`).join('')+(optTab==='game'?'<button data-o="reset"><span>Put every setting back</span><b>Reset</b></button>':'')}
+function options(from){optBack=from;optDraw();show('options');fullText()}
+for(const b of document.querySelectorAll('[data-opt]'))b.onclick=()=>{Sound.init();Sound.play.click();optTab=b.dataset.opt;optDraw();tighten()};
+$('optRows').oninput=e=>{const t=e.target,o=SET[optTab][t.dataset.s];if(!o)return;Sound.init();OPT[o.k]=+t.value;t.style.setProperty('--f',(OPT[o.k]-o.lo)/(o.hi-o.lo));t.nextElementSibling.textContent=o.say(OPT[o.k]);applyOpt();keepOpt()};
+$('optRows').onchange=e=>{const o=SET[optTab][e.target.dataset.s];if(o)Sound.play[o.k==='vol'||o.k==='sfx'?'ready':'click']()};// let go of a slider: hear how loud it is now
+$('optRows').onclick=e=>{const b=e.target.closest('[data-o]');if(!b)return;Sound.init();if(b.dataset.o==='reset')Object.assign(OPT,DEFAULTS);else{const o=SET[optTab][b.dataset.o],i=o.opts.findIndex(q=>q[0]===OPT[o.k]);OPT[o.k]=o.opts[(i+1)%o.opts.length][0];if(o.k==='buzz')buzz(40)}applyOpt();Sound.play.click();keepOpt();optDraw()};
+tap('newsBtn',News.open);tap('newsBack',title);tap('optBack',()=>optBack==='paused'?show('paused'):title());for(const b of document.querySelectorAll('.opts'))b.onclick=()=>{Sound.init();Sound.play.click();options(b.closest('.screen').id)};
 // real full screen where the browser allows it (iPhones do not); elsewhere the button stays hidden
 const root=document.documentElement,goFull=root.requestFullscreen||root.webkitRequestFullscreen,isFull=()=>document.fullscreenElement||document.webkitFullscreenElement;
 function fullText(){for(const b of document.querySelectorAll('.full')){b.hidden=!goFull||!(document.fullscreenEnabled||document.webkitFullscreenEnabled);b.textContent=isFull()?'Leave full screen':'Full screen'}}
@@ -503,9 +517,9 @@ $('pauseBtn').onclick=pause;document.addEventListener('visibilitychange',()=>{if
 // phones only unlock sound on a finished tap, and drop it again after calls or app switches
 for(const ev of['pointerup','touchend','click','keydown'])addEventListener(ev,()=>{if(Sound.state()!=='running')Sound.init()},true);
 const hud=Cockpit.canvas;
-hud.onpointerdown=e=>{e.preventDefault();if(G.mode!=='run')return;Sound.init();const r=hud.getBoundingClientRect(),x=e.clientX-r.left;const y=e.clientY-r.top,b=Cockpit.L.rev,rev=!!b&&x>b.x&&y>b.y;touches[e.pointerId]={side:x<r.width/2?-1:1,x:e.clientX,y:e.clientY,s:0,rev,t0:performance.now(),x0:e.clientX,y0:e.clientY};if(rev&&OPT.buzz&&navigator.vibrate)navigator.vibrate(12);try{hud.setPointerCapture(e.pointerId)}catch(_){}};
+hud.onpointerdown=e=>{e.preventDefault();if(G.mode!=='run')return;Sound.init();const r=hud.getBoundingClientRect(),x=e.clientX-r.left;const y=e.clientY-r.top,b=Cockpit.L.rev,rev=!!b&&x>b.x&&y>b.y;touches[e.pointerId]={side:x<r.width/2===!OPT.swap?-1:1,x:e.clientX,y:e.clientY,s:0,rev,t0:performance.now(),x0:e.clientX,y0:e.clientY};if(rev&&OPT.buzz&&navigator.vibrate)navigator.vibrate(12);try{hud.setPointerCapture(e.pointerId)}catch(_){}};
 hud.onpointermove=e=>{const t=touches[e.pointerId];if(!t||t.rev)return;const W=hud.clientWidth,H=hud.clientHeight,m=Math.min(W,H);
-  if(t.side<0){const w=m*.17/OPT.steer,d=e.clientX-t.x;if(Math.abs(d)>w)t.x=e.clientX-Math.sign(d)*w;t.s=clamp((e.clientX-t.x)/w,-1,1)}else{const dy=e.clientY-t.y,raw=p.lever-dy/clamp(H*.17,85,135);p.lever=clamp(raw,0,p.spent?Math.max(CRUISE,p.lever):1);t.over=raw<0?Math.min(40,(t.over||0)+dy):0;t.y=e.clientY}};
+  if(t.side<0){const w=m*.17/(OPT.turn/100),d=e.clientX-t.x;if(Math.abs(d)>w)t.x=e.clientX-Math.sign(d)*w;t.s=clamp((e.clientX-t.x)/w,-1,1)}else{const dy=e.clientY-t.y,raw=p.lever-dy*OPT.push/100/clamp(H*.17,85,135);p.lever=clamp(raw,0,p.spent?Math.max(CRUISE,p.lever):1);t.over=raw<0?Math.min(40,(t.over||0)+dy):0;t.y=e.clientY}};
 hud.onpointerup=e=>{const t=touches[e.pointerId];if(t&&!t.rev&&performance.now()-t.t0<280&&Math.hypot(e.clientX-t.x0,e.clientY-t.y0)<14){const L=Cockpit.L,r=hud.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;if(y<L.dashY+8*L.u||Math.hypot(x-L.W/2-L.A.wheel[0]*L.u,y-L.Y-L.A.wheel[1]*L.u)<40*L.u)fireRocket()}delete touches[e.pointerId]};hud.onpointercancel=e=>{delete touches[e.pointerId]};
 const MAP={ArrowLeft:'left',a:'left',ArrowRight:'right',d:'right',ArrowUp:'up',w:'up',ArrowDown:'down',s:'down',' ':'up'};
 addEventListener('keydown',e=>{const k=MAP[e.key]||MAP[e.key.toLowerCase()];if(k&&G.mode==='run'){keys[k]=true;e.preventDefault()}if(e.key===' '&&G.mode==='run'){e.preventDefault();if(!e.repeat)fireRocket()}if(e.key==='Escape'||e.key==='p')G.mode==='run'?pause():resume()});
@@ -519,6 +533,7 @@ let look=0,frame=0,sizeKey='',shown=0,slowAt=0,locked=false;renderer.shadowMap.a
 function draw(dt){
   const W=hud.clientWidth,H=hud.clientHeight;if(!W||!H)return;const L=Cockpit.measure(W,H);if(L.flip)touches={};
   const inCar=G.cabin,h=inCar?L.glH:H,pr=Math.min(devicePixelRatio||1,quality),sk=[W,H,L.Y,pr].join();if(sk!==sizeKey){sizeKey=sk;renderer.setPixelRatio(pr);renderer.setSize(W,H,false);const s=renderer.domElement.style;s.width=W+'px';s.height=H+'px';const b=$('pauseBtn').style,q=L.pause;b.left=q.x-q.r+'px';b.top=q.y-q.r+'px';b.width=b.height=q.r*2+'px'}
+  if(!OPT.flash){U.uFlash.value=Math.min(U.uFlash.value,.14);p.flash=Math.min(p.flash,.25)}
   Car.env(mood);
   setMood(mood,Math.max(storm,inCar?Weather.S.dust*.3:0),inCar?Weather.S.rain:0);hemi.intensity*=(1+U.uFlash.value)*(inCar?1:1.25+mood.lamp*1.3);
   let fx=p.x,fz=p.z;
@@ -551,6 +566,8 @@ function pace(raw){
   if(raw>5&&raw<beat*1.4)beat+=(raw-beat)*.02;
   owed+=raw;const n=Math.max(1,Math.round(owed/beat));let ms=n*beat;ms+=clamp((owed-ms)*.1,-1,1);owed-=ms;owed=clamp(owed,-beat,beat);return Math.min(.05,ms/1000);
 }
+// Picture: automatic starts sharp and steps down if the phone struggles; the other two stay put
+function setPicture(){const k=OPT.pic;if(k===setPicture.was)return;if(k==='auto'){if(setPicture.was){quality=2;locked=false;slowAt=0;avg=16;frame=0;sun.castShadow=true}}else{locked=true;quality=k==='sharp'?3:1.25;sun.castShadow=k==='sharp'}setPicture.was=k;renderer.shadowMap.needsUpdate=true}
 function loop(now){
   requestAnimationFrame(loop);const raw=last?now-last:16;last=now;const dt=pace(raw);shown+=dt;
   if(raw<200&&G.mode==='run')driveAvg+=(raw-driveAvg)*.01;
@@ -561,4 +578,4 @@ function loop(now){
   Sound.drive({speed:p.speed,throttle:p.lever,boost:p.b,slip:p.slip||0,storm,rain:Weather.S.rain,on:G.mode==='run'&&!p.dead});
   draw(dt);
 }
-title();$('load').remove();requestAnimationFrame(loop);
+applyOpt();title();$('load').remove();requestAnimationFrame(loop);

@@ -1,7 +1,6 @@
 // All sound is synthesised: engine, wind, tyres, guns, impacts and a small sequenced soundtrack.
 const Sound=(()=>{
-  let ax,master,sfx,mus,echo,musV=.5,noise,eng=[],engGain,engF,wind,windF,skid,rainG,roofG,washG,step=0,next=0,muted=false,mode='off',heat=0;
-  try{muted=localStorage.getItem('ash.mute')==='1'}catch(e){}
+  let ax,master,sfx,mus,echo,musV=.5,noise,eng=[],engGain,engF,wind,windF,skid,rainG,roofG,washG,step=0,next=0,vol=.9,sfxV=1,mode='off',heat=0;
   const gainNode=(v,to)=>{const g=ax.createGain();g.gain.value=v;g.connect(to);return g};
   // iPhones mute web audio when the ringer switch is off. Declaring playback, or on older
   // systems keeping a silent media element running, puts the page on the media channel instead.
@@ -22,7 +21,7 @@ const Sound=(()=>{
     try{
       ax=new(window.AudioContext||window.webkitAudioContext)();
       const comp=ax.createDynamicsCompressor();comp.connect(ax.destination);
-      master=gainNode(muted?0:.9,comp);sfx=gainNode(1,master);mus=gainNode(musV,master);echo=gainNode(1,mus);{const d=ax.createDelay(1),fb=gainNode(.34,d),w=gainNode(.45,mus);d.delayTime.value=.37;echo.connect(d);d.connect(fb);d.connect(w)}
+      master=gainNode(vol,comp);sfx=gainNode(sfxV,master);mus=gainNode(musV,master);echo=gainNode(1,mus);{const d=ax.createDelay(1),fb=gainNode(.34,d),w=gainNode(.45,mus);d.delayTime.value=.37;echo.connect(d);d.connect(fb);d.connect(w)}
       noise=ax.createBuffer(1,ax.sampleRate*2,ax.sampleRate);const a=noise.getChannelData(0);for(let i=0;i<a.length;i++)a[i]=Math.random()*2-1;
       engGain=gainNode(0,sfx);engF=ax.createBiquadFilter();engF.type='lowpass';engF.frequency.value=400;engF.Q.value=2;engF.connect(engGain);
       for(const[t,m,v]of[['sawtooth',1,.5],['square',.5,.35],['sawtooth',1.503,.22]]){const o=ax.createOscillator();o.type=t;o.connect(gainNode(v,engF));o.start();eng.push([o,m])}
@@ -118,6 +117,6 @@ const Sound=(()=>{
     }
   }
   setInterval(music,50);
-  return{patter,init,drive,play,setMusic(k){musV=[0,.25,.5,.8][k];if(mus)mus.gain.value=musV},setTune(k){tune=k},setMode(m){mode=m},setHeat(h){heat=h},isMuted:()=>muted,toggle(){muted=!muted;if(ax)master.gain.value=muted?0:.9;try{localStorage.setItem('ash.mute',muted?'1':'0')}catch(e){}return muted},
+  return{patter,init,drive,play,levels(v,s,m){const c=k=>Math.pow(k/100,1.6);vol=c(v)*.9;sfxV=c(s);musV=c(m)*.8;if(!ax)return;const t=ax.currentTime;for(const[g,x]of[[master,vol],[sfx,sfxV],[mus,musV]]){g.gain.cancelScheduledValues(t);g.gain.setTargetAtTime(x,t,.03)}},setTune(k){tune=k},setMode(m){mode=m},setHeat(h){heat=h},
     suspend(){if(ax)ax.suspend();if(quiet)quiet.pause()},resume(){if(ax){ax.resume();if(quiet)quiet.play().catch(()=>{})}},state:()=>ax?ax.state:'none'};
 })();

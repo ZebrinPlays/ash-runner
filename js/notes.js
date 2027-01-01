@@ -1,0 +1,26 @@
+// What changed, newest first. Shown by "What's new" on the title screen. Every version needs an entry: the publishing script checks.
+const NOTES=[
+  {v:25,t:"Settings and what's new",l:["Settings now has sliders for volume, engine and effects, and music.","Tune how fast you steer and how far you slide for speed, or swap thumbs.","Soften bright flashes, choose the picture, and keep radio messages up longer.","This page. It is here whenever you want it, and it never pops up by itself.","Playing with no signal now always gives you the newest version you have downloaded."]},
+  {v:24,t:'Boost on your terms',l:['When the boost tank runs dry, the speed gauge drops back to normal speed.','A chime tells you when boost is ready. Push up again to use it.']},
+  {v:23,t:'Bigger tyres, tinted glass',l:['The car sits higher on bigger tyres, so they no longer cut into the body.','The cab has windows. They start cracked and dusty, and end up dark and clean.']},
+  {v:22,t:'Menus that fit',l:['Every menu now scales to your screen, including small phones and zoomed displays.']},
+  {v:21,t:'A calmer radio',l:['Each upgrade tells you what the next level gives you.','The radio says less, stays up longer, and shows your next goal when it is quiet.','Scrap you earn flashes on the scrap counter.','Pause shows the last few radio messages.']},
+  {v:20,t:'Fair play',l:['Raiders now come for you if you park or drive in circles.','War rigs have to be fought up close.','Long drifts pay by distance, not by time.']},
+  {v:19,t:'Ramming',l:['Boost into a raider to smash straight through it and win some boost back.']},
+  {v:18,t:'Driving lesson',l:['A short lesson teaches you to drive, fight and repair.','The dash guide explains every dial. Find it on the pause screen.']},
+  {v:16,t:'A real cabin',l:['A new dashboard with working dials.','Your car starts as a scrap heap and is rebuilt as you upgrade it.']},
+  {v:15,t:'Boost and bosses',l:['Fuel is gone. Now there is a boost tank that refills.','Guns never run out. Only missiles are counted.','Twisters, lightning, wildlife and new music.']},
+  {v:14,t:'Jobs and crew',l:['Strongholds to take, and jobs over the radio.','Rescue survivors and they join your crew.','Paint jobs and badges.']},
+  {v:13,t:'A bigger desert',l:['A huge map to explore, with repair shops and free roam.']}
+];
+// Remembers the newest version this player has read about. Kept apart from the save, so starting a new game does not reset it.
+const News=(()=>{const KEY='ash.notes',now=NOTES[0].v,$_=id=>document.getElementById(id);let seen=now;
+  try{const s=parseInt(localStorage.getItem(KEY),10);
+    // never been here: nothing is new. Played before this page existed: only the latest is
+    seen=s>0?s:localStorage.getItem('ash.save')?now-1:now;if(!(s>0))localStorage.setItem(KEY,seen)}catch(e){}
+  const fresh_=()=>NOTES.filter(n=>n.v>seen).length;
+  function badge(){const n=fresh_();$_('newsDot').hidden=!n;$_('newsDot').textContent=n}
+  function open(){const n=fresh_();$_('newsSince').textContent=n?n+(n===1?' update':' updates')+' since you last looked':'Nothing new since you last looked';
+    $_('newsList').innerHTML=NOTES.map(q=>`<article${q.v>seen?' class="new"':''}><h3>${q.t}<span>${q.v>seen?'<b>New</b> ':''}Version ${q.v}</span></h3><ul>${q.l.map(t=>`<li>${t}</li>`).join('')}</ul></article>`).join('');
+    show('news');$_('newsList').scrollTop=0;seen=now;try{localStorage.setItem(KEY,now)}catch(e){}badge()}
+  return{open,badge,get unread(){return fresh_()}}})();
