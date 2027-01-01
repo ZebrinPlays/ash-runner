@@ -443,7 +443,7 @@ function show(id){for(const s of document.querySelectorAll('.screen'))s.hidden=s
 // last resort before anything scrolls or clips: if this phone draws the text bigger than expected, shrink this one card a little
 function tighten(){const c=document.querySelector('.screen:not([hidden]) .card');if(!c)return;c.style.removeProperty('--k');if(innerWidth<innerHeight*1.25)return;const L=[c,...c.querySelectorAll('.rows,#rRows,.up,.paint button')].filter(e=>e.offsetParent),over=()=>L.some(e=>e.scrollHeight>e.clientHeight+3);for(let k=UI.k,n=0;n<9&&over();n++)c.style.setProperty('--k',(k*=.965).toFixed(3))}
 addEventListener('resize',()=>setTimeout(tighten,60));document.fonts&&document.fonts.ready.then(tighten);
-function hub(){G.cabin=false;G.lesson=false;Tour.close();Weather.calm();hood.visible=false;hero.visible=true;for(const e of G.foes)e.m.visible=false;G.foes=[];clearArms();for(const m of cacheMeshes)m.visible=m.beam.visible=false;for(const m of pickups)m.on=m.visible=false;storm=0;Quests.clear();Life.clear();hero.geometry.dispose();hero.geometry=Car.heroGeo(save.up);paintHood()}
+function hub(){G.cabin=false;G.lesson=false;Tour.close();Weather.calm();hood.visible=false;hero.visible=true;for(const e of G.foes)e.m.visible=false;G.foes=[];clearArms();for(const m of cacheMeshes)m.visible=m.beam.visible=false;for(const m of pickups)m.on=m.visible=false;storm=0;Quests.clear();Life.clear();Car.dress(hero,save.up);paintHood()}
 function title(){G.mode='title';hub();setMood(MOODS[0]);Sound.setMode('menu');$('go').textContent=save.day>1||save.bank?'Continue, day '+save.day:'Start driving';$('fresh').hidden=!(save.day>1||save.bank);$('best').textContent=save.best?'Best: '+save.best+(save.best>1?' days':' day')+' survived, '+save.kills+' raiders wrecked':'Ten days. Two war rigs. One way out.';show('title')}
 function garage(){
   G.mode='garage';hub();const D=plan(save.day);setMood(D.mood);Sound.setMode('menu');$('bank').textContent=save.bank;
@@ -466,7 +466,7 @@ const tap=(id,fn)=>$(id).onclick=()=>{Sound.init();Sound.play.click();fn()};
 tap('go',()=>save.day>1||save.bank?garage():save.taught?startRun():Lesson.start());tap('learn',()=>Lesson.start());tap('ready',()=>Lesson.leave());tap('relearn',()=>Lesson.start());tap('guide',()=>Tour.open(Tour.ALL,()=>show('paused')));
 tap('drive',()=>startRun());tap('roam',()=>startRun(true));tap('next',garage);tap('again',()=>startRun(G.free));tap('resume',resume);tap('quit',()=>{if(G.lesson)return Lesson.skip();Sound.setMode('menu');garage()});tap('back',title);tap('book',()=>{G.mode='garage';Book.draw();show('haven')});tap('bookBack',garage);
 for(const b of document.querySelectorAll('#haven [data-tab]'))b.onclick=()=>{Sound.play.click();Book.set(b.dataset.tab)};
-$('bookBody').onclick=e=>{const b=e.target.closest('[data-p]');if(!b)return;save.paint=b.dataset.p;store();Sound.play.buy();hero.geometry.dispose();hero.geometry=Car.heroGeo(save.up);paintHood();Book.draw()};tap('leave',leaveShop);
+$('bookBody').onclick=e=>{const b=e.target.closest('[data-p]');if(!b)return;save.paint=b.dataset.p;store();Sound.play.buy();Car.dress(hero,save.up);paintHood();Book.draw()};tap('leave',leaveShop);
 tap('fresh',()=>{$('fresh').hidden=true;$('sure').hidden=false});tap('keep',()=>{$('sure').hidden=true;$('fresh').hidden=false});tap('wipe',()=>{save=fresh();planned=null;Chart.load();store();$('sure').hidden=true;title()});
 $('chart').onclick=()=>{Sound.play.click();Chart.flip($('chart'))};Chart.load();
 // ---- settings page: every row is a button that steps to its next value ----

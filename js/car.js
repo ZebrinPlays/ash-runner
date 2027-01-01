@@ -86,10 +86,12 @@ diffuseColor.rgb=mix(own,rust,ru);`)
   // panels scavenged from other cars get painted to match one at a time
   const JUNK=['#8c8a80','#6f8f94','#b0893a','#5c6b4d','#a35a45','#7a7168'],panel=(u,at,i,own)=>sum(u)>=at?own:JUNK[i%JUNK.length];
 
+  const knob=(t,g=1,i=0)=>t>1?.034+t*.004:g===0&&i>1?0:.012,tyreR=t=>.43+t*.022,
+    lift=u=>{const t=u.tires,R=tyreR(t)+(grade(u)===0?.05:0);return Math.max(0,R*2+knob(t)-.93)},archR=t=>.6+t*.015,ARCH=.45;
   function wheel(k,x,z,t,i,g){// tyre, rim, nuts. Four odd ones at first
-    const odd=g===0?[0,.035,-.02,.05][i]:0,R_=.43+t*.022+odd,w=(.26+t*.032)*(g===0&&i===1?.75:1),s=Math.sign(x);k.go(x+s*(w/2-.13),R_,z,0,0,s*1.571);// local +y points inboard
+    const odd=g===0?[0,.035,-.02,.05][i]:0,R_=tyreR(t)+odd,w=(.26+t*.032)*(g===0&&i===1?.75:1),s=Math.sign(x);k.go(x+s*(w/2-.08+t*.005),R_,z,0,0,s*1.571);// local +y points inboard
     const o=-1;k.add(turn([[R_*.6,-w/2],[R_*.86,-w/2-.012],[R_*.965,-w*.38],[R_,-w*.2],[R_,w*.2],[R_*.965,w*.38],[R_*.86,w/2+.012],[R_*.6,w/2]],26,false),F.rubber);
-    const nb=t>3?18:t>1?22:26,kn=t>1?.034+t*.004:g===0&&i>1?0:.012;if(kn)for(let q=0;q<nb;q++)for(const sd of[-1,1]){const a=(q+(sd>0?.5:0))/nb*6.2832;k.add(slab(R_*4.1/nb,w*.42,kn*2),F.rubber,Math.sin(a)*R_,sd*w*.27,Math.cos(a)*R_,0,a,sd*.22)}
+    const nb=t>3?18:t>1?22:26,kn=knob(t,g,i);if(kn)for(let q=0;q<nb;q++)for(const sd of[-1,1]){const a=(q+(sd>0?.5:0))/nb*6.2832;k.add(slab(R_*4.1/nb,w*.42,kn*2),F.rubber,Math.sin(a)*R_,sd*w*.27,Math.cos(a)*R_,0,a,sd*.22)}
     const rim=t>3?F.chrome:t>1?['#5a5550',.5,.45,.7]:g===0?[['#b7b0a0',.9,.5,.4],['#7d2f22',1,.5,.2],['#3c4a50',1,.5,.3],['#c9b98a',1,.5,.2]][i]:F.steel;
     k.add(turn([[R_*.64,o*w*.5],[R_*.66,o*w*.42],[R_*.58,o*w*.34],[R_*.5,o*w*.12],[R_*.22,o*w*.2],[R_*.2,o*w*.36],[.001,o*w*.38]].reverse(),20),rim);k.add(turn([[.05,.1],[R_*.5,.1],[R_*.62,w*.5]],14),F.dark);
     if(t>1)for(let q=0;q<(t>3?8:5);q++){const a=q/(t>3?8:5)*6.2832;k.add(box(R_*.1,w*.1,R_*.44,.01),rim,Math.sin(a)*R_*.38,o*w*.26,Math.cos(a)*R_*.38,o*-.18*0,a)}
@@ -133,22 +135,23 @@ diffuseColor.rgb=mix(own,rust,ru);`)
   }
 
   function heroGeo(u){US.uRust.value=wear(u);
-    const k=Kit(.95,31),g=grade(u),[A_,B_,S_]=paintJob(),t=u.tires,Y=1.06;
-    // chassis: rails, axles, springs, floor
-    for(const s of[-1,1]){k.add(box(.1,.13,4.1,.02),F.iron,s*.42,.5,0);for(const z of[1.42,-1.42]){k.add(spring(.07,.3,.014,5),g>2?F.paint('#c2452d',.2):F.iron,s*.55,.48,z-.02);k.add(cyl(.028,.028,.34,8),F.steel,s*.55,.63,z-.02)}}
-    for(const z of[1.42,-1.42]){k.add(cyl(.045,.045,1.6,10),F.iron,0,.45,z,0,0,1.571);k.add(ball(.15,10),F.iron,.08,.45,z)}k.add(cyl(.035,.035,2.6,8),F.steel,.05,.46,0,1.571);
-    k.add(box(1.5,.05,2.7,.02),F.iron,0,.56,-.55);k.add(box(1.5,.52,.05,.02),F.iron,0,.82,.76);
+    const k=Kit(.95,31),g=grade(u),[A_,B_,S_]=paintJob(),t=u.tires,Y=1.06,L=lift(u),ar=archR(t),ax=tyreR(t)-L,ae=ar*.984;
     for(let i=0;i<4;i++)wheel(k,(i%2?1:-1)*.9,i<2?1.42:-1.42,t,i,g);
+    k.in(new T.Matrix4().makeTranslation(0,L,0));// everything but the wheels rides on the springs
+    // chassis: rails, axles, springs, floor
+    for(const s of[-1,1]){k.add(box(.1,.13,4.1,.02),F.iron,s*.42,.5,0);for(const z of[1.42,-1.42]){k.add(spring(.07,.3+.45-ax,.014,5),g>2?F.paint('#c2452d',.2):F.iron,s*.55,ax+.03,z-.02);k.add(cyl(.028,.028,.34,8),F.steel,s*.55,.63,z-.02)}}
+    for(const z of[1.42,-1.42]){k.add(cyl(.045,.045,1.6,10),F.iron,0,ax,z,0,0,1.571);k.add(ball(.15,10),F.iron,.08,ax,z)}k.add(cyl(.035,.035,2.6,8),F.steel,.05,.46,0,1.571);
+    k.add(box(1.5,.05,2.7,.02),F.iron,0,.56,-.55);k.add(box(1.5,.52,.05,.02),F.iron,0,.82,.76);
     // sides: fender, door, quarter panel, each cut from its own sheet
-    const arch=(s,z)=>{s.absarc(z,.45,.6,Math.PI-.18,.18,true)},side=(fn,c,sd,x=.88,bump=F.paint(c))=>k.add(plate(fn,.05,.018),bump,sd*x,0,0,0,-Math.PI/2,0);
+    const side=(fn,c,sd,x=.88,bump=F.paint(c))=>k.add(plate(fn,.05,.018),bump,sd*x,0,0,0,-Math.PI/2,0);
     for(const sd of[-1,1]){const L_=sd<0;
-      side(s=>{s.moveTo(.72,.5);s.lineTo(.72,1.0);s.lineTo(1.4,1.03);s.lineTo(2.1,.98);s.quadraticCurveTo(2.3,.94,2.3,.7);s.lineTo(2.26,.56);s.lineTo(2.01,.56);s.absarc(1.42,.45,.6,.18,Math.PI-.18,false);s.lineTo(.72,.5)},L_?panel(u,11,1,A_):panel(u,3,4,A_),sd);
+      side(s=>{s.moveTo(.72,.5);s.lineTo(.72,1.0);s.lineTo(1.4,1.03);s.lineTo(2.1,.98);s.quadraticCurveTo(2.3,.94,2.3,.7);s.lineTo(2.26,.56);s.lineTo(1.42+ae,.56);s.absellipse(1.42,ARCH,ar,.57,.18,Math.PI-.18,false,0);s.lineTo(.72,.5)},L_?panel(u,11,1,A_):panel(u,3,4,A_),sd);
       const gone=g===0&&L_;// no driver's door to begin with, only a chain
       if(!gone){side(s=>{s.moveTo(.68,.5);s.lineTo(.68,1.06);s.lineTo(-.52,1.08);s.lineTo(-.56,.5);s.lineTo(.68,.5)},L_?panel(u,6,2,A_):panel(u,8,5,A_),sd,.885);k.add(box(.03,.03,.16,.01),g>2?F.chrome:F.iron,sd*.925,.95,-.4);k.add(box(.02,.02,1.12,.008),F.paint(S_,.8),sd*.92,.84,.08)}
       else k.add(tube([[-.88,.98,.7],[-.93,.84,.3],[-.93,.82,-.1],[-.88,.98,-.52]],.016,6,24),F.steel);
-      side(s=>{s.moveTo(-.6,.5);s.lineTo(-.56,1.08);s.lineTo(-1.2,1.1);s.lineTo(-2.2,1.06);s.lineTo(-2.26,.7);s.lineTo(-2.2,.56);s.lineTo(-2.01,.56);s.absarc(-1.42,.45,.6,Math.PI-.18,.18,true);s.lineTo(-.6,.5)},L_?panel(u,2,3,A_):panel(u,13,0,A_),sd);
-      for(const z of[1.42,-1.42])if(g>0||!(sd>0&&z>0))k.add(donut(.62,.045,7,18,Math.PI),g>2?F.paint(B_,.4):F.iron,sd*.93,.45,z,0,1.571);
-      for(const z of[2.05,.95,-.75,-2.05])for(const y of[.62,.94])bolt(k,sd*.925,y,z,.014,0,0);
+      side(s=>{s.moveTo(-.6,.5);s.lineTo(-.56,1.08);s.lineTo(-1.2,1.1);s.lineTo(-2.2,1.06);s.lineTo(-2.26,.7);s.lineTo(-2.2,.56);s.lineTo(-1.42-ae,.56);s.absellipse(-1.42,ARCH,ar,.6,Math.PI-.18,.18,true,0);s.lineTo(-.6,.5)},L_?panel(u,2,3,A_):panel(u,13,0,A_),sd);
+      for(const z of[1.42,-1.42])if(g>0||!(sd>0&&z>0))k.add(donut(.62,.045,7,18,Math.PI),g>2?F.paint(B_,.4):F.iron,sd*.93,ARCH,z,0,1.571,0,(ar+.02)/.62,.97,1+t*.3);
+      for(const[z,y]of[[2.17,.64],[2.17,.9],[.84,.96],[-.66,.62],[-.66,.94],[-.86,1.03],[-2.16,.66],[-2.16,.96]])bolt(k,sd*.925,y,z,.014,0,0);
       k.add(box(.09,.09,1.5,.02),F.iron,sd*.86,.5,0);
     }
     k.in(new T.Matrix4().makeTranslation(0,Y,0));bonnet(k,u);k.out();
@@ -158,7 +161,7 @@ diffuseColor.rgb=mix(own,rust,ru);`)
     else{k.add(box(1.96,.16,.12,.035),u.armor>3?F.chrome:F.iron,0,.52,2.44);if(u.armor>1){k.add(tube([[-.55,.5,2.5],[-.5,.98,2.5],[.5,.98,2.5],[.55,.5,2.5]],.035,8,24),u.armor>3?F.chrome:F.iron);k.add(cyl(.03,.03,.96,8),F.iron,0,.76,2.5,0,0,1.571)}}
     // plates
     if(u.armor>1)for(const s of[-1,1]){k.add(box(.05,.36,1.1,.015),u.armor>3?F.paint(B_,.5):F.steel,s*.95,.74,.08);for(const z of[-.4,.08,.56])for(const y of[.6,.88])bolt(k,s*.98,y,z,.02,0,0)}
-    if(u.armor>3)for(const s of[-1,1])k.add(box(.05,.3,.9,.015),F.paint(B_,.5),s*.95,.9,-1.42);
+    if(u.armor>3)for(const s of[-1,1])k.add(box(.05,.09,1.5,.015),F.paint(B_,.5),s*.94,1.1,-1.42);
     // cab: posts, screen frame, roof, seat, wheel
     const post=g>1?F.paint(B_,.7):F.iron;for(const s of[-1,1]){bar(k,post,[s*.8,1.03,.72],[s*.68,1.66,.28],.06,.06);bar(k,post,[s*.68,1.66,.28],[s*.68,1.64,-.62],.055,.055);if(g>0||s>0)bar(k,post,[s*.68,1.64,-.62],[s*.8,1.06,-.8],.06,.06);else bar(k,F.wood,[s*.68,1.64,-.62],[s*.8,1.06,-.8],.05,.04)}
     bar(k,post,[-.68,1.66,.28],[.68,1.66,.28],.06,.06);bar(k,post,[-.68,1.64,-.62],[.68,1.64,-.62],.055,.055);
@@ -178,14 +181,41 @@ diffuseColor.rgb=mix(own,rust,ru);`)
     // boost bottles
     const bot=u.cooling;const btl=(x,z,c)=>{k.go(x,1.24,z,1.571);k.add(turn([[.001,-.42],[.09,-.42],[.115,-.38],[.115,.3],[.06,.4],[.035,.42],[.001,.42]],16,false),c);k.add(cyl(.03,.03,.07,10),F.brass,0,.45,0);for(const y of[-.2,.15])k.add(donut(.12,.012,5,18),F.iron,0,y,0,1.571);k.out()};if(bot>0)btl(-.4,-1.35,bot>3?F.chrome:F.paint('#3f86a0',.6));if(bot>2)btl(.4,-1.35,bot>3?F.chrome:F.paint('#3f86a0',.6));if(bot===0)k.add(box(.26,.36,.16,.03),F.paint('#a8321c'),-.5,.96,-1.05);
     // exhaust: a hose and a tin can, side pipes, then stacks
-    if(u.engine<2)k.add(tube([[.4,.45,.9],[.7,.42,.3],[.72,.4,-.6],[.95,.42,-1]],.045,8,20),F.iron);else for(const s of[-1,1]){for(let i=0;i<4;i++)k.add(tube([[s*.8,.86,1.05+i*.14],[s*.99,.8,1+i*.12],[s*1.03,.6,.8+i*.06]],.032,7,10),u.engine>2?F.chrome:F.iron);k.add(cyl(.07,.07,1.5,14),u.engine>2?F.chrome:F.iron,s*1.03,.56,.05,1.571);k.add(cyl(.085,.07,.12,14),F.dark,s*1.03,.56,-.74,1.571)}
+    if(u.engine<2)k.add(tube([[.4,.45,.9],[.7,.42,.3],[.72,.4,-.5],[.97,.42,-.7]],.045,8,20),F.iron);else for(const s of[-1,1]){for(let i=0;i<4;i++)k.add(tube([[s*.8,.42,.56-i*.13],[s*.97,.44,.53-i*.13],[s*1.03,.56,.46-i*.13]],.03,7,10),u.engine>2?F.chrome:F.iron);k.add(cyl(.07,.07,1.2,14),u.engine>2?F.chrome:F.iron,s*1.03,.56,-.02,1.571);k.add(cyl(.085,.07,.12,14),F.dark,s*1.03,.56,-.66,1.571)}
     // aerial with a rag on it
     k.add(cyl(.007,.011,1.3,5),F.steel,-.78,1.7,-2,.12);k.add(sheet(.24,.3,.004,(x,z)=>.03*Math.sin(z*18),4,8),F.cloth(S_),-.78,2.2,-2.24,0,0,1.571);
     // guns
     for(const x of[-.66,.66]){k.go(x,Y+.1,1.62);gunParts(k,u.guns);k.out()}
     for(const s of[-1,1]){k.add(box(.05,.12,.04,.01),F.glow('#d8321c',.35),s*.76,.86,-2.235);}
     k.add(box(.44,.14,.012,.01),F.paint('#d9c9a4',.6),.1,.62,-2.25,0,0,g===0?.14:0);
-    return k.done()}
+    if(g===0)bar(k,F.iron,[-.82,1.04,.7],[-.82,1.05,-.78],.045);// a sill for the window over the missing door
+    k.out();return k.done()}
+  // ---- windows: smoked glass with the sky painted on it. Dusty and cracked on a heap, dark and clean once she is done ----
+  const GLASS={};
+  function glassMat(g){const k=g<1?0:g<3?1:2;if(GLASS[k])return GLASS[k];
+    const c=document.createElement('canvas');c.width=1024;c.height=256;const q=c.getContext('2d'),r=seeded(21+k),W=512,H=256;
+    for(const side of[0,1]){q.save();q.beginPath();q.rect(side*W,0,W,H);q.clip();q.translate(side*W,0);
+    const b=q.createLinearGradient(0,0,0,H);[['#8f8878','#4a443d','#6d5c48'],['#7f95a0','#2f3a40','#4d463d'],['#8fb0bd','#1d2b33','#20282c']][k].forEach((v,i)=>b.addColorStop(i/2,v));q.globalAlpha=[.74,.72,.78][k];q.fillStyle=b;q.fillRect(0,0,W,H);
+    // broad slanting reflections
+    q.globalAlpha=1;for(const[x,w,a]of[[90,70,.26],[185,18,.2],[370,42,.16]]){q.fillStyle='rgba(255,236,205,'+a*(k?1:.6)+')';q.beginPath();q.moveTo(x+70,0);q.lineTo(x+70+w,0);q.lineTo(x-50+w,H);q.lineTo(x-50,H);q.fill()}
+    // dust: thick in the corners, with a wiped patch in the middle
+    const dust=[.95,.5,.14][k];for(let i=0;i<900;i++){const x=r()*W,y=r()*H,e=Math.min(1,Math.pow(Math.hypot((x-W/2)/(W*.5),(y-H*.42)/(H*.62)),3));q.fillStyle='rgba(190,140,92,'+dust*e*.13+')';q.beginPath();q.arc(x,y,5+r()*17,0,7);q.fill()}
+    if(k===0&&!side){q.lineCap='round';const ox=165,oy=105;for(let i=0;i<11;i++){let a=i/11*6.283+r()*.4,x=ox,y=oy;q.strokeStyle='rgba(245,235,215,.75)';q.lineWidth=2.2;q.beginPath();q.moveTo(x,y);for(let j=0;j<5;j++){a+=(r()-.5)*.5;const l=12+r()*26;x+=Math.cos(a)*l;y+=Math.sin(a)*l;q.lineTo(x,y)}q.stroke()}
+      for(const R of[16,34]){q.lineWidth=1.4;q.beginPath();for(let i=0;i<=11;i++){const a=i/11*6.283,d=R*(.8+r()*.4);q.lineTo(ox+Math.cos(a)*d,oy+Math.sin(a)*d)}q.stroke()}
+      q.save();q.translate(330,120);q.rotate(.5);q.fillStyle='rgba(176,172,160,.96)';q.fillRect(-95,-9,190,18);q.restore()}
+    // rubber seal
+    q.strokeStyle='rgba(24,18,16,.95)';q.lineWidth=12;q.strokeRect(3,3,W-6,H-6);q.restore()}
+    const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.anisotropy=4;
+    return GLASS[k]=track(new T.MeshStandardMaterial({map:t,transparent:true,depthWrite:false,side:T.DoubleSide,roughness:[.5,.22,.08][k],metalness:.35}))}
+  const glassGeo=(()=>{let g=null;return()=>{if(g)return g;const P=[],V=[],I=[],pane=(a,b,c,d,bow,half=1)=>{// corners: top left, top right, bottom right, bottom left
+      const A=[a,b,c,d].map(v=>new T.Vector3(...v)),n=A[1].clone().sub(A[0]).cross(A[3].clone().sub(A[0])).normalize(),o=P.length/3,N=8;
+      for(let j=0;j<=N;j++)for(let i=0;i<=N;i++){const u=i/N,v=j/N,p=A[0].clone().lerp(A[1],u).lerp(A[3].clone().lerp(A[2],u),v).addScaledVector(n,bow*(1-(2*u-1)**2)*(1-(2*v-1)**4));P.push(p.x,p.y,p.z);V.push((u+half)*.5,1-v);if(i<N&&j<N){const q=o+j*(N+1)+i;I.push(q,q+N+1,q+1,q+1,q+N+1,q+N+2)}}};
+    pane([-.66,1.645,.28],[.66,1.645,.28],[.78,1.05,.71],[-.78,1.05,.71],-.05,0);pane([.66,1.63,-.63],[-.66,1.63,-.63],[-.78,1.08,-.8],[.78,1.08,-.8],-.02);
+    pane([.685,1.645,.27],[.685,1.63,-.61],[.81,1.07,-.79],[.81,1.06,.7],-.02);pane([-.685,1.63,-.61],[-.685,1.645,.27],[-.81,1.06,.7],[-.81,1.07,-.79],-.02);
+    g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(P,3));g.setAttribute('uv',new T.Float32BufferAttribute(V,2));g.setIndex(I);g.computeVertexNormals();return g}})();
+  let panes=null;
+  // put her together again after anything changes
+  function dress(hero,u){hero.geometry.dispose();hero.geometry=heroGeo(u);if(!panes){panes=new T.Mesh(glassGeo(),glassMat(grade(u)));panes.renderOrder=3;hero.add(panes)}panes.material=glassMat(grade(u));panes.position.y=lift(u)}
   function gunParts(k,l){const r=.024+l*.002,o=l>2?[-.042,.042]:[0],m=l>3?F.steel:l>1?F.dark:F.iron;
     k.add(box(.13,.1,.42,.02),l>3?F.paint(paintJob()[1],.3):F.iron,0,0,0);k.add(box(.12,.014,.26,.005),l?F.steel:F.wood,0,.055,-.02);k.add(cyl(.045,.06,.12,10),F.dark,0,-.1,.05);for(const z of[-.15,.12])for(const s of[-1,1])bolt(k,s*.066,.01,z,.01,0,1.571);
     for(const x of o){k.add(cyl(r,r,.86,10),m,x,.01,.58,1.571);k.add(turn([[r*1.05,-.07],[r*1.7,-.06],[r*1.7,.07],[r*1.05,.075]],10),F.dark,x,.01,.95,1.571);k.add(cyl(r*1.55,r*1.55,.32,10),F.dark,x,.01,.36,1.571);if(l>1)for(let i=0;i<5;i++)k.add(donut(r*1.6,.004,4,10),F.steel,x,.01,.24+i*.06)}
@@ -194,5 +224,5 @@ diffuseColor.rgb=mix(own,rust,ru);`)
     if(l>4)k.add(box(.026,.022,.07,.006),F.glow('#e0321c',.3),0,.07,.12)}
   const gunGeo=l=>{const k=Kit(1.4,7);gunParts(k,l);return k.done()};
   const hoodGeo=u=>{US.uRust.value=wear(u);const k=Kit(.95,31);bonnet(k,u,true);return k.done()};
-  return{BODY,material,track,env,US,Kit,F,box,slab,cyl,ball,donut,cone,turn,weld,tube,spring,plate,sheet,bar,bolt,grade,sum,wear,heroGeo,hoodGeo,gunGeo,JUNK};
+  return{BODY,material,track,env,US,Kit,F,box,slab,cyl,ball,donut,cone,turn,weld,tube,spring,plate,sheet,bar,bolt,grade,sum,wear,heroGeo,dress,lift,tyreR,archR,knob,hoodGeo,gunGeo,JUNK};
 })();
