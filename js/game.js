@@ -12,7 +12,7 @@ const UP={
   guns:{name:'Weapons',d:'Harder guns, more missiles'},
   tires:{name:'Tyres',d:'Grip, and harder to burst'},
 },COST=[200,500,1150,2400,4400];
-const fresh=()=>({day:1,bank:0,best:0,won:false,up:{engine:0,armor:0,cooling:0,guns:0,tires:0},kills:0,taught:false,found:[],tiles:[],forts:[],crew:[],badges:[],paint:'rust',st:{jobs:0,race:0,bounty:0,convoy:0,rig:0,air:0,drift:0,km:0,clean:0}});
+const fresh=()=>({day:1,bank:0,best:0,won:false,up:{engine:0,armor:0,cooling:0,guns:0,tires:0},kills:0,taught:false,found:[],tiles:[],forts:[],crew:[],badges:[],paint:'rust',st:{jobs:0,race:0,bounty:0,convoy:0,rig:0,air:0,drift:0,km:0,clean:0,ram:0}});
 let save=fresh();
 try{const s=JSON.parse(localStorage.getItem('ash.save'));if(s&&s.up)save={...save,...s,up:{...save.up,...s.up},st:{...save.st,...s.st}}}catch(e){}
 // ---- settings: kept apart from the save, so a new game does not reset them ----
@@ -60,6 +60,7 @@ function startRun(roam,lesson){
   if(big)spawnRig();else for(const c of G.caches)if(save.day>1&&Math.random()<Math.min(.9,.2+save.day*.12))spawn(kind({gyro:9}),c.x+rr2(25),c.z+rr2(25),true);
   if(lesson)return;
   toast(roam?'Free roam':'Day '+save.day,'#ffe2b8',34,2.6);
+  if(!save.tipRam&&!save.st.ram){save.tipRam=1;store();say('Try this. Get behind a raider, hold full boost, and drive straight through them.')}
   if(roam)say('No storm today. Go as far as you dare, then come home and stop at the gate to bank it.');else if(isBoss(save.day)){const b=BOSS[(save.day/5-1)%BOSS.length];say(b[1]);say('It has one of our caches on board. Break it open.')}
   else if(save.day===1)say('Blue mark on the compass is your next cache. Get them all, then follow green home.');
   else say(TALE[save.day]||pick(['Clear road out. It never lasts.','Scouts marked '+G.caches.length+' caches. Get back before the sky turns.','Raiders are up early. So are you. Good.']));
@@ -95,11 +96,17 @@ function hurtFoe(e,n,byRam){
   run.rk=Math.min(1,run.rk+(e.type==='biker'?.1:.3));if(d<80&&(byRam||big||!e.K.still&&G.foes.filter(o=>o.alive&&!o.guard).length===0))run.slo=big?.7:.3;
   if(e.K.blow){// its cargo goes up and takes its neighbours along
     const R=e.K.blow;explode(e.x,e.y+1.5,e.z,1.7);shockwave(e.x,e.z,17);if(d<R*.65)hurt((R>10?13:7)+save.day*.6,'Caught in a blast');for(const o of[...G.foes])if(o.alive&&o!==e){const q=Math.hypot(o.x-e.x,o.z-e.z);if(q<R)hurtFoe(o,(95+save.day*12)*(1-q/(R*1.5)),false)}}
-  award(e.K.pay,e.type==='turret'?'Gun tower down':e.type==='depot'?'Fuel dump burning':e.name?e.name+' is finished':byRam?'Rammed':big?'War rig down':'Raider down');
+  award(e.K.pay,e.type==='turret'?'Gun tower down':e.type==='depot'?'Fuel dump burning':e.name?e.name+' is finished':byRam?(p.b>.5&&Math.hypot(e.x-p.x,e.z-p.z)<8?'Smashed':'Rammed'):big?'War rig down':'Raider down');
   for(let i=0;i<(big?9:e.type==='biker'&&Math.random()<.7?0:1);i++)drop(e.x+rr2(3*k),e.z+rr2(3*k),false);if(Math.random()<.1||big||e.type==='brute')drop(e.x,e.z,true);p.tank=Math.min(1,p.tank+.07);if(Math.random()<(p.rockets<2?.4:.16)||big)drop(e.x+rr2(3),e.z+rr2(3),'ammo');if(e.type!=='biker'&&Math.random()<.16||big)drop(e.x+rr2(3),e.z+rr2(3),'boost');
   if(big){const c=G.caches.find(c=>c.boss);c.boss=false;c.x=e.x;c.z=e.z;const m=cacheMeshes[G.caches.indexOf(c)];m.position.set(c.x,terrain(c.x,c.z),c.z);m.beam.position.copy(m.position);m.visible=m.beam.visible=true;c.m=m;say('The rig is scrap! Its cache is yours, go get it.')}
   else if(run.kills%4===1)say(pick(['One less set of headlights.','Nice shooting.','Haven heard that one from here.']));
 }
+// a boosted ram: you go through them, not into them. Light ones are finished, heavy ones lose a big bite. Either way some boost comes back
+function takedown(e,rv){
+  const hp=e.hp,light=e.K.mass<1.2&&!e.name;e.vx+=Math.sin(p.h)*rv*.6;e.vz+=Math.cos(p.h)*rv*.6;p.shake=Math.max(p.shake,.45);buzz(90);p.tank=Math.min(1,p.tank+.1);for(let i=0;i<10;i++)puff(p.x+Math.sin(p.h)*3+rr2(1.6),p.y+.8+rr2(.8),p.z+Math.cos(p.h)*3+rr2(1.6),{life:.5,vx:p.vx*.8+rr2(9),vy:2+Math.random()*6,vz:p.vz*.8+rr2(9),g:12,s:.16,s1:.05,a:1,add:.8,c:'#ffc06a',k:2.4});
+  hurtFoe(e,light?1e5:(110+rv*5+save.day*14)*(1+save.up.armor*.18),true);if(!e.alive){run.rams=(run.rams||0)+1;save.st.ram++;p.tank=Math.min(1,p.tank+.12);if(p.tank>.05)p.spent=false}
+  else if(e.K.mass<=2)flip(e,9+rv*.2);
+  return true}
 function drop(x,z,fix){// false scrap, true repair kit, 'boost', 'ammo' (missiles)
   const m=pickups.find(k=>!k.on);if(!m)return;m.on=true;m.visible=true;m.fix=fix;m.geometry=fix==='boost'?fuelGeo:fix==='ammo'?ammoGeo:fix?wrenchGeo:gearGeo;m.position.set(x,terrain(x,z)+.9,z);m.age=0}
 function hurt(n,why){if(p.dead||p.inv>0)return;n*=HARD[OPT.hard].hurt;p.hull-=n;p.flash=Math.min(.8,p.flash+.1+n*.018);if(p.hull<=0){p.hull=0;die(why)}else if(p.hull<p.maxHull*.3&&!run.warned){run.warned=true;Sound.play.alarm();say('Your hull is nearly gone. Raiders drop repair kits, red cross on white.')}}
@@ -180,7 +187,9 @@ function stepFoe(e,dt){
     else{const row=i/4|0,cols=Math.min(4,n-row*4),da=(e.type==='flamer'?15:K.mass>1.8?20:24)+row*11+(i%2)*5;
       if(al<9){tl=Math.sign(lat||e.side)*(7.5+K.r);ta=al+24;want=cruise+(al<-20?30:21)}
       else{tl=(i%4-(cols-1)/2)*7.5+(row%2)*3.5+Math.sin(e.ph*(e.type==='biker'?1.7:.95))*(e.type==='biker'?8:5);ta=al+17;want=cruise+clamp((da-al)*.8,-14,15)+Math.min(8,Math.abs(tl-lat)*.25)}}
-    const tx=e.guard?p.x:p.x+Fx*ta-Fz*tl,tz=e.guard?p.z:p.z+Fz*ta+Fx*tl;want=clamp(want,0,82);
+    // you are bearing down on this one at full boost: it panics, holds its line and cannot pull away
+    const prey=p.b>.5&&!p.dead&&!e.guard&&al>2&&al<70&&Math.abs(lat)<4+al*.3&&e.type!=='magpie';if(prey&&e.atk<=0)tl=lat*.2;
+    const tx=e.guard?p.x:p.x+Fx*ta-Fz*tl,tz=e.guard?p.z:p.z+Fz*ta+Fx*tl;want=clamp(want,0,82);if(prey)want=Math.min(want,Math.max(p.speed-(K.mass>1.8?15:13),8));
     // lost you: quietly rejoin from the side
     if(!e.guard){e.lost=(al<-9||dist>95)&&!(al>0&&Math.abs(lat)<al)?e.lost+dt:0;if(e.lost>1.9||dist>220){const q=sideSpot(48);if(q){[e.x,e.z]=q;e.y=terrain(e.x,e.z);e.h=run.fh;const v=Math.max(18,p.speed*1.12);e.vx=Fx*v;e.vz=Fz*v;e.w=0;e.stuck=0;e.flipA=e.tum=0}e.lost=0}}
     if(e.back>0&&e.atk<=0)want*=.8;
@@ -221,12 +230,12 @@ function stepFoe(e,dt){
     if(best>0){
       const rig=K.mass>10,tot=1+K.mass;p.x-=nx*best*K.mass/tot;p.z-=nz*best*K.mass/tot;if(!rig){e.x+=nx*best/tot;e.z+=nz*best/tot}
       const rv=velAt(p,ax,az,nx,nz)-velAt(e,bx,bz,nx,nz);
-      if(rv>0){const c1=az*nx-ax*nz,c2=bz*nx-bx*nz,j=1.3*rv/(1+c1*c1/MYBODY.I+1/B.m+c2*c2/B.I);shove(p,MYBODY,ax,az,-nx*j,-nz*j);if(!rig)shove(e,B,bx,bz,nx*j,nz*j);
-        if(rv>6){e.loose=Math.min(1,rv*.035);p.loose=Math.min(.6,rv*.018*Math.min(2,K.mass))}
+      if(rv>0){const c1=az*nx-ax*nz,c2=bz*nx-bx*nz,j=1.3*rv/(1+c1*c1/MYBODY.I+1/B.m+c2*c2/B.I),tk=!rig&&p.b>.5&&px*nx+pz*nz>.4&&rv>5,q=tk?.22:1;shove(p,MYBODY,ax,az,-nx*j*q,-nz*j*q);if(!rig)shove(e,B,bx,bz,nx*j,nz*j);
+        if(rv>6){e.loose=Math.min(1,rv*.035);if(!tk)p.loose=Math.min(.6,rv*.018*Math.min(2,K.mass))}
         if(rv>3&&e.cd<=0){e.cd=.35;e.back=.8;const pf=Math.max(0,px*nx+pz*nz),ef=Math.max(0,-(fx*nx+fz*nz)),mx=p.x+ax,mz=p.z+az;
           if(rv*pf>17&&K.mass<2)flip(e,rv*.24);
           sparks(mx,p.y+1,mz,14);debris(mx,p.y,mz,2,p.vx,p.vz,.6);Sound.play.crash(clamp(rv/25,.2,1));p.shake=Math.max(p.shake,clamp(rv/28,.15,.8));if(OPT.buzz&&navigator.vibrate)navigator.vibrate(60);
-          hurt(rv*(.4+.5*ef+(e.atk>0?.5+save.day*.05:0))*Math.min(1.7,.7+K.mass*.3)*(1-save.up.armor*.05),'Rammed off the road');e.atk=0;hurtFoe(e,rv*(.7+2.3*pf+2.4*(1-pf)*Math.min(1,Math.abs(p.steer)*1.5))*(1+save.up.armor*.12)*(p.b>.5?1.5:1),true)}}}}
+          hurt(rv*(.4+.5*ef+(e.atk>0?.5+save.day*.05:0))*Math.min(1.7,.7+K.mass*.3)*(1-save.up.armor*.05)*(tk?.12:1),'Rammed off the road');e.atk=0;if(tk&&takedown(e,rv))return;hurtFoe(e,rv*(.7+2.3*pf+2.4*(1-pf)*Math.min(1,Math.abs(p.steer)*1.5))*(1+save.up.armor*.12)*(p.b>.5?1.5:1),true)}}}}
 }
 // exact shapes: loose props are one or more small circles, cars are oriented boxes. Paint has to touch paint.
 const SHAPE={cone:[.25,0,[0]],tent:[1.4,0,[0]],barrel:[.42,0,[0]],crate:[.58,0,[0]],sign:[.15,0,[0]],pole:[.2,0,[0]],tree:[.28,0,[0]],cactus:[.3,0,[0]],tyres:[.58,0,[0]],barrier:[.36,1,[-1.15,0,1.15]],fence:[.12,1,[-1.9,-.95,0,.95,1.9]],wreck:[.85,2,[-1.25,0,1.25]]};

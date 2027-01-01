@@ -18,6 +18,7 @@ const BADGES=[
   ['Good company','Bring home 3 survivors',()=>save.crew.length>=3],['Full house','Bring home every survivor',()=>save.crew.length>=CREW.length],['Odd jobs','Finish 5 radio jobs',()=>save.st.jobs>=5],['Reliable','Finish 30 radio jobs',()=>save.st.jobs>=30],
   ['Flag to flag','Win a road race',()=>save.st.race>=1],['Frequent flyer','Stay airborne for 2.5 seconds',()=>save.st.air>=2.5],['Sideways','Hold a drift for 4 seconds',()=>save.st.drift>=4],
   ['Rig breaker','Destroy a war rig',()=>save.st.rig>=1],['Ten days','Survive ten days',()=>save.day>10],['Long haul','Drive 100 km',()=>save.st.km>=100],['Unscathed','Finish a day above 90% health',()=>save.st.clean>=1],
+  ['Battering ram','Smash 30 raiders while boosting',()=>save.st.ram>=30],
 ];
 const places=()=>save.found.reduce((a,q)=>a+(typeof q==='number'?1:0),0);
 const PAINTS=[['rust','Rust','',()=>true],['teal','Harbour teal','Survive 3 days',()=>save.best>=3],['bone','Bone','Find 12 places',()=>places()>=12],['moss','Moss','Bring home 2 survivors',()=>save.crew.length>=2],['night','Night shift','Survive 8 days',()=>save.best>=8],
