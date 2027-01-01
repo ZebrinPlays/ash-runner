@@ -34,6 +34,8 @@ const Quests=(()=>{
   // ---- harpoon cable ----
   const cable=new T.Mesh(new T.BoxGeometry(.07,.07,1),new T.MeshBasicMaterial({color:'#1a1210'}));cable.visible=false;scene.add(cable);
 
+  // mission races borrow the gates: the next one, and a smaller one after it
+  const gate=(a,b)=>[a,b].forEach((q,k)=>{const m=gates[k];if(!q){if(!(G.job&&G.job.kind==='race'))m.visible=false;return}m.visible=true;m.position.set(q.x,terrain(q.x,q.z)-.3,q.z);m.rotation.y=q.h;m.scale.setScalar(k?.82:1)});
   function clear(){G.job=null;G.hook=null;run.aboard=null;F.q=null;F.foes=[];F.t=0;person.visible=cable.visible=jobBeam.visible=false;for(const m of gates)m.visible=false}
   function begin(){clear();run.jobT=G.free?14:30;run.day0=p.hull}
   // a spot beside a road between lo and hi metres away
@@ -61,7 +63,7 @@ const Quests=(()=>{
       return{...s,title:'Delivery',t,beam:true,step(){if(Math.hypot(s.x-p.x,s.z-p.z)<13){reward(70+save.day*8+Math.ceil(this.t)*4,'Delivered');over()}}}},
   };
   const DECK=['rescue','bounty','race','magpie','rescue','convoy','parcel'];let deck=[];
-  function offer(){for(let n=0;n<4;n++){if(!deck.length)deck=[...DECK].sort(()=>Math.random()-.5);const k=deck.pop(),j=JOB[k]();if(j){G.job=j;j.kind=k;Sound.play.squelch();return}}run.jobT=8}
+  function offer(){for(let n=0;n<4;n++){if(!deck.length)deck=[...DECK].sort(()=>Math.random()-.5);const k=deck.pop(),M=G.mission;if(M&&(k==='race'&&(M.kind==='race'||M.kind==='stunt')||k==='rescue'&&M.kind==='rescue'||k==='convoy'&&M.kind==='convoy'))continue;const j=JOB[k]();if(j){G.job=j;j.kind=k;Sound.play.squelch();return}}run.jobT=8}
   const ground=()=>{for(;;){const k=kind();if(!KIND[k].solo)return k}};
   // ---- strongholds ----
   function fort(dt){
@@ -103,7 +105,7 @@ const Quests=(()=>{
   }
   // called when a run ends well: whoever is in the back seat moves in
   function home(){save.st.km+=run.driven/1000;let t='';if(run.aboard&&!has(run.aboard.id)){save.crew.push(run.aboard.id);t=run.aboard.n+' joined the crew. '+run.aboard.d+'.</b><br>“'+run.aboard.say+'”<b>'}run.aboard=null;return t}
-  return{begin,clear,step,home,solo,hook,JOB,offer,fort:F,over};
+  return{person:person.geometry,gate,begin,clear,step,home,solo,hook,JOB,offer,fort:F,over};
 })();
 
 // ---- the Haven notebook: crew, paint and badges ----

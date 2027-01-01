@@ -86,7 +86,7 @@ const Lesson=(()=>{
     Tour.open(['storm','scrap','caches','scope','tyres','pause'],()=>show('learned'))}
   function skip(){save.taught=true;store();G.lesson=false;leave()}
   // on to the real thing
-  function leave(){G.lesson=false;Sound.setMode('menu');if(save.day>1||save.bank)garage();else startRun()}
+  function leave(){G.lesson=false;Sound.setMode('menu');if(save.day>1||save.bank)garage();else Missions.board()}
   q('button').onclick=()=>{Sound.play.click();skip()};
   return{start,pre,step,skip,leave,STEPS,get n(){return n}};
 })();

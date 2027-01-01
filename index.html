@@ -108,6 +108,10 @@ body.boxed .screen{z-index:1}
 @keyframes tDown{0%{transform:translateY(-50px);opacity:0}20%{opacity:1}75%{transform:translateY(50px);opacity:1}100%{transform:translateY(50px);opacity:0}}
 @keyframes tSide{0%,100%{transform:translateX(-52px)}50%{transform:translateX(52px)}}@keyframes tTap{0%{transform:scale(1.5);opacity:0}45%{transform:scale(1);opacity:1}100%{transform:scale(1.25);opacity:0}}@keyframes tHold{0%{transform:scale(1.4);opacity:0}25%,85%{transform:scale(1);opacity:1}100%{opacity:0}}
 #fit{font-size:13px;line-height:1.1;color:var(--soft)}
+#board .card{width:min(74%,620px);max-width:620px;overflow:hidden}#board header{gap:14px;flex:none}#board h2{white-space:nowrap}#board header .cap{text-align:right;line-height:1.1}#board header b{font-weight:400;color:var(--ink)}#board .acts{flex:none}.split{display:grid;grid-template-columns:minmax(0,46fr) minmax(0,54fr);gap:12px;min-height:0;flex:1;border-top:2px solid var(--ink)}
+#jobs,#job{min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch}#jobs{display:flex;flex-direction:column}#jobs button{display:flex;justify-content:space-between;align-items:center;gap:8px;min-height:38px;padding:2px 7px;text-align:left;border-bottom:1.5px dashed #8f5636aa;flex:none}#jobs b{font-weight:400;font-size:20px;line-height:1}#jobs span{color:var(--red);font-size:19px}#jobs .on{background:var(--teal);color:#fff3d6;border-radius:9px 6px 10px 5px;border-color:#0000}#jobs .on span{color:#ffe0a0}
+#job{padding-top:5px}#job h3{margin:0;font-weight:400;font-size:25px;line-height:1}#job p{font-size:17px;line-height:1.14;margin-top:3px}#job dl{display:grid;grid-template-columns:auto 1fr auto 1fr;gap:3px 9px;margin:7px 0 0;font-size:18px;line-height:1.1;align-items:center}#job dt{color:var(--soft);font-size:16px}#job dd{margin:0}#job .pay{color:var(--red)}#job .weak{color:#a93620}.risk{display:flex;gap:3px}.risk i{width:10px;height:14px;border:2px solid var(--ink);border-radius:4px 3px 5px 3px}.risk .on{background:#c2452d}
+@media(max-aspect-ratio:5/4){#board .card{width:100%;max-width:440px;max-height:74%}.split{display:flex;flex-direction:column;overflow-y:auto}#jobs,#job{overflow:visible;flex:none}#board header .cap{max-width:52%}}
 </style>
 </head>
 <body data-screen="load">
@@ -123,7 +127,12 @@ body.boxed .screen{z-index:1}
 <section id="garage" class="screen panel" hidden><div class="card">
   <header><h2>Garage</h2><p id="brief"></p><p class="scrap"><b id="bank">0</b> scrap</p></header>
   <div id="ups" class="rows"></div>
-  <div class="acts"><button id="drive" class="main">Drive out</button><button id="roam" class="text">Free roam</button><button id="book" class="text">Crew</button></div>
+  <div class="acts"><button id="drive" class="main">Bounty board</button><button id="roam" class="text">Free roam</button><button id="book" class="text">Crew</button></div>
+</div></section>
+<section id="board" class="screen panel" hidden><div class="card">
+  <header><h2>Bounty board</h2><p class="cap"><b id="boardDay"></b>. The storm clock starts when you drive out.</p></header>
+  <div class="split"><div id="jobs"></div><div id="job"></div></div>
+  <div class="acts"><button id="take" class="main">Take the job</button><button id="boardBack" class="text">Back to Haven</button></div>
 </div></section>
 <section id="haven" class="screen panel" hidden><div class="card">
   <nav><button data-tab="crew">Crew</button><button data-tab="paint">Paint</button><button data-tab="badges">Badges</button></nav>
@@ -166,7 +175,7 @@ body.boxed .screen{z-index:1}
 </div></section>
 <section id="paused" class="screen" hidden><div class="card">
   <canvas id="chart" aria-label="Map"></canvas>
-  <div class="side"><h2 id="pTitle">Paused</h2>
+  <div class="side"><h2 id="pTitle">Paused</h2><p id="pJob" class="cap"></p>
   <p class="cap">Last on the radio</p><ul id="log"></ul>
   <div class="acts"><button id="resume" class="main">Keep driving</button><button id="guide" class="text">Dash guide</button><button class="text opts">Settings</button><button id="quit" class="text">Abandon run</button></div></div>
 </div></section>
@@ -183,8 +192,10 @@ body.boxed .screen{z-index:1}
 <script src="js/map.js?v=26"></script>
 <script src="js/quests.js?v=26"></script>
 <script src="js/life.js?v=26"></script>
+<script src="js/danger.js?v=26"></script>
 <script src="js/lesson.js?v=26"></script>
 <script src="js/notes.js?v=26"></script>
+<script src="js/missions.js?v=26"></script>
 <script src="js/game.js?v=26"></script>
 <script>
 // Updates: compare this page's version with version.json, skipping every cache, and reload when it is behind.
