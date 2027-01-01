@@ -224,5 +224,5 @@ diffuseColor.rgb=mix(own,rust,ru);`)
     if(l>4)k.add(box(.026,.022,.07,.006),F.glow('#e0321c',.3),0,.07,.12)}
   const gunGeo=l=>{const k=Kit(1.4,7);gunParts(k,l);return k.done()};
   const hoodGeo=u=>{US.uRust.value=wear(u);const k=Kit(.95,31);bonnet(k,u,true);return k.done()};
-  return{BODY,material,track,env,US,Kit,F,box,slab,cyl,ball,donut,cone,turn,weld,tube,spring,plate,sheet,bar,bolt,grade,sum,wear,heroGeo,dress,lift,tyreR,archR,knob,hoodGeo,gunGeo,JUNK};
+  return{BODY,material,track,env,US,Kit,F,box,slab,cyl,ball,donut,cone,turn,weld,tube,spring,plate,sheet,bar,bolt,grade,sum,wear,heroGeo,dress,lift,tyreR,archR,knob,hoodGeo,gunGeo,JUNK,wheel,gunParts,engineBlock,panel,glassMat};
 })();
