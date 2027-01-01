@@ -1,6 +1,6 @@
 // The ten missions: what the board offers each day, and how each one plays from the first line to the drive home.
 // A mission is a few stages, M.s. At any moment it wants one thing: G.caches[0] stands where that is, and mark() tells the arrow about it.
-// On a job from the board there is a clock, so nothing else may ask for attention: no patrols passing by, no side finds, no signs, no pop-ups
+// On a job from the board there is a clock, so nothing else may ask for attention: no side finds, no signs, no pop-ups
 const focus=()=>!G.free&&!G.lesson;
 const Missions=(()=>{
   const WHO=['Rusty Jack','Mother Knuckle','The Dentist','Slow Eddie','Queen Gasket','Lefty Two-Thumbs','Granny Shrapnel','Baron Von Bolt','Cousin Diesel','The Accountant'],LOAD=['glass','eggs','old china','medicine bottles','a stained-glass window'];

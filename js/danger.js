@@ -39,6 +39,10 @@ const Biomes=(()=>{
   let found=null,look=0,pass=null,gt=0,key='';
   function begin(){ready();run.mats=[0,0,0,0,0];run.harm=0;run.told=-99;pass=null;gt=0;key='';found=null;for(let i=1;i<5;i++)TINT.w[i]=0}
   function gain(l,n){if(G.lesson||!run.mats||!n)return;run.mats[l]+=n;if(!newbie())run.toast={t:2.6,s:'+'+n+' '+ORE[l]+'  ('+(save.mats[l]+run.mats[l])+')'};Sound.play.scrap()}
+  const skin=l=>skinOf('m'+l,COL[l],gemArt),got=l=>{gain(l,1);for(let i=0;i<7;i++)puff(p.x+rr2(1),p.y+1.4,p.z+rr2(1),{life:.5,vx:p.vx*.8+rr2(5),vy:2+Math.random()*4,vz:p.vz*.8+rr2(5),s:.22,s1:.05,a:1,add:.8,c:COL[l],k:1.6})};
+  // materials on the ground: a glow and a badge over the nearest few, and they come to you when you pass
+  const signs=Array.from({length:6},()=>{const m=new T.Group();glowOn(m);m.visible=false;scene.add(m);return m});let lying=[];
+  function sign(){for(let i=0;i<signs.length;i++){const m=signs[i],o=lying[i];m.visible=!!o&&o.alive&&!G.lesson;if(!m.visible)continue;const d=Math.hypot(o.x-p.x,o.z-p.z);wear(m,skin(+o.type[3]));m.position.set(o.x,o.y+1.1+Math.sin(G.t*2.6+i)*.25,o.z);if(d<16&&!p.dead&&run.mats&&drop(o.x,o.z,'m'+o.type[3])){breakItem(o);m.visible=false}}}
   function take(it){const l=+it.type[3];gain(l,1);for(let i=0;i<9;i++)puff(it.x+rr2(.6),it.y+.8,it.z+rr2(.6),{life:.6,vx:p.vx*.7+rr2(6),vy:2+Math.random()*6,vz:p.vz*.7+rr2(6),s:.25,s1:.05,a:1,add:.8,c:COL[l],k:1.6})}
   function step(dt){
     if(G.lesson)return;const l=run.land=landAt(p.x,p.z),e=EDGE;for(let i=1;i<5;i++){const w=i===l?smooth(0,160,e):0;TINT.w[i]+=clamp(w-TINT.w[i],-dt*.5,dt*.5)}
@@ -47,8 +51,10 @@ const Biomes=(()=>{
       if(run.harm>3){p.hull-=p.maxHull/LAST*dt;Hits.drain();if(Math.random()<dt*14)puff(p.x+rr2(1),p.y+1.2,p.z+rr2(1),{life:1,vx:p.vx*.6,vz:p.vz*.6,vy:3,s:.5,s1:2.4,a:.35,c:['','#f4f0e6','#b8633a','#ff7a2a','#9fb04a'][l]});if(p.hull<=0){p.hull=0;die(HARM[l][1])}}}
     else run.harm=Math.max(0,run.harm-dt);
     // the nearest thing worth picking up, for the compass and a glint in the air
-    if((look-=dt)<0){look=.4;found=null;let bd=230;for(const t of tiles.values()){if(Math.abs(t.i*S-p.x)>440||Math.abs(t.j*S-p.z)>440)continue;for(let i=0;i<5;i++)for(const o of t.by['ore'+i]||NONE)if(o.alive){const d=Math.hypot(o.x-p.x,o.z-p.z);if(d<bd){bd=d;found=o}if(d<150&&Math.random()<.5)puff(o.x+rr2(.8),o.y+.6+Math.random(),o.z+rr2(.8),{life:.9,vy:1.6,s:.14,s1:.02,a:1,add:1,c:COL[i],k:2})}}
+    if((look-=dt)<0){look=.3;found=null;lying=[];let bd=230;for(const t of tiles.values()){if(Math.abs(t.i*S-p.x)>440||Math.abs(t.j*S-p.z)>440)continue;for(let i=0;i<5;i++)for(const o of t.by['ore'+i]||NONE)if(o.alive){const d=Math.hypot(o.x-p.x,o.z-p.z);if(d<bd){bd=d;found=o}if(d<170){o.pd=d;lying.push(o)}if(d<150&&Math.random()<.5)puff(o.x+rr2(.8),o.y+.6+Math.random(),o.z+rr2(.8),{life:.9,vy:1.6,s:.14,s1:.02,a:1,add:1,c:COL[i],k:2})}}
+      lying.sort((a,b)=>a.pd-b.pd);lying.length=Math.min(lying.length,6);
       if(found&&!focus()&&!save.tipOre&&bd<130&&!G.radio&&!queue.length){save.tipOre=1;store();say('See that shine? Drive over it. We can use it.')}}
+    sign();
     if(run.toast&&(run.toast.t-=dt)>0&&!G.hint)G.hint=run.toast.s;
   }
   // when the target is in another land, point at the pass that leads there
@@ -65,5 +71,5 @@ const Biomes=(()=>{
   const spare=()=>{const n=next(),keep=[0,0,0,0,0];for(const q of GEAR)if(!gear(q.land))for(const k in q.need)if(!(save.build&&save.build.id===q.id))keep[k]+=q.need[k];Craft.keeps(keep);return save.mats.map((m,i)=>Math.max(0,m-keep[i]))};
   function html(){ready();const t=next(),sp=spare(),worth=sp.reduce((a,n,i)=>a+n*WORTH[i],0);return GEAR.map((q,i)=>{const own=gear(q.land),mk=!own&&save.build&&save.build.id===q.id,lock=!own&&!mk&&q!==t;if(mk)return`<button class="up" data-g="${i}" disabled><span class="n">${q.n}<span class="d">Being built. You can drive in the meantime</span></span><span class="c" id="buildT">${left()}</span></button>`;return`<button class="up" data-g="${i}" ${own||lock?'disabled':''} ${!own&&(save.build||!can(q))?'data-poor':''}><span class="n">${q.n}<span class="d">${own?'Fitted. '+LANDS[q.land]+' '+(q.land===1?'is':'are')+' open to you':lock?'Build the '+GEAR[i-1].n.toLowerCase()+' first':(save.build?'The workshop is busy. ':q.d+'. ')+bill(q)}</span></span><span class="c">${own?'Done':q.cash}</span></button>`}).join('')+`<button class="up" data-g="sell" ${worth?'':'disabled'}><span class="n">Sell spares<span class="d">${worth?sp.map((n,i)=>n?n+' '+SHORT[i]:'').filter(Boolean).join(', ')+' you have no use for':'What you need for gear and blueprints is always kept'}</span></span><span class="c">${worth?'+'+worth:'None'}</span></button>`}
   function buy(k){ready();if(k==='sell'){const sp=spare();sp.forEach((n,i)=>{save.mats[i]-=n;save.bank+=n*WORTH[i]});store();return true}const q=GEAR[k];if(!q||save.build||q!==next()||!can(q))return false;save.bank-=q.cash;for(const m in q.need)save.mats[m]-=q.need[m];save.build={id:q.id,end:Date.now()+secs(k)*1000};store();return true}
-  return{begin,step,guide,take,gain,home,html,buy,open,top,next,can:()=>{ready();const q=next();return!!q&&!save.build&&can(q)},left,get building(){return!!save.build},LANDS,COL,ORE,get found(){return found},ready,time,GEAR};
+  return{begin,step,guide,take,skin,got,hide(){lying=[];for(const m of signs)m.visible=false},gain,home,html,buy,open,top,next,can:()=>{ready();const q=next();return!!q&&!save.build&&can(q)},left,get building(){return!!save.build},LANDS,COL,ORE,get found(){return found},ready,time,GEAR};
 })();
