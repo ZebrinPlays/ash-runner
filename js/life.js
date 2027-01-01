@@ -27,7 +27,7 @@ const Life=(()=>{
       const sp=8+dusty*5;w.x+=wind.x*sp*dt;w.z+=wind.z*sp*dt;w.vy-=12*dt;w.y+=w.vy*dt;const g=terrain(w.x,w.z)+.55*w.s;if(w.y<g){w.y=g;w.vy=1.5+Math.random()*3.2}w.r+=sp*dt*1.5;const d=Math.hypot(w.x-p.x,w.z-p.z);if(d>170||!free(w.x,w.z,.2)){w.on=false;continue}
       if(d<2.1&&Math.abs(w.y-p.y)<2){w.on=false;for(let i=0;i<12;i++)puff(w.x+rr2(.6),w.y+rr2(.5),w.z+rr2(.6),{life:.8,vx:p.vx*.6+rr2(6),vy:2+Math.random()*5,vz:p.vz*.6+rr2(6),g:9,s:.18,s1:.08,a:.9,c:'#8a6238'});Sound.play.thunk()}}
     // dust devils
-    for(const d of D){d.t-=dt;if(!d.on){if(d.t<0&&(save.day>2||G.free)){d.t=14+Math.random()*22;if(Math.random()<.35+dusty*.6){const a=run.fh+rr2(.7),R=150+Math.random()*60;d.x=p.x+Math.sin(a)*R;d.z=p.z+Math.cos(a)*R;if(Math.hypot(d.x,d.z+30)>190){d.on=true;d.a=0;d.t=26;d.w=Math.random()*6}}}continue}
+    for(const d of D){d.t-=dt;if(!d.on){if(d.t<0&&!G.lesson&&(save.day>2||G.free)){d.t=14+Math.random()*22;if(Math.random()<.35+dusty*.6){const a=run.fh+rr2(.7),R=150+Math.random()*60;d.x=p.x+Math.sin(a)*R;d.z=p.z+Math.cos(a)*R;if(Math.hypot(d.x,d.z+30)>190){d.on=true;d.a=0;d.t=26;d.w=Math.random()*6}}}continue}
       d.w+=dt;d.a+=((d.t<2?0:1)-d.a)*Math.min(1,dt*1.2);const go=5+4*Math.sin(d.w*.4);d.x+=(wind.x*go+Math.sin(d.w*.8)*6)*dt;d.z+=(wind.z*go+Math.cos(d.w*.63)*6)*dt;const y=terrain(d.x,d.z),R=Math.hypot(d.x-p.x,d.z-p.z);d.m.visible=true;d.m.position.set(d.x,y-.5,d.z);d.m.scale.set(8,34,8);d.m.material.uniforms.uA.value=d.a;
       if(Math.random()<dt*20&&R<200)puff(d.x+rr2(3),y+.4,d.z+rr2(3),{life:1.2,vx:rr2(7),vy:3,vz:rr2(7),s:1,s1:4,a:.3,c:'#a8785a'});
       if(d.t<0||R>330){d.on=d.m.visible=false;d.t=10+Math.random()*20;continue}

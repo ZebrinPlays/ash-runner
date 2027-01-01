@@ -46,18 +46,19 @@ const TALE={2:'Morning. Three caches out there, same as ever. The well is down t
   6:'With the Collector gone the toll road is open. Raiders have noticed. They have started talking to each other, which is new.',7:'Fourteen wagons ready. The children painted yours on the wall. They got the wheels wrong.',8:'They have a second rig, bigger than the first. They call it Leviathan. It is parked across the only pass north.',9:'Last run before we find out if you are as good as I have been telling everyone.',
   11:'Half the town left for the green this morning. The other half says somebody has to keep the light on. So here we are.',12:'First letter back from the green. It rains there on purpose, apparently.',13:'New raiders in from the east. They have no manners at all.',14:'You know they tell stories about you now? You are nine feet tall in most of them.',16:'Quiet night. I left the gate light on anyway.',17:'If you see a strongpoint with our flag on it, that was you. Good work.',18:'Someone out there is building something very large.',19:'Sleep well? Good. Tomorrow is the big one.'};
 const BOSS=[['The Toll Collector','War rig on the roads. They call it the Toll Collector.'],['Leviathan','There it is. Leviathan. Get past that and the road north is ours.'],['Mother of Smoke','Mother of Smoke has come out of the Cinders. She does not travel alone.'],['The Last Word','They named it the Last Word. I would like you to have it instead.']];
-function startRun(roam){
-  Sound.init();roam=roam===true;const D=roam?{caches:[],time:Infinity,mood:pick(MOODS)}:plan(save.day),u=save.up;G.free=roam;
+function startRun(roam,lesson){
+  Sound.init();roam=roam===true;lesson=lesson===true;const big=isBoss(save.day)&&!roam&&!lesson,D=lesson?{caches:[],time:150,mood:MOODS[0]}:roam?{caches:[],time:Infinity,mood:pick(MOODS)}:plan(save.day),u=save.up;G.free=roam;G.lesson=lesson;
   restoreItems();G.goal=null;for(const e of G.foes)e.m.visible=false;G.foes=[];clearArms();for(const k of pickups){k.visible=false;k.on=false}
   Object.assign(p,{x:roadV(0,6),z:6,h:.12,vx:0,vz:0,vy:0,speed:0,steer:0,lever:0,tank:1,spent:false,b:0,shake:0,flash:0,maxHull:100+u.armor*35,air:0,air0:false,slip:0,gun:0,recoil:0,w:0,loose:0,hop:0,slide:0,drift:false,back:0,jam:0,rev:0,pitch:0,roll:0,susp:0,suspV:0,dead:0,inv:0});
   p.y=terrain(p.x,p.z);p.hull=p.maxHull;touches={};fitOut();Object.assign(p,{rockets:p.maxRockets,tire:[1,1,1,1]});G.shop=null;
   if(roam){G.caches=[];for(let i=0;i<5;i++){const c=wildCache(0,0,450,1500);if(c)G.caches.push(c)}}else G.caches=D.caches;
-  G.caches=G.caches.map(c=>({...c,got:false}));if(isBoss(save.day)&&!roam)G.caches.push({x:0,z:0,got:false,boss:true,place:'War Rig'});
+  G.caches=G.caches.map(c=>({...c,got:false}));if(big)G.caches.push({x:0,z:0,got:false,boss:true,place:'War Rig'});
   Object.assign(G,{mode:'run',cabin:true,moving:true,scrap:0,got:0,time:D.time,combo:0,comboT:0,homeward:false,toasts:[],radio:null,lock:null,hint:''});queue=[];
   run={fh:0,rk:1,atk:3,wave:0,stag:0,slo:0,style:0,kills:0,seen:{},spawn:16,caches:0,total:D.time,D,driven:0,teach:save.taught?9:0,warned:false};storm=0;slow=1;
   cacheMeshes.forEach((m,i)=>{const c=G.caches[i];m.visible=m.beam.visible=!!c&&!c.boss;if(c&&!c.boss){m.position.set(c.x,terrain(c.x,c.z),c.z);m.rotation.y=i;m.beam.position.copy(m.position);c.m=m}});
-  Quests.begin();Life.clear();setMood(D.mood);Weather.start(roam?1+Math.random()*9|0:save.day);hero.visible=false;hood.visible=true;buildGuns(u.guns);show(null);Sound.setMode('run');Sound.setTune(save.day);
-  if(isBoss(save.day)&&!roam)spawnRig();else for(const c of G.caches)if(save.day>1&&Math.random()<Math.min(.9,.2+save.day*.12))spawn(kind({gyro:9}),c.x+rr2(25),c.z+rr2(25),true);
+  Quests.begin();Life.clear();setMood(D.mood);Weather.start(lesson?2:roam?1+Math.random()*9|0:save.day);hero.visible=false;hood.visible=true;buildGuns(u.guns);show(null);Sound.setMode('run');Sound.setTune(save.day);
+  if(big)spawnRig();else for(const c of G.caches)if(save.day>1&&Math.random()<Math.min(.9,.2+save.day*.12))spawn(kind({gyro:9}),c.x+rr2(25),c.z+rr2(25),true);
+  if(lesson)return;
   toast(roam?'Free roam':'Day '+save.day,'#ffe2b8',34,2.6);
   if(roam)say('No storm today. Go as far as you dare, then come home and stop at the gate to bank it.');else if(isBoss(save.day)){const b=BOSS[(save.day/5-1)%BOSS.length];say(b[1]);say('It has one of our caches on board. Break it open.')}
   else if(save.day===1)say('Blue mark on the compass is your next cache. Get them all, then follow green home.');
@@ -298,7 +299,7 @@ function stepGun(dt){
   if(!best)return;const e=best,h=e.type==='rig'?3.4:e.type==='gyro'?.3:e.K.mass>1.8?1.8:1.2,s=project(e.x,e.y+h,e.z),d=Math.hypot(e.x-p.x,e.z-p.z);G.lock={e,w:[e.x,e.y+h,e.z],x:s.x,y:s.y,r:Math.min(90,e.K.r*Cockpit.L.f/d),f:e.hp/e.max};
   // swing both guns onto the target, then fire them in turn
   _b.set(e.x,e.y+h,e.z).sub(hood.position).applyQuaternion(_q.copy(hood.quaternion).invert());aimY=Math.atan2(_b.x,_b.z);aimX=-Math.atan2(_b.y,Math.hypot(_b.x,_b.z));
-  if(p.gun<=0){p.gun=.125-u*.007;p.recoil=1;const w=wingGuns[side^=1];w.kick=1;w.fl.rotation.z=Math.random()*6;
+  if(p.gun<=0&&!run.nogun){p.gun=.125-u*.007;p.recoil=1;const w=wingGuns[side^=1];w.kick=1;w.fl.rotation.z=Math.random()*6;
     const A=new T.Vector3(0,.01,GUN_LEN+.45).applyEuler(w.g.rotation).add(w.g.position).multiply(hood.scale).applyQuaternion(hood.quaternion).add(hood.position),Bb=new T.Vector3(e.x+rr2(.7),e.y+h+rr2(.5),e.z+rr2(.7));A.x+=p.vx*dt;A.z+=p.vz*dt;
     tracer(A,Bb,0xffd27a,p.vx,p.vz);sparks(Bb.x,Bb.y,Bb.z,4,.8);if(Math.random()<.16)debris(Bb.x,Bb.y-1,Bb.z,1,e.vx,e.vz,.5);Sound.play.thunk();puff(A.x,A.y+.05,A.z,{life:.35,vx:p.vx*.9,vz:p.vz*.9,vy:1,s:.12,s1:.5,a:.22,c:'#8a7a6c'});Sound.play.gun();const pl=e.type==='plated'&&((e.x-p.x)*Math.sin(e.h)+(e.z-p.z)*Math.cos(e.h))/(d||1)>.55;if(pl&&Math.random()<.5){Sound.play.ping();sparks(Bb.x,Bb.y+.3,Bb.z,5,1.2)}hurtFoe(e,(4.6+u*2)*(pl?.2:1)*(has('guns')?1.2:1))}
 }
@@ -334,6 +335,7 @@ function packBrain(dt){
 
 function poseGuns(dt){for(const w of wingGuns){w.kick*=Math.exp(-17*dt);w.body.position.z=-w.kick*.13;w.fl.visible=w.kick>.5;const k=Math.min(1,14*dt);w.g.rotation.y+=(clamp(aimY,-.52,.52)-w.g.rotation.y)*k;w.g.rotation.x+=(clamp(aimX,-.16,.1)-w.g.rotation.x)*k}if(!G.lock){aimY*=Math.exp(-5*dt);aimX*=Math.exp(-5*dt)}}
 function stepRules(dt){
+  if(G.lesson)Lesson.pre();
   G.time-=dt;const want=G.time>30?0:G.time>0?(30-G.time)/30*.4:Math.min(1,.4-G.time/25);storm+=(want-storm)*Math.min(1,dt);
   if(G.time<30&&!run.w1){run.w1=true;Sound.play.alarm();toast('Storm closing in','#ff7a4a',24,2.4);say('Sky is turning. Whatever you have, bring it home now.')}
   if(G.time<=0&&!p.dead){if(!run.w2){run.w2=true;Sound.play.thunder();say('It is on top of you! The ash eats steel. Get out of there!')}p.hull-=(1.6+save.day*.12)*dt;if(p.hull<=0){p.hull=0;die('Lost to the storm')}bolt-=dt;if(bolt<0){bolt=2+Math.random()*4;U.uFlash.value=1.6;Sound.play.thunder()}}
@@ -341,7 +343,7 @@ function stepRules(dt){
   G.comboT-=dt;if(G.comboT<=0)G.combo=0;
   if(!p.dead)for(const c of G.caches)if(!c.got&&!c.boss&&Math.hypot(c.x-p.x,c.z-p.z)<7.5&&p.y<terrain(c.x,c.z)+5){c.got=true;c.m.visible=c.m.beam.visible=false;G.got++;const n=G.free?Math.round(90+Math.hypot(c.x,c.z)*.06):90+save.day*12;G.scrap+=n;run.caches+=n;Sound.play.pickup();toast(G.free?'Cache  +'+n:'Cache '+G.got+' of '+G.caches.length+'  +'+n,'#6fe3f2',26,2.2);for(let i=0;i<20;i++)puff(c.x+rr2(1),p.y+1,c.z+rr2(1),{life:.8,vx:rr2(8),vy:2+Math.random()*8,vz:rr2(8),s:.3,s1:.1,a:1,add:1,c:'#6fe3f2',k:2});
     p.hull=Math.min(p.maxHull,p.hull+p.maxHull*.08);run.spawn=Math.min(run.spawn,save.day>1?1.5:5);
-    if(G.free){const w=wildCache(p.x,p.z,500,2400);if(w)setCache(G.caches.indexOf(c),{...w,got:false})}
+    if(G.lesson);else if(G.free){const w=wildCache(p.x,p.z,500,2400);if(w)setCache(G.caches.indexOf(c),{...w,got:false})}
     else if(G.got===G.caches.length){G.homeward=true;Sound.play.horn();say('That is everything. Follow the green light home. They will all come for you now.')}}
   for(const m of pickups)if(m.on){m.age+=dt;m.rotation.y+=dt*3;const dx=p.x-m.position.x,dz=p.z-m.position.z,d=Math.hypot(dx,dz);if(d<11&&!p.dead){const s=dt*(16+p.speed)/d;m.position.x+=dx*s;m.position.z+=dz*s}if(d<3){m.on=m.visible=false;if(m.fix==='boost'){p.tank=Math.min(1,p.tank+.45);Sound.play.repair();toast('Boost','#ffb84d',20,1.2)}else if(m.fix==='ammo'){p.rockets=Math.min(p.maxRockets,p.rockets+2);Sound.play.repair();toast('Missiles  +2','#ffb84d',20,1.2)}else if(m.fix){p.hull=Math.min(p.maxHull,p.hull+p.maxHull*(has('medic')?.38:.25));Sound.play.repair();toast('Hull repaired','#9be886',18)}else{G.scrap+=8;run.style+=8;Sound.play.scrap()}}else if(m.age>40)m.on=m.visible=false}
   // raiders keep coming
@@ -356,12 +358,12 @@ function stepRules(dt){
   {const n=regionName(p.x,p.z);if(run.region&&n!==run.region)toast(n,'#ffe2b8',28,2.6);run.region=n}
   // repair shops: roll in under the roof and stop
   run.ts=(run.ts||0)-dt;if(run.ts<=0){run.ts=.4;let b=null,bd=1e9;for(const q of SHOPS){const d=Math.hypot(q.x-p.x,q.z-p.z);if(d<bd){bd=d;b=q}}G.shop=b;if(b&&bd<700&&!save.found.includes('s'+b.n)){save.found.push('s'+b.n)}}
-  const sd=G.shop?Math.hypot(G.shop.x-p.x,G.shop.z-p.z):1e9;if(sd>20)run.served=null;
+  const sd=G.shop&&!G.lesson?Math.hypot(G.shop.x-p.x,G.shop.z-p.z):1e9;if(sd>20)run.served=null;
   const dh=Math.hypot(HAVEN.x-p.x,HAVEN.z-p.z);if((G.homeward||G.free&&run.driven>400&&p.speed<7)&&dh<HAVEN.r&&!p.dead)return finish(true);
   // first-drive prompts
-  G.hint='';if(!save.rk&&G.lock&&run.rk>=1&&run.fight)G.hint='Tap the windscreen to fire a missile';if(im0>0&&p.speed<6&&!p.dead)G.hint=p.rev>.18?'':'Hold REVERSE to back out';
+  G.hint='';if(!G.lesson&&!save.rk&&G.lock&&run.rk>=1&&run.fight)G.hint='Tap the windscreen to fire a missile';if(im0>0&&p.speed<6&&!p.dead)G.hint=p.rev>.18?'':'Hold REVERSE to back out';
   if(sd<34&&run.served!==G.shop&&!p.dead){G.hint='Stop under the roof for repairs';if(sd<12.5&&p.speed<6)return openShop(G.shop)}
-  Quests.step(dt);Life.step(dt);
+  if(!G.lesson)Quests.step(dt);Life.step(dt);
   if(run.teach===0){G.hint='Slide your right thumb up to go';if(p.speed>12){run.teach=1;run.tt=0}}
   else if(run.teach===1){G.hint='Slide your left thumb to steer';run.tt+=(Math.abs(p.steer)+.12)*dt;if(run.tt>1){run.teach=2;run.tt=0}}
   else if(run.teach===2&&p.speed>30){G.hint='Slide up into the red to boost';run.tt+=dt;if(p.b>.8||run.tt>7){run.teach=9;save.taught=true;store()}}
@@ -370,6 +372,7 @@ function stepRules(dt){
   if(G.homeward)G.goal={x:HAVEN.x,z:HAVEN.z,c:'#9be886'};
   else{const at=c=>c.boss?G.foes.find(f=>f.type==='rig'):c,D=c=>{const e=!c.got&&at(c);return e?Math.hypot(e.x-p.x,e.z-p.z):1e9};let b=null,bd=1e9;for(const c of G.caches){const d=D(c);if(d<bd){bd=d;b=c}}
     if(b&&(!run.goal||D(run.goal)*.7>bd))run.goal=b;const g=b&&run.goal,e=g&&at(g);G.goal=e?{x:e.x,z:e.z,c:g.boss?'#ff7a4a':'#6fe3f2'}:null}
+  if(G.lesson)Lesson.step(dt);
   for(const t of G.toasts)t.life-=dt;G.toasts=G.toasts.filter(t=>t.life>0);
   if(G.toasts.length);else if(G.radio){G.radio.life-=dt;if(G.radio.life<=0)G.radio=null}else if(queue.length){G.radio=queue.shift();G.radio.max=G.radio.life;Sound.play.squelch()}
   let near_=0;for(const e of G.foes)if(!e.guard&&Math.hypot(e.x-p.x,e.z-p.z)<110)near_++;Sound.setHeat(clamp(near_*.35+(G.homeward?.4:0)+(storm>.1?.3:0)+(Quests.fort.q&&Quests.fort.said?.3:0),.1,1));
@@ -413,8 +416,8 @@ function finish(ok){
   show('result');
 }
 // ---- menus ----
-function show(id){for(const s of document.querySelectorAll('.screen'))s.hidden=s.id!==id;$('pauseBtn').hidden=!!id;document.body.dataset.screen=id||'run'}
-function hub(){G.cabin=false;Weather.calm();hood.visible=false;hero.visible=true;for(const e of G.foes)e.m.visible=false;G.foes=[];clearArms();for(const m of cacheMeshes)m.visible=m.beam.visible=false;for(const m of pickups)m.on=m.visible=false;storm=0;Quests.clear();Life.clear();hero.geometry.dispose();hero.geometry=Car.heroGeo(save.up);paintHood()}
+function show(id){for(const s of document.querySelectorAll('.screen'))s.hidden=s.id!==id;$('pauseBtn').hidden=!!id;document.body.dataset.screen=id||'run';$('lesson').hidden=!!id||!G.lesson}
+function hub(){G.cabin=false;G.lesson=false;Tour.close();Weather.calm();hood.visible=false;hero.visible=true;for(const e of G.foes)e.m.visible=false;G.foes=[];clearArms();for(const m of cacheMeshes)m.visible=m.beam.visible=false;for(const m of pickups)m.on=m.visible=false;storm=0;Quests.clear();Life.clear();hero.geometry.dispose();hero.geometry=Car.heroGeo(save.up);paintHood()}
 function title(){G.mode='title';hub();setMood(MOODS[0]);Sound.setMode('menu');$('go').textContent=save.day>1||save.bank?'Continue, day '+save.day:'Start driving';$('fresh').hidden=!(save.day>1||save.bank);$('best').textContent=save.best?'Best: '+save.best+(save.best>1?' days':' day')+' survived, '+save.kills+' raiders wrecked':'Ten days. Two war rigs. One way out.';show('title')}
 function garage(){
   G.mode='garage';hub();const D=plan(save.day);setMood(D.mood);Sound.setMode('menu');$('bank').textContent=save.bank;
@@ -428,8 +431,8 @@ $('fixAll').onclick=()=>{if(cash()<1)return Sound.play.deny();for(const k of['hu
 $('toUps').onclick=()=>{Sound.play.click();shopUps=!shopUps;shopDraw()};
 $('shopUps').onclick=e=>{const b=e.target.closest('.up');if(!b)return;const k=b.dataset.k,l=save.up[k],c=COST[l];if(l>4)return;if(cash()<c){Sound.play.deny();b.classList.remove('no');void b.offsetWidth;b.classList.add('no');return}pay(c);save.up[k]++;store();if(k==='armor'){p.maxHull+=35;p.hull+=35}fitOut();if(k==='guns')buildGuns(save.up.guns);paintHood();Sound.play.buy();shopDraw();$('shopUps').querySelector(`[data-k=${k}]`).classList.add('yes')};
 const tap=(id,fn)=>$(id).onclick=()=>{Sound.init();Sound.play.click();fn()};
-tap('go',()=>save.day>1||save.bank?garage():startRun());
-tap('drive',()=>startRun());tap('roam',()=>startRun(true));tap('next',garage);tap('again',()=>startRun(G.free));tap('resume',resume);tap('quit',()=>{Sound.setMode('menu');garage()});tap('back',title);tap('book',()=>{G.mode='garage';Book.draw();show('haven')});tap('bookBack',garage);
+tap('go',()=>save.day>1||save.bank?garage():save.taught?startRun():Lesson.start());tap('learn',()=>Lesson.start());tap('ready',()=>Lesson.leave());tap('relearn',()=>Lesson.start());tap('guide',()=>Tour.open(Tour.ALL,()=>show('paused')));
+tap('drive',()=>startRun());tap('roam',()=>startRun(true));tap('next',garage);tap('again',()=>startRun(G.free));tap('resume',resume);tap('quit',()=>{if(G.lesson)return Lesson.skip();Sound.setMode('menu');garage()});tap('back',title);tap('book',()=>{G.mode='garage';Book.draw();show('haven')});tap('bookBack',garage);
 for(const b of document.querySelectorAll('#haven [data-tab]'))b.onclick=()=>{Sound.play.click();Book.set(b.dataset.tab)};
 $('bookBody').onclick=e=>{const b=e.target.closest('[data-p]');if(!b)return;save.paint=b.dataset.p;store();Sound.play.buy();hero.geometry.dispose();hero.geometry=Car.heroGeo(save.up);paintHood();Book.draw()};tap('leave',leaveShop);
 tap('fresh',()=>{$('fresh').hidden=true;$('sure').hidden=false});tap('keep',()=>{$('sure').hidden=true;$('fresh').hidden=false});tap('wipe',()=>{save=fresh();planned=null;Chart.load();store();$('sure').hidden=true;title()});
@@ -454,7 +457,7 @@ function fit(){
   $('fit').textContent='Display '+Math.round(w)+' x '+Math.round(h)+' of '+(w>h?a+' x '+b:b+' x '+a)+', top inset '+Math.round(L.st||0)+'. Last drive: '+Math.round(1000/driveAvg)+' fps, sharpness '+quality;
 }
 setInterval(fit,1000);
-function pause(){if(G.mode!=='run')return;$('pTitle').textContent=G.free?'Free roam':'Day '+save.day;G.mode='pause';touches={};for(const k in keys)keys[k]=false;Sound.drive({speed:0,throttle:0,boost:0,slip:0,storm:0,on:false});store();show('paused');Chart.draw($('chart'))}
+function pause(){if(G.mode!=='run')return;$('quit').textContent=G.lesson?'Skip the lesson':'Abandon run';$('pTitle').textContent=G.lesson?'Driving lesson':G.free?'Free roam':'Day '+save.day;G.mode='pause';touches={};for(const k in keys)keys[k]=false;Sound.drive({speed:0,throttle:0,boost:0,slip:0,storm:0,on:false});store();show('paused');Chart.draw($('chart'))}
 function resume(){if(G.mode==='pause'){G.mode='run';show(null);last=0;Sound.resume()}}
 $('pauseBtn').onclick=pause;document.addEventListener('visibilitychange',()=>{if(document.hidden){pause();Sound.suspend()}else Sound.resume()});
 
