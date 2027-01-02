@@ -1,4 +1,4 @@
-// Game rules, driving, raiders, camera, input, menus.
+// Game rules, driving, monsters, camera, input, menus.
 const renderer=new T.WebGLRenderer({canvas:document.getElementById('gl'),antialias:true,powerPreference:'high-performance'});
 renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.15;renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFShadowMap;
 const camera=new T.PerspectiveCamera(60,1,.3,1150);camera.rotation.order='YXZ';
@@ -16,7 +16,7 @@ const fresh=()=>({day:1,bank:0,best:0,won:false,up:{engine:0,armor:0,cooling:0,g
 let save=fresh();
 try{const s=JSON.parse(localStorage.getItem('ash.save'));if(s&&s.up)save={...save,...s,kit:s.kit||null,tut:s.tut??(s.taught||s.day>1||s.bank>0?0:1),rigs:s.rigs??Math.floor((s.day-1)/5),up:{...save.up,...s.up},st:{...save.st,...s.st}}}catch(e){}
 // ---- settings: kept apart from the save, so a new game does not reset them ----
-const DEFAULTS={view:'behind',coast:1,auto:1,pad:'on',see:30,size:100,vol:100,sfx:100,mus:75,turn:100,push:100,swap:0,buzz:1,shake:1,flash:1,pic:'auto',light:'auto',rush:1,arrow:'off',hard:1,radio:1},OPT={...DEFAULTS};
+const DEFAULTS={view:'behind',coast:1,auto:1,gore:1,pad:'on',see:30,size:100,vol:100,sfx:100,mus:75,turn:100,push:100,swap:0,buzz:1,shake:1,flash:1,pic:'auto',light:'auto',rush:1,arrow:'off',hard:1,radio:1},OPT={...DEFAULTS};
 try{const o=JSON.parse(localStorage.getItem('ash.opt'))||{};if(o.arrow==='auto')delete o.arrow;
   // settings saved before there were sliders
   if(o.mus===undefined&&o.music!==undefined)o.mus=[0,50,75,100][o.music];if(o.turn===undefined&&o.steer)o.turn=Math.round(o.steer*20)*5;if(o.vol===undefined&&localStorage.getItem('ash.mute')==='1')o.vol=0;
@@ -39,7 +39,7 @@ function stepRadio(dt){
     if(queue.length){G.radio=queue.shift();Sound.play.squelch();run.log=[G.radio,...(run.log||[]).filter(q=>q.t!==G.radio.t)].slice(0,4)}}}
 // what the radio shows when nobody is talking: the one thing to do next
 function goalText(){
-  if(G.lesson)return['',''];const q=Quests.fort;if(q.q&&q.said&&q.foes.length){const n=q.foes.filter(e=>e.alive).length;return['Stronghold',n+(n===1?' target left':' targets left'),WARN]}
+  if(G.lesson)return['',''];const q=Quests.fort;if(q.q&&q.said&&q.foes.length){const n=q.foes.filter(e=>e.alive).length;return['Nest',n+(n===1?' target left':' targets left'),WARN]}
   if(G.homeward)return['Go home','Follow the green mark',GOOD];{const q=Regions.text();if(q)return q}if(G.free)return['Free roam',G.got+(G.got===1?' cache found':' caches found')];
   return Missions.goal()}
 const pick=a=>a[Math.random()*a.length|0];
@@ -51,9 +51,9 @@ function spotIn(q,r){const t=needTile(q.x,q.z);for(let i=0;i<60;i++){const a=r()
 function wildCache(x,z,lo,hi){const c=PLACES.filter(q=>{const d=Math.hypot(q.x-x,q.z-z);return d>lo&&d<hi&&landAt(q.x,q.z)===landAt(x,z)&&!G.caches.some(o=>o.n===q.n&&!o.got)});return c.length?spotIn(pick(c),Math.random):null}
 // what Haven has to say for itself, day by day
 const TALE={2:'Morning. Three caches out there, same as ever. The well is down to mud, so bring back anything that holds water.',3:'I found a map under the old town hall. There is green country marked north of the salt. Real green. Do not tell the others yet.',4:'Told the others. They want to go, all of them. We will need parts for forty wagons. No pressure.',
-  6:'With the Collector gone the toll road is open. Raiders have noticed. They have started talking to each other, which is new.',7:'Fourteen wagons ready. The children painted yours on the wall. They got the wheels wrong.',8:'They have a second rig, bigger than the first. They call it Leviathan. It is parked across the only pass north.',9:'Last run before we find out if you are as good as I have been telling everyone.',
-  11:'Half the town left for the green this morning. The other half says somebody has to keep the light on. So here we are.',12:'First letter back from the green. It rains there on purpose, apparently.',13:'New raiders in from the east. They have no manners at all.',14:'You know they tell stories about you now? You are nine feet tall in most of them.',16:'Quiet night. I left the gate light on anyway.',17:'If you see a strongpoint with our flag on it, that was you. Good work.',18:'Someone out there is building something very large.',19:'Sleep well? Good. Tomorrow is the big one.'};
-const BOSS=[['The Toll Collector','War rig on the roads. They call it the Toll Collector.'],['Leviathan','There it is. Leviathan. Get past that and the road north is ours.'],['Mother of Smoke','Mother of Smoke has come out of the Cinders. She does not travel alone.'],['The Last Word','They named it the Last Word. I would like you to have it instead.']];
+  6:'With the Collector dead the toll road is open. The others have noticed. They have started hunting together, which is new.',7:'Fourteen wagons ready. The children painted yours on the wall. They got the wheels wrong.',8:'There is a second Titan, bigger than the first. We call it Leviathan. It sleeps across the only pass north.',9:'Last run before we find out if you are as good as I have been telling everyone.',
+  11:'Half the town left for the green this morning. The other half says somebody has to keep the light on. So here we are.',12:'First letter back from the green. It rains there on purpose, apparently.',13:'New things in from the east. They scream at night. Nobody is sleeping.',14:'You know they tell stories about you now? You are nine feet tall in most of them.',16:'Quiet night. I left the gate light on anyway.',17:'If you see a strongpoint with our flag on it, that was you. Good work.',18:'Something very large is digging its way up out there.',19:'Sleep well? Good. Tomorrow is the big one.'};
+const BOSS=[['The Toll Collector','Titan on the roads. We call it the Toll Collector.'],['Leviathan','There it is. Leviathan. Get past that and the road north is ours.'],['Mother of Smoke','Mother of Smoke has come out of the Cinders. She does not travel alone.'],['The Last Word','We named it the Last Word. I would like you to have it instead.']];
 // o: the job taken from the bounty board
 const tale=()=>{const d=save.day;return d===6&&save.rigs<1?'The Collector still sits on the toll road. That job is on the board whenever you are ready.':d>10&&!save.won?(d%3?'':'Leviathan is still parked across the pass north. Nobody else is going to move it.'):TALE[d]||''};
 function startRun(roam,lesson,o,from){
@@ -75,7 +75,7 @@ function startRun(roam,lesson,o,from){
   
 }
 
-// ---- raiders ----
+// ---- monsters ----
 const KIND={buggy:{hp:42,r:1.7,mass:.7,top:47,turn:2,pay:11},gunner:{hp:62,r:1.9,mass:1,top:44,turn:1.7,pay:18},brute:{hp:150,r:2.6,mass:2.6,top:40,turn:1.25,pay:48},
   biker:{hp:13,r:1,mass:.3,top:54,turn:2.7,pay:4},bomber:{hp:46,r:1.8,mass:.9,top:46,turn:1.8,pay:15},flamer:{hp:125,r:2.1,mass:1.5,top:43,turn:1.6,pay:30},plated:{hp:115,r:2.3,mass:2,top:42,turn:1.4,pay:40},rig:{hp:520,r:4,mass:40,top:19,turn:1,pay:450,solo:1,free:1,road:1,gun:[95,7,1.5,5.6,1]},
   harpoon:{hp:95,r:2.1,mass:1.5,top:45,turn:1.6,pay:34},gyro:{hp:36,r:1.7,mass:1,top:80,turn:2,pay:26,solo:1,fly:1},magpie:{hp:80,r:1.8,mass:.8,top:60,turn:2.3,pay:20,solo:1,free:1},
@@ -85,33 +85,35 @@ KIND.gunner.gun=[62,4,2.3,2.2,1];KIND.bomber.blow=14;KIND.flamer.blow=9;
 const poolCars={buggy:[],gunner:[],brute:[],biker:[],bomber:[],flamer:[],plated:[],rig:[],harpoon:[],gyro:[],magpie:[],hauler:[],turret:[],depot:[]};
 // [type, first day it shows up, how common, most in one pack]
 const ROSTER=[['buggy',1,3,99],['biker',2,2.2,3],['gunner',2,2,3],['bomber',3,1.5,2],['flamer',4,1.4,2],['brute',4,1,2],['plated',5,1.2,2],['gyro',6,1.1,2],['harpoon',7,1.2,1]];
-const INTRO={biker:'Bikes. Weak, but they throw dynamite.',gunner:'Gunner. Keep weaving and it will miss.',bomber:'Red barrels: a bomb car. Shoot it early.',flamer:'Flame truck. Do not sit behind it.',brute:'Big one. Smash it or use missiles.',gyro:'Flyer above. It drops dynamite.',harpoon:'Harpoon truck. If it hooks you, boost.',plated:'Armoured. Bullets bounce off. Use a missile.'};
+const INTRO={biker:'Skitters. Weak, but they drop eggs that burst.',gunner:'Spitter. Keep weaving and it will miss.',bomber:'Bloater! Shoot it before it gets close.',flamer:'Burner. Do not sit behind it.',brute:'Brute. Ram it or use missiles.',gyro:'Shrieker above. It drops eggs.',harpoon:'Lasher. If its tongue hooks you, boost.',plated:'Shellback. Bullets bounce off. Use a missile.'};
 function kind(have={}){const L=Math.floor(G.L),l=ROSTER.filter(q=>L>=q[1]&&(have[q[0]]||0)<q[3]);let r=Math.random()*l.reduce((a,q)=>a+q[2]*(q[1]===L&&q[1]>1&&!have[q[0]]?4:1),0);for(const q of l)if((r-=q[2]*(q[1]===L&&q[1]>1&&!have[q[0]]?4:1))<=0)return q[0];return'buggy'}
 const SMALL={buggy:1,gunner:1,biker:1,bomber:1},CROWD=28;
 // a swarm: mostly small ones the guns chew through, with a big one in it now and then
 function muster(n){const have={},out=[];n*=2.8;let big=Math.floor(n/7);while(n>0){let k=kind(have);if(!SMALL[k]){if(big>0)big--;else k=Math.random()<.35&&G.L>=2?'biker':'buggy'}have[k]=(have[k]||0)+1;if(k==='biker'){out.push(k,k);n-=1.5}else{out.push(k);n--}}return out}
 function spawn(type,x,z,guard=false){
-  let m=poolCars[type].find(q=>!q.visible);if(!m){m=carMesh(type);poolCars[type].push(m)}m.visible=true;m.scale.setScalar(1);
-  const K=KIND[type],small=!!SMALL[type],hp=K.hp*(small?.62:1.55)*(1+danger(x,z)*.15),e={type,K,small,m,x,z,y:terrain(x,z),h:Math.atan2(p.x-x,p.z-z),vx:0,vz:0,hp,max:hp,alive:true,guard,side:Math.random()<.5?-1:1,shoot:2+Math.random()*2,cd:0,stuck:0,pitch:0,roll:0,w:0,vy:0,tum:0,flipA:0,loose:0,hop:0,back:0,ph:Math.random()*6.3,atk:0,lost:0};
-  m.position.set(x,e.y,z);G.foes.push(e);return e;
+  let m=poolCars[type].find(q=>!q.visible);if(!m){m=carMesh(type);poolCars[type].push(m)}m.visible=true;m.scale.setScalar(1);m.rotation.x=m.rotation.z=0;
+  const K=KIND[type],small=!!SMALL[type],hp=K.hp*(small?.85:1.9)*(1+danger(x,z)*.15),e={type,K,small,m,x,z,y:terrain(x,z),h:Math.atan2(p.x-x,p.z-z),vx:0,vz:0,hp,max:hp,alive:true,guard,side:Math.random()<.5?-1:1,shoot:2+Math.random()*2,cd:0,stuck:0,pitch:0,roll:0,w:0,vy:0,tum:0,flipA:0,loose:0,hop:0,back:0,ph:Math.random()*6.3,atk:0,lost:0};
+  m.position.set(x,e.y,z);Beast.dress(e);G.foes.push(e);return e;
 }
 // the rig prowls the road grid around the day's first cache
 function spawnRig(){const e=spawn('rig',0,0),c=G.caches[0]||{x:0,z:0};e.hp=e.max=KIND.rig.hp+275*(1+save.rigs);e.boss=BOSS[save.rigs%BOSS.length][0];e.phase=0;e.m.scale.setScalar(1+Math.min(3,save.rigs)*.07);e.ci=clamp(Math.round(c.x/S),2-RN,RN-2);e.cj=clamp(Math.round(c.z/S),2-RN,RN-2);if(!e.ci&&!e.cj)e.ci=1;e.axis=1;e.k=e.ci;e.s=e.cj*S+36;e.dir=-1;e.last=0;e.x=roadV(e.k,e.s);e.z=e.s}
-// Raiders pull in from the side, just outside the windscreen, already at speed. The fight happens in front of you.
+// Monsters pull in from the side, just outside the windscreen, already at speed. The fight happens in front of you.
 function sideSpot(d){for(let i=0;i<14;i++){const a=run.fh+(i%2?-1:1)*(i<8?.95+Math.random()*.25:1.2+Math.random()*1.4),x=p.x+p.vx*.6+Math.sin(a)*d,z=p.z+p.vz*.6+Math.cos(a)*d;if(Math.max(Math.abs(x),Math.abs(z))<HALF-206&&landAt(x,z)===landAt(p.x,p.z)&&free(x,z,4)&&Math.abs(terrain(x,z)-p.y)<9&&Math.hypot(x+6,z+45)>120)return[x,z]}}
-function spawnPack(type){const q=sideSpot(G.lesson?52+Math.random()*18:100+Math.random()*25);if(!q)return;if(G.foes.length>=CROWD)return;const e=spawn(type,q[0],q[1]),v=Math.max(20,p.speed*1.1);e.h=run.fh;e.vx=Math.sin(run.fh)*v;e.vz=Math.cos(run.fh)*v;Sound.play.honk(type==='biker'?.35:.6);save.seen=save.seen||{};if(!G.lesson&&INTRO[type]&&!save.seen[type]&&!queue.length&&G.t-(run.introT||-99)>22){run.introT=G.t;save.seen[type]=1;store();say(INTRO[type])}return e}
+function frontSpot(){for(let i=0;i<8;i++){const a=run.fh+rr2(.2+i*.03),d=(G.lesson?70:115)+Math.random()*45,x=p.x+p.vx*.5+Math.sin(a)*d,z=p.z+p.vz*.5+Math.cos(a)*d;if(Math.max(Math.abs(x),Math.abs(z))<HALF-206&&landAt(x,z)===landAt(p.x,p.z)&&free(x,z,3)&&Math.abs(terrain(x,z)-p.y)<14&&Math.hypot(x+6,z+45)>150)return[x,z]}}
+function spawnPack(type){const head=SMALL[type]&&!run.siege&&p.speed>9&&Math.random()<.6&&frontSpot(),q=head||sideSpot(G.lesson?52+Math.random()*18:100+Math.random()*25);if(!q)return;if(G.foes.length>=CROWD)return;const e=spawn(type,q[0],q[1]),v=Math.max(20,p.speed*1.1);e.rise=.5;if(head){e.rush=9;e.h=Math.atan2(p.x-e.x,p.z-e.z);e.vx=Math.sin(e.h)*12;e.vz=Math.cos(e.h)*12}else{e.h=run.fh;e.vx=Math.sin(run.fh)*v;e.vz=Math.cos(run.fh)*v}Sound.play.growl(type==='biker'?.3:.55);save.seen=save.seen||{};if(!G.lesson&&INTRO[type]&&!save.seen[type]&&!queue.length&&G.t-(run.introT||-99)>22){run.introT=G.t;save.seen[type]=1;store();say(INTRO[type])}return e}
 function hurtFoe(e,n,byRam){
-  if(!e.alive)return;if(e.take)n=e.take(n,byRam);if(e.guard&&e.pat)n=Patrols.surprise(e,n);if(e.guard)for(const o of G.foes)if(o.guard&&!o.pat&&Math.hypot(o.x-e.x,o.z-e.z)<60)o.guard=false;if(e.type==='magpie'&&(e.hp/e.max*7|0)!==(Math.max(0,e.hp-n)/e.max*7|0))drop(e.x+rr2(2),e.z+rr2(2),false);e.hp-=n;e.guard=false;if(e.type==='rig'&&e.hp>0){const ph=e.hp<e.max*.33?2:e.hp<e.max*.66?1:0;if(!e.phase&&!e.met){e.met=1;say(e.boss+'! Stay close and keep firing.',WARN,true);Sound.play.horn()}if(ph>e.phase){e.phase=ph;Sound.play.horn();say(ph>1?'The rig is burning. Finish it!':'The rig is launching flyers!',WARN,true);for(let i=0;i<Math.min(3,ph+(save.rigs?1:0));i++){const g=spawn('gyro',e.x+rr2(5),e.z+rr2(5));g.y=e.y+7}explode(e.x,e.y+5,e.z,1.4);Sound.play.boom(.9);drop(e.x+rr2(8),e.z+rr2(8),'ammo');drop(e.x+rr2(8),e.z+rr2(8),true)}}if(e.hp>0)return;
+  if(!e.alive)return;if(e.take)n=e.take(n,byRam);if(e.guard&&e.pat)n=Patrols.surprise(e,n);if(e.guard)for(const o of G.foes)if(o.guard&&!o.pat&&Math.hypot(o.x-e.x,o.z-e.z)<60)o.guard=false;if(e.type==='magpie'&&(e.hp/e.max*7|0)!==(Math.max(0,e.hp-n)/e.max*7|0))drop(e.x+rr2(2),e.z+rr2(2),false);e.hp-=n;e.guard=false;if(e.type==='rig'&&e.hp>0){const ph=e.hp<e.max*.33?2:e.hp<e.max*.66?1:0;if(!e.phase&&!e.met){e.met=1;say(e.boss+'! Stay close and keep firing.',WARN,true);Sound.play.roar()}if(ph>e.phase){e.phase=ph;Sound.play.roar();say(ph>1?'It is bleeding out. Finish it!':'It is calling Shriekers!',WARN,true);for(let i=0;i<Math.min(3,ph+(save.rigs?1:0));i++){const g=spawn('gyro',e.x+rr2(5),e.z+rr2(5));g.y=e.y+7}Gore.burst({...e,y:e.y+3},1.8);Sound.play.gore(1);drop(e.x+rr2(8),e.z+rr2(8),'ammo');drop(e.x+rr2(8),e.z+rr2(8),true)}}if(e.hp>0)return;
   e.alive=false;e.m.visible=false;run.kills++;if(!G.lesson)save.kills++;const big=e.type==='rig',k=big?2.6:e.type==='depot'?3.2:e.type==='brute'||e.type==='hauler'?1.6:e.type==='biker'?.6:e.small?.85:1,tiny=e.small&&!e.name&&!e.take;if(big)save.st.rig++;
-  explode(e.x,e.y+1,e.z,k);debris(e.x,e.y,e.z,big?22:9,e.vx,e.vz,k);const d=Math.hypot(e.x-p.x,e.z-p.z);Sound.play.boom(clamp(1.1-d/160,.2,1));p.shake=Math.max(p.shake,clamp(.7-d/60,0,.6)*k);
+  const d=Math.hypot(e.x-p.x,e.z-p.z);if(e.car){explode(e.x,e.y+1,e.z,k);debris(e.x,e.y,e.z,9,e.vx,e.vz,k);Sound.play.boom(clamp(1.1-d/160,.2,1))}
+  else{Gore.burst(e,k,!!byRam&&d<14);if(big)for(let i=-2;i<3;i++)Gore.burst({...e,x:e.x+Math.sin(e.h)*i*4,z:e.z+Math.cos(e.h)*i*4,y:e.y+2},1.8);Sound.play.gore(clamp(1.15-d/150,.25,1)*(tiny?.85:1.1));if(!tiny)Sound.play.growl(clamp(1-d/150,.2,1),.7)}p.shake=Math.max(p.shake,clamp(.6-d/50,0,.5)*Math.min(1.4,k));
   run.rk=Math.min(1,run.rk+(tiny?.08:.3));if(d<80&&(byRam&&!tiny||big||!e.K.still&&G.foes.filter(o=>o.alive&&!o.guard).length===0))run.slo=big?.7:.3;
   if(e.K.blow){// its cargo goes up and takes its neighbours along
-    const R=e.K.blow;explode(e.x,e.y+1.5,e.z,1.7);shockwave(e.x,e.z,17);if(d<R*.65)hurt((R>10?13:7)+G.L*.6,'Caught in a blast',e);for(const o of[...G.foes])if(o.alive&&o!==e){const q=Math.hypot(o.x-e.x,o.z-e.z);if(q<R)hurtFoe(o,(95+G.L*12)*(1-q/(R*1.5)),false)}}
+    const R=e.K.blow;explode(e.x,e.y+1.5,e.z,e.type==='bomber'?1.1:1.7);Sound.play.boom(clamp(.9-d/160,.15,.8));shockwave(e.x,e.z,17);if(d<R*.65)hurt((R>10?13:7)+G.L*.6,'Caught in a blast',e);for(const o of[...G.foes])if(o.alive&&o!==e){const q=Math.hypot(o.x-e.x,o.z-e.z);if(q<R)hurtFoe(o,(95+G.L*12)*(1-q/(R*1.5)),false)}}
   // the blast of a small one shakes up whoever is right next to it
   else if(tiny)for(const o of[...G.foes])if(o.alive&&o!==e&&o.small&&!o.name&&!o.take&&!(o.guard&&o.pat)&&Math.hypot(o.x-e.x,o.z-e.z)<8)hurtFoe(o,o.max*.4,false);
-  award(e.K.pay*loot()*(tiny?.18:e.pat?2:1));Patrols.down(e);Brawl.killed(e);
+  award(e.K.pay*loot()*(tiny?.18:e.pat?2:1));Patrols.down(e);Brawl.killed(e,byRam);
   for(let i=0;i<(big?9:tiny&&Math.random()<.83?0:1);i++)drop(e.x+rr2(3*k),e.z+rr2(3*k),false);const lk=tiny?.24:1;if(Math.random()<Kit.luck()*lk||big||e.type==='brute')drop(e.x,e.z,true);if(!G.lesson&&Math.random()<lk)Kit.spoils(e);p.tank=Math.min(1,p.tank+(tiny?.035:.07));if(Math.random()<(p.rockets<2?.5:.2)*lk||big)drop(e.x+rr2(3),e.z+rr2(3),'ammo');if(Math.random()<.16*lk||big)drop(e.x+rr2(3),e.z+rr2(3),'boost');
-  if(big){const c=G.caches.find(c=>c.boss);c.boss=false;c.x=e.x;c.z=e.z;const m=cacheMeshes[G.caches.indexOf(c)];m.position.set(c.x,terrain(c.x,c.z),c.z);m.beam.position.copy(m.position);m.visible=m.beam.visible=true;c.m=m;say('War rig down! Grab its cache.',GOOD)}
+  if(big){const c=G.caches.find(c=>c.boss);c.boss=false;c.x=e.x;c.z=e.z;const m=cacheMeshes[G.caches.indexOf(c)];m.position.set(c.x,terrain(c.x,c.z),c.z);m.beam.position.copy(m.position);m.visible=m.beam.visible=true;c.m=m;say('Titan down! Grab what it swallowed.',GOOD)}
 }
 // a boosted ram: you go through them, not into them. Light ones are finished, heavy ones lose a big bite. Either way some boost comes back
 function takedown(e,rv){
@@ -121,7 +123,7 @@ function takedown(e,rv){
   return true}
 function drop(x,z,fix){// false scrap, true repair kit, 'spare' (tyre), 'boost', 'ammo' (missiles), 'm0' to 'm4' a material
   const m=pickups.find(k=>!k.on);if(!m)return;m.on=true;m.visible=true;m.fix=fix;m.keep=false;const o=fix&&fix[0]==='m'?+fix[1]:-1;m.geometry=o>=0?G3['ore'+o]:fix==='spare'?spareGeo:fix==='boost'?fuelGeo:fix==='ammo'?ammoGeo:fix?wrenchGeo:gearGeo;wear(m,o>=0?Biomes.skin(o):skinOf(...(k=>[k,...PICK[k]])(fix==='boost'||fix==='ammo'||fix==='spare'?fix:fix?'fix':'scrap')));m.scale.setScalar(o>=0?.8:1.25);m.position.set(x,terrain(x,z)+1.4,z);m.age=0;m.ph=Math.random()*6;return m}
-function hurt(n,why,at,slow_){if(p.dead||p.inv>0)return;n*=HARD[OPT.hard].hurt*strain()*(newbie()?[0,.4,.6,.8][save.day]:1);p.hull-=n;if(slow_)Hits.drain();else Hits.take(n,at,why==='Shot to pieces');if(p.hull<=0){p.hull=0;die(why)}else if(p.hull<p.maxHull*.3&&!run.warned){run.warned=true;Sound.play.alarm();Kit.low()}}
+function hurt(n,why,at,slow_){if(p.dead||p.inv>0)return;n*=(Rampage.on?.5:1)*HARD[OPT.hard].hurt*strain()*(newbie()?[0,.4,.6,.8][save.day]:1);p.hull-=n;if(slow_)Hits.drain();else Hits.take(n,at,why==='Melted by acid');if(p.hull<=0){p.hull=0;die(why)}else if(p.hull<p.maxHull*.3&&!run.warned){run.warned=true;Sound.play.alarm();Kit.low()}}
 // four tyres, each with its own health. Front left, front right, rear left, rear right
 const fitOut=()=>{Sound.engine(Rides.current().id);Rides.fit()};
 function hurtTire(i,n){if(p.dead||Craft.has('flat'))return;const a=p.tire[i];if(a<=0)return;p.tire[i]=Math.max(0,a-n*(1-save.up.tires*.1)*(has('tread')?.5:1));if(p.tire[i]<=0){Sound.play.boom(.35);p.w+=(i%2?-1:1)*.7;p.shake=Math.max(p.shake,.3);Kit.burst()}}
@@ -189,16 +191,16 @@ function besiege(e,dt,dist){
   if(e.ram===1){// coming in
     if(e.type==='bomber'){e.tick=(e.tick||0)-dt;if(e.tick<0){e.tick=clamp(dist/70,.07,.5);Sound.play.beep(clamp(1.2-dist/60,.2,1));puff(e.x,e.y+2.9,e.z,{life:.12,s:1.6,s1:1,a:1,add:1,c:'#ff3a20',k:3})}if(dist<4.6){hurtFoe(e,1e4,false);return null}}
     if(e.type==='biker'&&dist<15&&!e.threw){e.threw=1;const m=mines.find(q=>!q.visible);if(m){m.visible=true;m.fall=0;m.age=0;m.fuse=1.1;m.scale.setScalar(.6);const x=p.x+rr2(2.5),z=p.z+rr2(2.5);m.position.set(x,terrain(x,z),z)}}
-    if(Math.random()<dt*24)sparks(e.x-Math.sin(e.h)*2,e.y+.3,e.z-Math.cos(e.h)*2,1,.4);
+    if(Math.random()<dt*24)puff(e.x-Math.sin(e.h)*1.5,e.y+.3,e.z-Math.cos(e.h)*1.5,{life:.6,s:.5,s1:2,a:.5,vy:2,c:'#a8785a'});
     if(e.cd>0||e.rt<0||dist<5&&(p.x-e.x)*Math.sin(e.h)+(p.z-e.z)*Math.cos(e.h)<0){e.ram=2;e.rt=2.4;e.ra=e.h+rr2(.5);e.threw=0}
     else{const side=e.type==='biker'?4:0;s[0]=p.x+p.vx*.3+Math.cos(b)*side;s[1]=p.z+p.vz*.3-Math.sin(b)*side;s[2]=top;return s}}
   if(e.ram===2){if(e.rt<0||dist>38){e.ram=0;e.rt=.3+Math.random()*.7}else{s[0]=e.x+Math.sin(e.ra)*40;s[1]=e.z+Math.cos(e.ra)*40;s[2]=24;return s}}
   // nose towards you, wheels spinning, waiting for a turn
   const face=Math.abs(Math.atan2(Math.sin(b+Math.PI-e.h),Math.cos(b+Math.PI-e.h)));let n=0;for(const o of G.foes)if(o.alive&&o.ram===1)n++;
-  if(e.rt<0&&n<MAXRAM()&&!(run.ramT>G.t)&&dist>16&&dist<75&&face<.5){e.ram=1;e.rt=5;run.ramT=G.t+(newbie()?2.6:Math.max(.9,1.7-G.L*.08));Sound.play.honk(e.type==='biker'?.35:1);return at(b,0,top)}
+  if(e.rt<0&&n<MAXRAM()&&!(run.ramT>G.t)&&dist>16&&dist<75&&face<.5){e.ram=1;e.rt=5;run.ramT=G.t+(newbie()?2.6:Math.max(.9,1.7-G.L*.08));Sound.play.growl(e.type==='biker'?.35:1);return at(b,0,top)}
   if(dist<20)return at(b,44,18);if(dist<46)return at(b,8,face<.45?(n<MAXRAM()&&e.rt<0?8:0):7);return at(b,30,32)}
 function stepFoe(e,dt){
-  {const f=e.hp/e.max;if(f<.66&&Math.random()<dt*(f<.33?26:11))puff(e.x+rr2(.5),e.y+1.5,e.z+rr2(.5),{life:1.1,vx:e.vx*.4,vz:e.vz*.4,vy:3,s:.6,s1:2.8,a:f<.33?.5:.32,c:f<.33?'#2a2220':'#8a7a6c'});if(f<.33&&Math.random()<dt*14)puff(e.x+rr2(.4),e.y+1.4,e.z+rr2(.4),{life:.35,vx:e.vx*.8,vz:e.vz*.8,vy:3,s:.5,s1:1,a:.7,add:.6,c:'#ff7a2a',k:1.6})}
+  if(e.car){const f=e.hp/e.max;if(f<.66&&Math.random()<dt*(f<.33?26:11))puff(e.x+rr2(.5),e.y+1.5,e.z+rr2(.5),{life:1.1,vx:e.vx*.4,vz:e.vz*.4,vy:3,s:.6,s1:2.8,a:f<.33?.5:.32,c:f<.33?'#2a2220':'#8a7a6c'});if(f<.33&&Math.random()<dt*14)puff(e.x+rr2(.4),e.y+1.4,e.z+rr2(.4),{life:.35,vx:e.vx*.8,vz:e.vz*.8,vy:3,s:.5,s1:1,a:.7,add:.6,c:'#ff7a2a',k:1.6})}
   const K=e.K,dx=p.x-e.x,dz=p.z-e.z,dist=Math.hypot(dx,dz);e.cd-=dt;e.hop-=dt;e.loose-=dt;let airborne=false;
   if(K.still||K.fly)Quests.solo(e,dt,dist);
   else if(K.road){// follows the roads, turning at crossings
@@ -218,6 +220,9 @@ function stepFoe(e,dt){
     else if(e.guard&&e.pat){go=Patrols.aim(e);ta=al;tl=lat;want=go[2]}
     else if(e.guard){if(dist<115*(1-.45*Weather.S.haze)&&!(e.rest>G.t&&dist>40)){for(const o of G.foes)if(o.guard&&Math.hypot(o.x-e.x,o.z-e.z)<60)o.guard=false;run.met=true}ta=al;tl=lat;want=0}
     else if(go=besiege(e,dt,dist)){ta=al;tl=lat;want=go[2];e.atk=0}
+    else if(e.rush>0){// straight at you. Miss it, and it turns round or gives up
+      e.rush-=dt;const q=Math.min(1.1,dist/70);go=[p.x+p.vx*q,p.z+p.vz*q];ta=al;tl=lat;want=15+G.L*.5+(dist<30?5:0);e.lost=0;if(al<-4)e.rush=0;if(e.rush<=0)e.past=1}
+    else if(e.past&&al<-65&&!e.pat&&!e.name&&!(G.mission&&G.mission.foes&&G.mission.foes.includes(e))){e.alive=false;e.m.visible=false;return}
     else if(e.type==='magpie'){ta=al+24;tl=Math.sin(e.ph*1.3)*13;want=Math.min(62,cruise+clamp((36-al)*.7,-9,17)+(al<4?14:0))}
     else if(e.duck>0&&run.idle>20){e.duck-=dt;ta=tl=0;want=Math.max(26,p.speed+13);if(e.cd>0)e.duck=0}
     else if(e.atk>0&&e.type==='bomber'){// runs straight at you, ticking faster as it closes
@@ -226,15 +231,15 @@ function stepFoe(e,dt){
     else if(e.dive>0){e.dive-=dt;ta=al+30;tl=e.side*4.6;want=Math.max(e.dv||0,p.speed+15);if(al>20)e.dive=0}// you braked, it could not
     else if(e.open>0){ta=al+22;tl=lat*.7+Math.sin(G.t*5+e.ph)*5;want=Math.max(9,p.speed*.72)}// cracked: wobbling, smoking, slowing down
     else if(e.atk>0&&e.rear){// from behind, straight into your bumper
-      e.atk-=dt;ta=6;tl=0;want=p.speed+(K.mass>1.8?8:11);if(al>3){e.atk=0;e.rear=0;Brawl.missed(e)}if(Math.random()<dt*30)sparks(e.x-Math.sin(e.h)*2,e.y+.3,e.z-Math.cos(e.h)*2,1,.4)}
+      e.atk-=dt;ta=6;tl=0;want=p.speed+(K.mass>1.8?8:11);if(al>3){e.atk=0;e.rear=0;Brawl.missed(e)}if(Math.random()<dt*30)puff(e.x-Math.sin(e.h)*1.5,e.y+.3,e.z-Math.cos(e.h)*1.5,{life:.6,s:.5,s1:2,a:.5,vy:2,c:'#a8785a'})}
     else if(e.tail&&!e.atk&&p.speed>12){ta=al+16;tl=Math.sin(e.ph*.8)*3.5;want=cruise+clamp((-15-al)*.8,-13,17)}// sits on your tail
     else if(e.atk>0){e.atk-=dt;ta=al>4?al-12:al+14;tl=al>7?0:-Math.sign(lat||1)*2;want=al>5?p.speed-(K.mass>1.8?11:14):p.speed+2;want=Math.max(want,al>5?3:9);if(al<-6){e.atk=0;if(Math.abs(lat)>1.5)Brawl.missed(e)}
-      if(Math.random()<dt*30)sparks(e.x-Math.sin(e.h)*2,e.y+.3,e.z-Math.cos(e.h)*2,1,.4)}
+      if(Math.random()<dt*30)puff(e.x-Math.sin(e.h)*1.5,e.y+.3,e.z-Math.cos(e.h)*1.5,{life:.6,s:.5,s1:2,a:.5,vy:2,c:'#a8785a'})}
     else{const C=n>11?6:4,row=i/C|0,cols=Math.min(C,n-row*C),da=(e.type==='flamer'?15:K.mass>1.8?20:24)+row*(C>4?9:11)+(i%2)*5;
       if(al<9){tl=Math.sign(lat||e.side)*(7.5+K.r);ta=al+24;want=cruise+(al<-20?24:16)}
       else{tl=(i%C-(cols-1)/2)*(C>4?6.2:7.5)+(row%2)*3.5+Math.sin(e.ph*(e.type==='biker'?1.7:.95))*(e.type==='biker'?8:5);ta=al+17;want=cruise+clamp((da-al)*.8,-14,15)+Math.min(8,Math.abs(tl-lat)*.25)}}
     // you are bearing down on this one at full boost: it panics, holds its line and cannot pull away
-    const prey=p.b>.5&&!p.dead&&!e.guard&&al>2&&al<70&&Math.abs(lat)<4+al*.3&&e.type!=='magpie';if(prey&&e.atk<=0)tl=lat*.2;
+    const prey=p.b>.5&&!p.dead&&!e.guard&&al>2&&al<70&&Math.abs(lat)<4+al*.3&&e.type!=='magpie'&&!(e.rush>0);if(prey&&e.atk<=0)tl=lat*.2;
     const tx=go?go[0]:e.guard?p.x:p.x+Fx*ta-Fz*tl,tz=go?go[1]:e.guard?p.z:p.z+Fz*ta+Fx*tl;want=clamp(want,0,e.dive>0?70:e.small&&!e.guard&&!e.flee&&!G.lesson&&dist<170?Math.max(K.top*.8,p.speed+(al<9?17:6)):!G.lesson?K.top*(e.pat&&e.pat.mode==='chase'&&dist>45&&!newbie()?.92:.7+.02*G.L):82);if(prey)want=Math.min(want,Math.max(p.speed-(K.mass>1.8?15:13),8));
     // lost you: quietly rejoin from the side
     if(!e.guard&&!e.pat&&!e.flee){e.lost=(al<-9||dist>95)&&!(al>0&&Math.abs(lat)<al)?e.lost+dt:0;if(e.lost>(G.lesson?1.9:6)||dist>220){const q=(G.lesson||run.siege)&&sideSpot(48);if(!G.lesson&&!run.siege){e.guard=true;e.atk=0;e.rest=G.t+8}// you lost them: they stop and go back to watching
@@ -246,30 +251,30 @@ function stepFoe(e,dt){
     const ctl=!airborne&&e.tum<=0;if(ctl)e.w+=(clamp(a*3,-K.turn,K.turn)*Math.min(1,v/7+.25)-e.w)*Math.min(1,(e.loose>0?2:8)*dt);e.h+=e.w*dt;if(Math.abs(a)>1.2)want*=.7;
     const fx=Math.sin(e.h),fz=Math.cos(e.h);if(ctl){const vf=tyres(e,dt,e.loose>0?1.2:Math.abs(a)>.5&&v>18?3:5.5,1),d=clamp(want-vf,-26*dt,(26+G.L*.4)*dt);e.vx+=fx*d;e.vz+=fz*d}else if(!airborne){const k=Math.exp(-1.3*dt);e.vx*=k;e.vz*=k;e.w*=k}
     for(const o of G.foes)if(o!==e&&o.alive){const ox=e.x-o.x,oz=e.z-o.z,d=Math.hypot(ox,oz),m=K.r+o.K.r;if(d<m&&d>0){e.x+=ox/d*(m-d)*.5;e.z+=oz/d*(m-d)*.5;e.vx+=ox/d*4*dt*10;e.vz+=oz/d*4*dt*10}}
-    if(!airborne)steep(e,dt);e.x+=e.vx*dt;e.z+=e.vz*dt;const im=collide(e,bodyOf(K));if(im>9)e.loose=.5;if(im>24&&K.mass<2)flip(e,im*.22);if(im>13){sparks(e.x,e.y+1,e.z,8);if(dist<120)Sound.play.smash();hurtFoe(e,Brawl.bump(e,(im-10)*(e.thr>0?6:2.4),e.thr>0||e.open>0));if(!e.alive)return}
+    if(!airborne)steep(e,dt);e.x+=e.vx*dt;e.z+=e.vz*dt;const im=collide(e,bodyOf(K));if(im>9)e.loose=.5;if(im>24&&K.mass<2)flip(e,im*.22);if(im>13){if(e.car)sparks(e.x,e.y+1,e.z,8);else Gore.spurt(e.x,e.y+1,e.z,0,0,6);if(dist<120)Sound.play.smash();hurtFoe(e,Brawl.bump(e,(im-10)*(e.thr>0?6:2.4),e.thr>0||e.open>0));if(!e.alive)return}
     e.stuck=!e.guard&&v<3&&!(go&&go[2]<3)?e.stuck+dt:0;if(e.stuck>1.6){e.stuck=0;e.h+=rr2(2.4);e.vx=-Math.sin(e.h)*6;e.vz=-Math.cos(e.h)*6}
     for(const it of near(smashGrid,e.x,e.z))if(it.alive&&touching(it,e,K.r*.55,K.r*1.2))smashIt(it,e.vx,e.vz,false);
     if(v>8&&Math.random()<dt*22&&dist<190)puff(e.x-fx*2,e.y+.4,e.z-fz*2,{life:1.1,s:1,s1:4.5,a:.32,c:mood.lamp>.5?'#4a4e58':'#a8785a',vy:1.2,vx:e.vx*.2,vz:e.vz*.2});
   }
   // pose
   const fx=Math.sin(e.h),fz=Math.cos(e.h);if(!K.still&&!K.fly){
-  const gy=groundAt(e.x,e.z,e.y);if(gy<e.y-.15&&!K.road){e.vy=(e.vy||0)-20*dt;e.y=e.y+e.vy*dt;if(e.y<=gy){e.y=gy;const im=-e.vy;if(e.tum>0){hurtFoe(e,im*2.2);debris(e.x,e.y,e.z,2,e.vx,e.vz,.5);if(dist<120)Sound.play.crash(.3);if(!e.alive)return;if(im>6){e.y+=.25;e.vy=im*.32}}}}else{e.vy=clamp((gy-e.y)/Math.max(dt,.004),-9,18);e.y=gy}
+  const gy=groundAt(e.x,e.z,e.y);if(gy<e.y-.15&&!K.road){e.vy=(e.vy||0)-20*dt;e.y=e.y+e.vy*dt;if(e.y<=gy){e.y=gy;const im=-e.vy;if(e.tum>0){hurtFoe(e,im*2.2);if(e.car)debris(e.x,e.y,e.z,2,e.vx,e.vz,.5);else Gore.spurt(e.x,e.y+.5,e.z,e.vx,e.vz,4);if(dist<120)Sound.play.crash(.25);if(!e.alive)return;if(im>6){e.y+=.25;e.vy=im*.32}}}}else{e.vy=clamp((gy-e.y)/Math.max(dt,.004),-9,18);e.y=gy}
   const q=e.type==='rig'?7:e.type==='hauler'?4:1.8,yf=terrain(e.x+fx*q,e.z+fz*q),yb=terrain(e.x-fx*q,e.z-fz*q),yl=terrain(e.x+fz*1.4,e.z-fx*1.4),yr=terrain(e.x-fz*1.4,e.z+fx*1.4);
   e.pitch+=(Math.atan2(yb-yf,q*2)-e.pitch)*Math.min(1,9*dt);e.roll+=(Math.atan2(yl-yr,2.8)-e.roll)*Math.min(1,9*dt);
   e.m.position.set(e.x,K.road?(yf+yb)/2:e.y,e.z);if(e.tum>0){e.tum-=dt;e.flipA+=e.rr*dt}else if(e.flipA){e.flipA=Math.atan2(Math.sin(e.flipA),Math.cos(e.flipA));e.flipA*=Math.exp(-7*dt);if(Math.abs(e.flipA)<.02)e.flipA=0}
   e.m.position.y+=Math.abs(Math.sin(e.flipA/2))*1.5;e.m.rotation.set(e.pitch,e.h,e.roll+e.flipA);
-  if(e.hp<e.max*.45&&Math.random()<dt*12)puff(e.x,e.y+1.6,e.z,{life:1.2,s:.8,s1:3,a:.5,c:'#1d1512',vy:3});}
+  if(e.car&&e.hp<e.max*.45&&Math.random()<dt*12)puff(e.x,e.y+1.6,e.z,{life:1.2,s:.8,s1:3,a:.5,c:'#1d1512',vy:3});}
   if(e.type==='harpoon')Quests.hook(e,dt,dist);
   // flame truck: a jet out of the back, on and off
   if(e.type==='flamer'&&!e.guard&&!p.dead){const F=Math.sin(e.h),Z=Math.cos(e.h),rx=p.x-e.x,rz=p.z-e.z,bk=-(rx*F+rz*Z),sd=Math.abs(rx*Z-rz*F);e.jet=(e.jet??1.5)-dt;const on=e.jet<0;if(e.jet<-1.7)e.jet=1.9+Math.random();
     if(on&&bk>-4&&bk<48&&sd<16){if(!e.lit)Sound.play.flame();e.lit=true;if(Math.random()<dt*62)puff(e.x-F*3.2,e.y+1.3,e.z-Z*3.2,{life:.55,vx:e.vx-F*24+rr2(3),vz:e.vz-Z*24+rr2(3),vy:rr2(1),s:.35,s1:1.5,a:.6,add:.55,c:Math.random()<.65?'#ff5a1a':'#ffa63a',k:1.15});
-      if(bk>1&&bk<19&&sd<3.1&&Math.abs(e.y-p.y)<3){hurt((9+G.L*.8)*dt,'Cooked by a flame truck',e,true);p.tank=Math.max(0,p.tank-.2*dt)}}else e.lit=false}
+      if(bk>1&&bk<19&&sd<3.1&&Math.abs(e.y-p.y)<3){hurt((9+G.L*.8)*dt,'Cooked by a Burner',e,true);p.tank=Math.max(0,p.tank-.2*dt)}}else e.lit=false}
   // guns
   const U_=K.gun||e.name&&KIND.gunner.gun;if(!e.guard&&!e.flee&&U_&&!p.dead){e.shoot-=dt;if(e.shoot<0&&!K.still&&!e.burst&&e.type!=='rig'){if(run.gunT>G.t)e.shoot=.2;else if(dist<U_[0])run.gunT=G.t+(run.still>1&&!newbie()?.55:Patrols.fight&&Patrols.fight.calls&&!newbie()?1.1:2.2)}// one car fires at a time
     if(e.shoot<0&&dist<U_[0]){
     if(e.phase>1&&Math.random()<.12){const m=mines.find(q=>!q.visible);if(m){m.visible=true;m.fall=0;m.age=0;m.fuse=0;m.scale.setScalar(1);const x=e.x-Math.sin(e.h)*11,z=e.z-Math.cos(e.h)*11;m.position.set(x,terrain(x,z),z)}}e.burst=(e.burst||U_[1])-1;e.shoot=e.burst>0?.11:U_[2];if(e.burst<=0)e.burst=0;
-    _a.set(e.x,e.y+U_[3],e.z);const hit=Math.random()<clamp(.78-dist/130-Math.abs(p.steer)*.38,.08,.62)*U_[4],w=hit?.6:2.6;_b.set(p.x+Math.sin(p.h)*2+rr2(w),p.y+1.1+rr2(w*.4),p.z+Math.cos(p.h)*2+rr2(w));tracer(_a,_b,0xff7a3a);puff(_a.x,_a.y,_a.z,{life:.07,s:1.2,s1:1.6,a:1,add:1,c:'#ffb04a',k:3});
-    Sound.play.shot(clamp(1-dist/90,.2,1));if(hit){hurt(4+G.L*.55+G.L*G.L*.035,'Shot to pieces',e);if(Math.random()<.14)hurtTire(Math.random()*4|0,.2);sparks(_b.x,_b.y,_b.z,4,.6);Sound.play.ping();p.shake=Math.max(p.shake,.12)}else puff(_b.x,terrain(_b.x,_b.z)+.2,_b.z,{life:.5,s:.4,s1:1.6,a:.5,vy:3})}}
+    _a.set(e.x,e.y+U_[3],e.z);const hit=Math.random()<clamp(.78-dist/130-Math.abs(p.steer)*.38,.08,.62)*U_[4],w=hit?.6:2.6;_b.set(p.x+Math.sin(p.h)*2+rr2(w),p.y+1.1+rr2(w*.4),p.z+Math.cos(p.h)*2+rr2(w));tracer(_a,_b,0x9dff3a);puff(_a.x,_a.y,_a.z,{life:.1,s:.9,s1:1.5,a:1,add:.8,c:'#9dff3a',k:2.4});for(let i=0;i<3;i++)puff(_b.x,_b.y,_b.z,{life:.5,s:.3,s1:.9,a:.8,add:.4,g:9,vx:p.vx+rr2(5),vz:p.vz+rr2(5),vy:3,c:'#8fe03a',k:1.6});
+    Sound.play.shot(clamp(1-dist/90,.2,1));if(hit){hurt(4+G.L*.55+G.L*G.L*.035,'Melted by acid',e);if(Math.random()<.14)hurtTire(Math.random()*4|0,.2);sparks(_b.x,_b.y,_b.z,4,.6);Sound.play.ping();p.shake=Math.max(p.shake,.12)}else puff(_b.x,terrain(_b.x,_b.z)+.2,_b.z,{life:.5,s:.4,s1:1.6,a:.5,vy:3})}}
   // contact with the player
   if(Math.abs(e.y-p.y)<2.4&&!p.dead&&dist<(e.type==='rig'?15:K.r+5)){
     const B=bodyOf(K),px=Math.sin(p.h),pz=Math.cos(p.h);let best=0,nx,nz,ax,az,bx,bz;
@@ -278,12 +283,12 @@ function stepFoe(e,dt){
     if(best>0){
       const rig=K.mass>10,tot=1+K.mass;p.x-=nx*best*K.mass/tot;p.z-=nz*best*K.mass/tot;if(!rig){e.x+=nx*best/tot;e.z+=nz*best/tot}
       const rv=velAt(p,ax,az,nx,nz)-velAt(e,bx,bz,nx,nz);
-      if(rv>0){const c1=az*nx-ax*nz,c2=bz*nx-bx*nz,j=1.3*rv/(1+c1*c1/MYBODY.I+1/B.m+c2*c2/B.I),tk=!rig&&p.b>.5&&px*nx+pz*nz>.4&&rv>5,q=tk?.22:1;shove(p,MYBODY,ax,az,-nx*j*q,-nz*j*q);if(!rig)shove(e,B,bx,bz,nx*j,nz*j);
+      if(rv>0){const c1=az*nx-ax*nz,c2=bz*nx-bx*nz,j=1.3*rv/(1+c1*c1/MYBODY.I+1/B.m+c2*c2/B.I),tk=!rig&&p.b>.5&&px*nx+pz*nz>.4&&rv>5,q=Brawl.squash(e,rv,px*nx+pz*nz)?.035:tk?.22:1;shove(p,MYBODY,ax,az,-nx*j*q,-nz*j*q);if(!rig)shove(e,B,bx,bz,nx*j,nz*j);
         if(rv>6){e.loose=Math.min(1,rv*.035);if(!tk)p.loose=Math.min(.6,rv*.018*Math.min(2,K.mass))}
         if(rv>3&&(e.cd<=0||Brawl.slam&&Brawl.slam.e===e)){if(Brawl.hit(e,rv,Math.max(0,px*nx+pz*nz),tk))return;e.cd=.35;e.back=.8;const pf=Math.max(0,px*nx+pz*nz),ef=Math.max(0,-(fx*nx+fz*nz)),mx=p.x+ax,mz=p.z+az;
           if(rv*pf>17&&K.mass<2)flip(e,rv*.24);
-          sparks(mx,p.y+1,mz,14);debris(mx,p.y,mz,2,p.vx,p.vz,.6);Sound.play.crash(clamp(rv/25,.2,1));p.shake=Math.max(p.shake,clamp(rv/28,.15,.8));if(OPT.buzz&&navigator.vibrate)navigator.vibrate(60);
-          hurt(rv*(.4+.5*ef+(e.atk>0?.5+G.L*.05:e.ram===1?.2+G.L*.04:0))*Math.min(1.7,.7+K.mass*.3)*(1-save.up.armor*.05)*(tk?.12:1)*(e.small?.55:1),'Rammed off the road',e);e.atk=0;if(tk&&takedown(e,rv))return;hurtFoe(e,Brawl.bump(e,rv*(.7+2.3*pf+(G.lesson?2.4:e.K.solo?3.8:0)*(1-pf)*Math.min(1,Math.abs(p.steer)*1.5))*(1+save.up.armor*.12)*(p.b>.5?1.5:1)*(Craft.has('spike')?1.5:1),pf>.5&&rv>11),true)}}}}
+          if(e.car){sparks(mx,p.y+1,mz,14);debris(mx,p.y,mz,2,p.vx,p.vz,.6)}else{Gore.spurt(mx,p.y+1,mz,p.vx,p.vz,9,1.2);Sound.play.growl(.6)}Sound.play.crash(clamp(rv/25,.2,1)*(e.car?1:.6));p.shake=Math.max(p.shake,clamp(rv/28,.15,.8));if(OPT.buzz&&navigator.vibrate)navigator.vibrate(60);
+          hurt(rv*(.4+.5*ef+(e.atk>0?.5+G.L*.05:e.ram===1?.2+G.L*.04:0))*Math.min(1.7,.7+K.mass*.3)*(1-save.up.armor*.05)*(tk?.12:1)*(e.small?.55:1),'Torn apart',e);e.atk=0;if(tk&&takedown(e,rv))return;hurtFoe(e,Brawl.bump(e,rv*(.7+2.3*pf+(G.lesson?2.4:e.K.solo?3.8:0)*(1-pf)*Math.min(1,Math.abs(p.steer)*1.5))*(1+save.up.armor*.12)*(p.b>.5?1.5:1)*(Craft.has('spike')?1.5:1),pf>.5&&rv>11),true)}}}}
 }
 // exact shapes: loose props are one or more small circles, cars are oriented boxes. Paint has to touch paint.
 const SHAPE={ore:[1.7,0,[0]],rock:[1,0,[0]],cone:[.25,0,[0]],tent:[1.4,0,[0]],barrel:[.42,0,[0]],crate:[.58,0,[0]],sign:[.15,0,[0]],pole:[.2,0,[0]],tree:[.28,0,[0]],cactus:[.3,0,[0]],tyres:[.58,0,[0]],barrier:[.36,1,[-1.15,0,1.15]],fence:[.12,1,[-1.9,-.95,0,.95,1.9]],wreck:[.85,2,[-1.25,0,1.25]]};
@@ -367,14 +372,14 @@ function stepGun(dt){
   if(best){const e=best,h=e.type==='rig'?3.4:e.type==='gyro'?.3:e.K.mass>1.8?1.8:1.2,s=project(e.x,e.y+h,e.z),d=Math.hypot(e.x-p.x,e.z-p.z);G.lock={e,w:[e.x,e.y+h,e.z],x:s.x,y:s.y,r:Math.min(90,e.K.r*Cockpit.L.f/d),f:e.hp/e.max}}
   // swing both guns onto whoever is in front of them, then fire them in turn for as long as the trigger is held
   const e=hot,h=e?H_(e):0,d=e?Math.hypot(e.x-p.x,e.z-p.z):0;if(e){_b.set(e.x,e.y+h,e.z).sub(hood.position).applyQuaternion(_q.copy(hood.quaternion).invert());aimY=Math.atan2(_b.x,_b.z);aimX=-Math.atan2(_b.y,Math.hypot(_b.x,_b.z))}
-  if(shoot){const loose=e?null:Brawl.stray();Brawl.shot();p.gun=.1-u*.005;p.recoil=1;const w=wingGuns[side^=1];w.kick=1;w.fl.rotation.z=Math.random()*6;
+  if(shoot){const loose=e?null:Brawl.stray();Brawl.shot();p.gun=(.1-u*.005)*(Rampage.on?.5:1);p.recoil=1;const w=wingGuns[side^=1];w.kick=1;w.fl.rotation.z=Math.random()*6;
     const A=new T.Vector3(0,.01,GUN_LEN+.45).applyEuler(w.g.rotation).add(w.g.position).multiply(hood.scale).applyQuaternion(hood.quaternion).add(hood.position),Bb=e?new T.Vector3(e.x+rr2(.7),e.y+h+rr2(.5),e.z+rr2(.7)):new T.Vector3(loose[0]+rr2(1),terrain(loose[0],loose[1])+.4+Math.random(),loose[1]+rr2(1));A.x+=p.vx*dt;A.z+=p.vz*dt;
-    tracer(A,Bb,0xffd27a,p.vx,p.vz);if(e)sparks(Bb.x,Bb.y,Bb.z,4,.8);else puff(Bb.x,Bb.y,Bb.z,{life:.5,s:.3,s1:1.5,a:.4,vy:3});if(e&&Math.random()<.16)debris(Bb.x,Bb.y-1,Bb.z,1,e.vx,e.vz,.5);if(e)Sound.play.thunk();puff(A.x,A.y+.05,A.z,{life:.35,vx:p.vx*.9,vz:p.vz*.9,vy:1,s:.12,s1:.5,a:.22,c:'#8a7a6c'});Sound.play.gun();if(!e)return;const pl=e.type==='plated'&&!e.bare;if(pl&&Math.random()<.5){Sound.play.ping();sparks(Bb.x,Bb.y+.3,Bb.z,5,1.2)}const far=(e.K.still||e.type==='rig')&&d>82;if(far){if(Math.random()<.4)Sound.play.ping();if(!run.farSaid&&(run.farN=(run.farN||0)+1)>12){run.farSaid=1;say('Too far away. Get closer to hurt it.')}}hurtFoe(e,Brawl.bullet(e,4.6+u*2,pl)*(pl?.2:1)*(far?.08:1)*(has('guns')?1.2:1)*(Finds.set(3)?1.1:1))}
+    tracer(A,Bb,0xffd27a,p.vx,p.vz);if(e&&!e.car){Gore.spurt(Bb.x,Bb.y,Bb.z,e.vx,e.vz,3);if(e.small)e.w+=rr2(.25)}else if(e)sparks(Bb.x,Bb.y,Bb.z,4,.8);else puff(Bb.x,Bb.y,Bb.z,{life:.5,s:.3,s1:1.5,a:.4,vy:3});if(e)Sound.play.thunk();puff(A.x,A.y+.05,A.z,{life:.35,vx:p.vx*.9,vz:p.vz*.9,vy:1,s:.12,s1:.5,a:.22,c:'#8a7a6c'});Sound.play.gun();if(!e)return;const pl=e.type==='plated'&&!e.bare;if(pl&&Math.random()<.5){Sound.play.ping();sparks(Bb.x,Bb.y+.3,Bb.z,5,1.2)}const far=(e.K.still||e.type==='rig')&&d>82;if(far){if(Math.random()<.4)Sound.play.ping();if(!run.farSaid&&(run.farN=(run.farN||0)+1)>12){run.farSaid=1;say('Too far away. Get closer to hurt it.')}}hurtFoe(e,Brawl.bullet(e,4.6+u*2,pl)*(pl?.2:1)*(far?.08:1)*(has('guns')?1.2:1)*(Finds.set(3)?1.1:1))}
 }
 let im0=0,side=0,aimY=0,aimX=0;
 // ---- rockets: the missile button. One in the tube, reloads by itself, faster when you kill ----
 const rockets=Array.from({length:4},()=>{const m=new T.Mesh(build([[C(.09,.09,.8,7),'#d8cbb0',0,0,0,1.57],[new T.ConeGeometry(.1,.28,7),'#c2452d',0,0,.54,1.57],[B(.42,.03,.2),'#3a302b',0,0,-.34],[B(.03,.42,.2),'#3a302b',0,0,-.34]],.05),MAT);m.visible=false;scene.add(m);return{m,on:false}});
-const mines=Array.from({length:10},()=>{const g=new T.Group(),b=new T.Mesh(build([[C(.62,.8,.3,9),'#2e2724',0,.15],[C(.3,.3,.14,8),'#7a3020',0,.36]],.08),MAT);g.lit=new T.Mesh(new T.IcosahedronGeometry(.2,1),new T.MeshBasicMaterial({color:'#ff3a20'}));g.lit.position.y=.55;g.add(b,g.lit);g.visible=false;scene.add(g);return g});
+const mines=Array.from({length:10},()=>{const g=new T.Group(),b=new T.Mesh(build([[new T.IcosahedronGeometry(.62,1),'#8a9a4a',0,.4],[new T.IcosahedronGeometry(.4,0),'#8a1a1c',.3,.12,.2],[new T.IcosahedronGeometry(.36,0),'#6a1216',-.3,.1,-.1],...[0,1,2,3,4].map(i=>[new T.ConeGeometry(.07,.5,4),'#e6dcc0',Math.cos(i*1.257)*.5,.75,Math.sin(i*1.257)*.5,Math.sin(i*1.257)*.7,0,-Math.cos(i*1.257)*.7])],.1),MAT);g.lit=new T.Mesh(new T.IcosahedronGeometry(.3,1),new T.MeshBasicMaterial({color:'#c8ff4a'}));g.lit.position.y=.85;g.add(b,g.lit);g.visible=false;scene.add(g);return g});
 function clearArms(){for(const r of rockets)r.on=r.m.visible=false;for(const m of mines)m.visible=false}
 function fireRocket(){
   {const own=Rides.fire();if(own!==undefined)return own}
@@ -389,17 +394,17 @@ function stepArms(dt){
     r.m.position.set(r.x,r.y,r.z);r.m.lookAt(r.x+r.dx,r.y+r.dy,r.z+r.dz);puff(r.x-r.dx*.6,r.y,r.z-r.dz*.6,{life:.7,s:.15,s1:.8,a:r.t<.12?0:.3,c:'#9a8d80'});puff(r.x-r.dx*.5,r.y,r.z-r.dz*.5,{life:.1,s:.7,s1:.3,a:1,add:1,c:'#ffb04a',k:3});
     if(hit||r.t>2.4){r.on=r.m.visible=false;explode(r.x,r.y,r.z,1.3);const d=Math.hypot(r.x-p.x,r.z-p.z);Sound.play.boom(clamp(1.1-d/150,.3,1));p.shake=Math.max(p.shake,clamp(.6-d/70,0,.5));for(const o of[...G.foes])if(o.alive){const q=Math.hypot(o.x-r.x,o.z-r.z);if(q<9+o.K.r&&q<o.K.r+4)Brawl.crack(o,1);if(q<9+o.K.r)hurtFoe(o,(85+u*16)*(1-Math.max(0,q-o.K.r)/12),true)}shockwave(r.x,r.z,15)}}
   for(const m of mines)if(m.visible){m.age+=dt;if(m.fall){m.vy-=20*dt;m.position.y+=m.vy*dt;const g=terrain(m.position.x,m.position.z);m.age=0;if(m.position.y<=g){m.position.y=g;m.fall=0}else continue}m.lit.visible=m.age*(m.age<.7?14:4)%1<.55;const d=Math.hypot(m.position.x-p.x,m.position.z-p.z);if(m.age>16||d>150&&m.age>4){m.visible=false;continue}
-    if(m.fuse&&m.age>m.fuse&&!(d<2.5&&p.y<m.position.y+1.6)){m.visible=false;explode(m.position.x,m.position.y+.5,m.position.z,.7);Sound.play.boom(clamp(.8-d/70,.1,.7));if(d<6.5&&!p.dead){hurt(5+G.L*.3,'Dynamite',m.position);hurtTire(Math.random()*4|0,.3);p.shake=.4}continue}
-    if(m.age>(m.fuse?.2:.5)&&d<2.5&&p.y<m.position.y+1.6&&!p.dead){m.visible=false;explode(m.position.x,m.position.y+.5,m.position.z,.9);Sound.play.boom(.8);hurt(8+G.L*.3,'Drove over a mine');hurtTire(Math.random()*2|0,.6);p.shake=.6;shockwave(m.position.x+rr2(2),m.position.z+rr2(2),12)}}
+    if(m.fuse&&m.age>m.fuse&&!(d<2.5&&p.y<m.position.y+1.6)){m.visible=false;explode(m.position.x,m.position.y+.5,m.position.z,.7);Sound.play.boom(clamp(.8-d/70,.1,.7));if(d<6.5&&!p.dead){hurt(5+G.L*.3,'Caught by an egg',m.position);hurtTire(Math.random()*4|0,.3);p.shake=.4}continue}
+    if(m.age>(m.fuse?.2:.5)&&d<2.5&&p.y<m.position.y+1.6&&!p.dead){m.visible=false;explode(m.position.x,m.position.y+.5,m.position.z,.9);Sound.play.boom(.8);hurt(8+G.L*.3,'Drove over an egg');hurtTire(Math.random()*2|0,.6);p.shake=.6;shockwave(m.position.x+rr2(2),m.position.z+rr2(2),12)}}
 }
 function packBrain(dt){
   {const v=p.speed>6?Math.atan2(p.vx,p.vz):p.h,a=Math.atan2(Math.sin(v-run.fh),Math.cos(v-run.fh));run.fh+=a*Math.min(1,2.4*dt)}
   const act=G.foes.filter(e=>e.alive&&!e.guard&&!e.flee&&!e.K.solo);const rank={harpoon:0,flamer:0,plated:1,brute:2,bomber:3,buggy:4,biker:5,gunner:6};act.sort((a,b)=>rank[a.type]-rank[b.type]);run.lead=act.length;act.forEach((e,i)=>{e.slot=i;e.tail=!G.lesson&&act.length>1&&i%5===1&&!e.K.gun&&e.type!=='flamer'&&e.type!=='bomber'&&!e.name});
   // parked, or going round and round on one spot: they stop circling and take turns driving into you
-  if(!run.at||Math.hypot(p.x-run.at[0],p.z-run.at[1])>190){run.at=[p.x,p.z];run.idle=0}run.still=p.speed<8&&!p.dead?Math.min(2,(run.still||0)+dt):Math.max(0,(run.still||0)-dt*3);run.idle=!G.lesson&&!p.dead&&act.length?run.idle+dt*(p.speed<7?4:1):0;const duck=run.idle>20;if(duck&&!run.duckSaid){run.duckSaid=1;say('Keep moving! Parked cars get rammed.',WARN,true)}
-  if(duck){run.duckT=(run.duckT||0)-dt;if(run.duckT<0){run.duckT=1.6;const e=act.filter(e=>!(e.duck>0)&&Math.hypot(e.x-p.x,e.z-p.z)<90).sort((a,b)=>Math.hypot(b.x-p.x,b.z-p.z)-Math.hypot(a.x-p.x,a.z-p.z))[0];if(e){e.duck=4;Sound.play.honk(1)}}}
+  if(!run.at||Math.hypot(p.x-run.at[0],p.z-run.at[1])>190){run.at=[p.x,p.z];run.idle=0}run.still=p.speed<8&&!p.dead?Math.min(2,(run.still||0)+dt):Math.max(0,(run.still||0)-dt*3);run.idle=!G.lesson&&!p.dead&&act.length?run.idle+dt*(p.speed<7?4:1):0;const duck=run.idle>20;if(duck&&!run.duckSaid){run.duckSaid=1;say('Keep moving! They eat what sits still.',WARN,true)}
+  if(duck){run.duckT=(run.duckT||0)-dt;if(run.duckT<0){run.duckT=1.6;const e=act.filter(e=>!(e.duck>0)&&Math.hypot(e.x-p.x,e.z-p.z)<90).sort((a,b)=>Math.hypot(b.x-p.x,b.z-p.z)-Math.hypot(a.x-p.x,a.z-p.z))[0];if(e){e.duck=4;Sound.play.growl(1)}}}
   // one attack at a time, always announced
-  run.atk-=dt;if(run.atk<0&&act.length&&!p.dead){const c=act.filter(e=>e.atk<=0&&!(e.tell>0||e.open>0||e.dive>0)&&e.type!=='gunner'&&e.type!=='flamer'&&e.type!=='harpoon'&&Math.hypot(e.x-p.x,e.z-p.z)<60&&(e.x-p.x)*Math.sin(run.fh)+(e.z-p.z)*Math.cos(run.fh)>(e.tail?-30:3));run.atk=1;
+  run.atk-=dt;if(run.atk<0&&act.length&&!p.dead){const c=act.filter(e=>e.atk<=0&&!(e.rush>0||e.tell>0||e.open>0||e.dive>0)&&e.type!=='gunner'&&e.type!=='flamer'&&e.type!=='harpoon'&&Math.hypot(e.x-p.x,e.z-p.z)<60&&(e.x-p.x)*Math.sin(run.fh)+(e.z-p.z)*Math.cos(run.fh)>(e.tail?-30:3));run.atk=1;
     if(c.length){const e=pick(c);run.atk=(Math.max(1.7,3.9-G.L*.2)+Math.random()*1.2)/(1+clamp(act.length-3,0,10)*.1);
       if(e.type==='biker'||G.L>1.8&&e.type==='buggy'&&Math.random()<.45){const m=mines.find(q=>!q.visible);if(m){m.visible=true;m.fall=0;m.age=0;m.fuse=e.type==='biker'?1.5:0;m.scale.setScalar(m.fuse?.6:1);const x=e.x-Math.sin(e.h)*3,z=e.z-Math.cos(e.h)*3;m.position.set(x,terrain(x,z),z);sparks(x,m.position.y+.5,z,8,.6);Sound.play.thunk()}}
       else{e.rear=e.tail&&(e.x-p.x)*Math.sin(run.fh)+(e.z-p.z)*Math.cos(run.fh)<-4?1:0;e.tell=newbie()?1.1:.8;Sound.play.beep(1)}}}
@@ -422,7 +427,7 @@ function stepRules(dt){
   for(const m of pickups)if(m.on){m.age+=dt;m.rotation.y+=dt*3;const dx=p.x-m.position.x,dz=p.z-m.position.z,d=Math.hypot(dx,dz),pull=d<24&&!p.dead,ty=pull?p.y+1:terrain(m.position.x,m.position.z)+1.5+Math.sin(G.t*2.6+m.ph)*.28;m.position.y+=(ty-m.position.y)*Math.min(1,10*dt);m.halo.material.rotation=G.t*.6;
     // close enough and it flies to you, faster and faster
     if(pull){const s=Math.min(1,dt*(18+p.speed*1.25+(24-d)*1.2)/Math.max(d,.1));m.position.x+=dx*s;m.position.z+=dz*s;if(Math.random()<dt*14)puff(m.position.x,m.position.y,m.position.z,{life:.3,s:.2,s1:.04,a:.9,add:1,c:'#ffd27a',k:2})}if(d<3&&!p.dead){m.on=m.visible=false;if(m.fix&&m.fix[0]==='m'){Biomes.got(+m.fix[1]);continue}if(m.fix==='boost'){p.tank=Math.min(1,p.tank+.45);Sound.play.repair();}else if(m.fix==='ammo'){p.rockets=Math.min(p.maxRockets,p.rockets+2);Sound.play.repair();}else if(m.fix)Kit.take(m.fix);else{const n=Math.round(6+G.L*1.6);G.scrap+=n;run.style+=n;Sound.play.scrap()}}else if(m.age>40&&!m.keep)m.on=m.visible=false}
-  // raiders keep coming
+  // monsters keep coming
   const alive=G.foes.filter(e=>e.alive&&!e.guard&&!e.flee&&!e.K.free).length,siege=run.siege=G.mission&&G.mission.kind==='hold'&&G.mission.in&&!G.homeward;
   if(run.wave>0){run.stag-=dt;if(run.stag<0&&!p.dead){run.stag=run.pack[run.wave-1]==='biker'?.07:.14;if(spawnPack(run.pack[run.wave-1])){run.wave--;if(!run.met){run.met=true;}}}}
   else if(alive){if(!run.fight)run.fk=run.kills;run.fight=true;run.fightT=(run.fightT||0)+dt;
@@ -430,7 +435,7 @@ function stepRules(dt){
     if(run.more>0&&alive<10&&!p.dead&&!Patrols.fight&&(run.moreT=(run.moreT||0)-dt)<0){run.more--;run.moreT=2;run.pack=muster(run.msize);run.wave=run.pack.length;run.stag=0}}
   else if(run.fight){run.fight=false;run.packs=(run.packs||0)+1;const n=run.kills-(run.fk||0);if(!p.dead&&n>0){award((12+Math.min(n,20)*1.1)*loot());Biomes.gain(landAt(p.x,p.z),1+(n>2?1:0));if(p.hull<p.maxHull*.65)drop(p.x+Math.sin(p.h)*26,p.z+Math.cos(p.h)*26,true);if(!G.lesson&&Kit.flat()&&!save.kit.spare&&Math.random()<.6)drop(p.x+Math.sin(p.h)*30,p.z+Math.cos(p.h)*30,'spare')}run.more=0;run.spawn=(newbie()?4:1)+Math.random()*2}
   else if(siege){run.spawn-=dt;if(run.spawn<0&&!p.dead){run.pack=muster(Math.min(6,1.5+G.L*.5));run.wave=run.pack.length;run.size=run.wave;run.stag=0;run.spawn=12}}
-  else if(roam()){run.spawn-=dt;if(run.spawn<0&&!p.dead){const war=(run.packs||0)%4===3;run.pack=muster(Math.min(8,save.day===1&&newbie()?1.7+G.got*.5:(3.2+G.L*.45)*(war?1.35:1)*(newbie()?.75:1)*(Regions.calm(p.x,p.z)?.6:1)));run.more=save.day===1&&newbie()?1:war?5:newbie()?2:3;run.msize=Math.min(7,(2.4+G.L*.4)*(newbie()?.8:1));run.moreT=2.5;run.wave=run.pack.length;run.size=run.wave;run.stag=0;run.spawn=12;run.met=true;if(war&&run.more>1){Sound.play.horn();Coach.shout('War party!',{c:WARN,big:.6,life:1.6})}}}
+  else if(roam()){run.spawn-=dt;if(run.spawn<0&&!p.dead){const war=(run.packs||0)%4===3;run.pack=muster(Math.min(8,save.day===1&&newbie()?1.7+G.got*.5:(3.2+G.L*.45)*(war?1.35:1)*(newbie()?.75:1)*(Regions.calm(p.x,p.z)?.6:1)));run.more=save.day===1&&newbie()?1:war?5:newbie()?2:3;run.msize=Math.min(7,(2.4+G.L*.4)*(newbie()?.8:1));run.moreT=2.5;run.wave=run.pack.length;run.size=run.wave;run.stag=0;run.spawn=12;run.met=true;if(!(war&&run.more>1))Sound.play.roar(.3);if(war&&run.more>1){Sound.play.roar();Coach.shout('They smell you!',{c:WARN,big:.6,life:1.6})}}}
   G.foes=G.foes.filter(e=>e.alive);
   for(const q of areaOf(placeMap,p.x,p.z))if(!run.seen[q.n]&&Math.hypot(q.x-p.x,q.z-p.z)<q.r+20){run.seen[q.n]=1;const first=!save.found.includes(q.n);if(first){save.found.push(q.n);store();G.scrap+=25;run.style+=25;run.places=(run.places||0)+1}}
   Chart.visit(p.x,p.z);
@@ -455,7 +460,7 @@ function stepRules(dt){
   let near_=0;for(const e of G.foes)if(!e.guard&&Math.hypot(e.x-p.x,e.z-p.z)<110)near_++;Sound.setHeat(clamp(near_*.35+(G.homeward?.4:0)+(storm>.1?.3:0)+(Quests.fort.q&&Quests.fort.said?.3:0),.1,1));
 }
 function step(dt){
-  if(G.lesson)Lesson.waiting();if(Coach.still(dt))return;if(run.slo>0){run.slo-=dt;dt*=.32}dt*=slow;G.t+=dt;U.uTime.value+=dt;stepPlayer(dt);packBrain(dt);for(const e of G.foes)if(e.alive)stepFoe(e,dt);Brawl.step(dt);stepGun(dt);Rides.step(dt);stepArms(dt);poseGuns(dt);stepRules(dt);Weather.step(dt,p,storm);stepFx(dt);if(G.mode==='run')Meet.step(dt);
+  if(G.lesson)Lesson.waiting();if(Coach.still(dt))return;if(run.slo>0){run.slo-=dt;dt*=.32}dt*=slow;G.t+=dt;U.uTime.value+=dt;stepPlayer(dt);packBrain(dt);for(const e of G.foes)if(e.alive){stepFoe(e,dt);if(e.alive)Beast.pose(e,dt)}Gore.step(dt);Rampage.step(dt);Brawl.step(dt);stepGun(dt);Rides.step(dt);stepArms(dt);poseGuns(dt);stepRules(dt);Weather.step(dt,p,storm);stepFx(dt);if(G.mode==='run')Meet.step(dt);
   if(p.dead&&G.mode==='run'){p.dead+=dt/slow;if(p.dead>2.6)finish(false)}
 }
 
@@ -470,14 +475,14 @@ const $=id=>document.getElementById(id);
 function finish(ok,bail){
   if(ok&&!G.free)Regions.wrap();
   G.mode='over';G.moving=false;G.hint='';G.lock=null;slow=1;const M=G.mission,pay=ok&&!bail?Missions.pay():0,rows=[];let total=G.scrap,left=G.free||bail?0:Math.max(0,Math.round(G.time));
-  const bd=run.badges||[];if(pay){total+=pay;rows.push([M.title,pay])}if(run.caches)rows.push(['Caches',run.caches]);rows.push(['Raiders and salvage',G.scrap+(run.spent||0)+(run.banked||0)-run.caches-bd.length*60-(run.places||0)*25]);if(run.places)rows.push(['New places found: '+run.places,run.places*25]);if(bd.length)rows.push([(bd.length>1?'Badges: ':'Badge: ')+bd.join(', '),bd.length*60]);if(run.spent)rows.push(['Spent on supplies',-run.spent]);if(run.banked)rows.push(['Banked at an outpost',-run.banked]);
+  const bd=run.badges||[];if(pay){total+=pay;rows.push([M.title,pay])}if(run.caches)rows.push(['Caches',run.caches]);rows.push(['Monsters and salvage',G.scrap+(run.spent||0)+(run.banked||0)-run.caches-bd.length*60-(run.places||0)*25]);if(run.places)rows.push(['New places found: '+run.places,run.places*25]);if(bd.length)rows.push([(bd.length>1?'Badges: ':'Badge: ')+bd.join(', '),bd.length*60]);if(run.spent)rows.push(['Spent on supplies',-run.spent]);if(run.banked)rows.push(['Banked at an outpost',-run.banked]);
   if(ok){if(!G.free&&!bail){const b=left*2;total+=b;rows.push(['Time to spare, '+Cockpit.clock(left),b])}Sound.play.win()}else{total=Math.floor(total/2);rows.push(['Lost in the wreck',total-G.scrap])}
   if(ok&&has('trade')){const b=Math.round(total*.15);total+=b;rows.push(['Ada\'s prices',b])}if(ok&&Finds.set(4)){const b=Math.round(total*.1);total+=b;rows.push(['Lost records',b])}if(run.finds&&run.finds.length)rows.push(['Found: '+run.finds.join(', '),'★']);if(ok&&!G.free&&p.hull>p.maxHull*.9)save.st.clean++;const joined=ok?Quests.home():'';Quests.clear();Missions.clear();
   if(ok&&run.pay>1&&run.pay<9){const b=Math.round(total*(run.pay-1));total+=b;rows.push(['Hard road bonus',b])}
   const ores=Biomes.home(ok);Sound.setMode('menu');const day=save.day;save.bank+=total;let ending=false;
   const big=M&&M.kind==='rig';if(ok&&!G.free&&!bail){save.best=Math.max(save.best,day);if(big&&++save.rigs>1&&!save.won)ending=save.won=true;save.day++}store();run.again=ok?null:M;$('again').textContent=G.free?'Straight back out':ok?'Next job':'Try that again';
   $('rTitle').textContent=ok?(G.free?'Back in Haven':bail?'Job left undone':ending?'The road is open':'Day '+day+' survived'):run.why||'Wrecked';
-  $('rNote').textContent=ok?(G.free?(run.driven/1000).toFixed(1)+' km driven, '+G.got+(G.got===1?' cache':' caches')+' found, '+run.kills+' raiders wrecked.':bail?'The scrap is yours. The job is still on the board.':ending?'Two war rigs burned, '+day+' storms beaten. Haven has enough to move the whole town to green country, and you drove every mile of it. The wastes go on if you want more.':big?M.who+' is smoking in a ditch. '+tale():tale()||'The gate shut behind you with the ash already falling.'):'Haven dragged you back. Half the scrap made it.';if(joined)$('rNote').innerHTML='<b>'+joined+'</b>';
+  $('rNote').textContent=ok?(G.free?(run.driven/1000).toFixed(1)+' km driven, '+G.got+(G.got===1?' cache':' caches')+' found, '+run.kills+' monsters killed.':bail?'The scrap is yours. The job is still on the board.':ending?'Two war rigs burned, '+day+' storms beaten. Haven has enough to move the whole town to green country, and you drove every mile of it. The wastes go on if you want more.':big?M.who+' is smoking in a ditch. '+tale():tale()||'The gate shut behind you with the ash already falling.'):'Haven dragged you back. Half the scrap made it.';if(joined)$('rNote').innerHTML='<b>'+joined+'</b>';
   $('rRows').innerHTML=rows.map(([a,b])=>`<div><span>${a}</span><b>${b==='★'?b:(b<0?'−':'+')+Math.abs(b)}</b></div>`).join('')+ores+`<div class="sum"><span>Banked</span><b>${total}</b></div>`;
   show('result');
 }
@@ -487,7 +492,7 @@ function show(id){for(const s of document.querySelectorAll('.screen'))s.hidden=s
 function tighten(){const c=document.querySelector('.screen:not([hidden]) .card');if(!c)return;c.style.removeProperty('--k');if(SCR.w<SCR.h*1.25)return;const L=[c,...c.querySelectorAll('.rows:not(.long),#rRows,.up,.paint button')].filter(e=>e.offsetParent),over=()=>L.some(e=>e.scrollHeight>e.clientHeight+3);for(let k=UI.k,n=0;n<9&&over();n++)c.style.setProperty('--k',(k*=.965).toFixed(3))}
 addEventListener('resize',()=>setTimeout(tighten,60));document.fonts&&document.fonts.ready.then(tighten);
 function hub(){Biomes.hide();TINT.w.fill(0);Patrols.clear();Finds.clear();Regions.clear();G.cabin=false;G.lesson=false;Tour.close();Weather.calm();hood.visible=false;hero.visible=true;for(const e of G.foes)e.m.visible=false;G.foes=[];clearArms();for(const m of cacheMeshes)m.visible=m.beam.visible=false;for(const m of pickups)m.on=m.visible=false;storm=0;Quests.clear();Missions.clear();Life.clear();Car.dress(hero,save.up);paintHood()}
-function title(){G.mode='title';hub();setMood(MOODS[0]);Sound.setMode('menu');$('go').textContent=save.day>1||save.bank?'Continue, day '+save.day:save.tut&&!save.taught?'Play':'Start driving';$('fresh').hidden=!(save.day>1||save.bank);$('best').textContent=save.best?'Best: '+save.best+(save.best>1?' days':' day')+' survived, '+save.kills+' raiders wrecked'+(Regions.share()?', '+Regions.share()+'% explored':''):'Ten days. Two war rigs. One way out.';News.badge();show('title')}
+function title(){G.mode='title';hub();setMood(MOODS[0]);Sound.setMode('menu');$('go').textContent=save.day>1||save.bank?'Continue, day '+save.day:save.tut&&!save.taught?'Play':'Start driving';$('fresh').hidden=!(save.day>1||save.bank);$('best').textContent=save.best?'Best: '+save.best+(save.best>1?' days':' day')+' survived, '+save.kills+' monsters killed'+(Regions.share()?', '+Regions.share()+'% explored':''):'Ten days. Two war rigs. One way out.';News.badge();show('title')}
 let bay='ups';
 function garage(){
   Coach.visited();G.mode='garage';hub();setMood(MOODS[(save.day-1)%4]);Sound.setMode('menu');$('bank').textContent=save.bank;
@@ -517,8 +522,8 @@ const slide=(k,n,lo,hi,say_=pct)=>({k,n,lo,hi,say:say_}),step_=(k,n,opts)=>({k,n
 const SET={
   sound:[slide('vol','Volume',0,100),slide('sfx','Engine and effects',0,100),slide('mus','Music',0,100)],
   controls:[step_('pad','Buttons',[['on','Shown'],['hidden','Hidden'],['slide','Off, slide thumbs']]),{...slide('see','See-through',0,85),when:()=>OPT.pad==='on'},{...slide('size','Button size',80,130,rate),when:()=>Pad.on},step_('auto','Guns',[[1,'Fire by themselves'],[0,'Hold a Fire button']]),step_('coast','Let go to slow down',[[1,'On'],[0,'Off']]),slide('turn','Steering speed',50,170,rate),{...slide('push','Speed slide',50,170,rate),when:()=>!Pad.on},step_('swap','Steer with',[[0,'Left thumb'],[1,'Right thumb']]),step_('buzz','Vibration',[[1,'On'],[0,'Off']])],
-  screen:[step_('view','View',[['behind','Behind the car'],['seat','Driver\'s seat']]),step_('shake','Camera shake',[[1,'Full'],[.4,'Less'],[0,'None']]),step_('rush','Speed effects',[[1,'Full'],[.5,'Less'],[0,'Off']]),step_('flash','Bright flashes',[[1,'Full'],[0,'Softer']]),step_('pic','Picture',[['auto','Automatic'],['sharp','Sharpest'],['smooth','Smoothest']]),step_('light','Lighting',[['auto','Automatic'],['full','Full'],['simple','Simple'],['off','Off']])],
-  game:[step_('hard','Raiders',[[0,'Easy'],[1,'Normal'],[2,'Hard']]),step_('radio','Radio messages',[[1,'Normal'],[1.7,'Stay longer']]),step_('arrow','Arrow over the car',[['off','Off'],['on','On']])]};
+  screen:[step_('view','View',[['behind','Behind the car'],['seat','Driver\'s seat']]),step_('gore','Gore',[[1,'Full'],[0,'Less']]),step_('shake','Camera shake',[[1,'Full'],[.4,'Less'],[0,'None']]),step_('rush','Speed effects',[[1,'Full'],[.5,'Less'],[0,'Off']]),step_('flash','Bright flashes',[[1,'Full'],[0,'Softer']]),step_('pic','Picture',[['auto','Automatic'],['sharp','Sharpest'],['smooth','Smoothest']]),step_('light','Lighting',[['auto','Automatic'],['full','Full'],['simple','Simple'],['off','Off']])],
+  game:[step_('hard','Monsters',[[0,'Easy'],[1,'Normal'],[2,'Hard']]),step_('radio','Radio messages',[[1,'Normal'],[1.7,'Stay longer']]),step_('arrow','Arrow over the car',[['off','Off'],['on','On']])]};
 let optBack='title',optTab='sound';
 function optDraw(){for(const b of document.querySelectorAll('[data-opt]'))b.classList.toggle('on',b.dataset.opt===optTab);$('fit').hidden=optTab!=='screen';$('creds').hidden=optTab!=='sound';
   $('optRows').innerHTML=SET[optTab].map((o,i)=>o.when&&!o.when()?'':o.opts?o.k==='buzz'&&!navigator.vibrate?'':`<button data-o="${i}"><span>${o.n}</span><b>${(o.opts.find(q=>q[0]===OPT[o.k])||o.opts[0])[1]}</b></button>`:

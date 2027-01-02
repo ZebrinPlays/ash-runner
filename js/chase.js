@@ -88,7 +88,7 @@ const Chase=(()=>{
   return{get on(){return on()},pose,leave,layout,hud,rain,box:k=>B[k]||null,reset(){if(on())Cockpit.measure(SCR.w,SCR.h);ox=1e9;last=0;gainT=0;ghost=1}};
 })();
 
-// Where attackers come from: small red arrows round the car, or at the edge of the glass from the driver's seat. Only raiders that are after you,
+// Where attackers come from: small red arrows round the car, or at the edge of the glass from the driver's seat. Only monsters that are after you,
 // the nearest three, and none for one you can plainly see ahead.
 const Threat=(()=>{
   const v=new T.Vector3(),OUT='#2b0a06';let n=0;const near=[null,null,null],nd=[0,0,0];

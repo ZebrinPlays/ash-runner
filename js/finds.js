@@ -9,7 +9,7 @@ const Finds=(()=>{
     {n:'Lost records',one:'Record',perk:'Bank 10% more scrap',l:['Road songs','Rain sounds','Learn to swim','Wedding waltz','The Ash Runners, live','Night radio','Whale music','A voice saying come home']}];
   const PEOPLE=[['Ines','haul'],['Old Tobias','ore'],['Marigold','bounty'],['Cutter','haul'],['Sister Brine','ore'],['Pepper','race'],['Mister Low','bounty'],['Juniper','haul'],['The Twins','ore'],['Ember','bounty'],['Solder','haul'],['Aunt Cinder','ore'],['Nobody','haul'],['Grey Wanda','bounty'],['The Lamplighter','ore']];
   const COAT=['#3f7f8a','#8a5a9a','#a8423a','#6a8a3a','#c9a24a'],LINE=[
-    {haul:'My truck is dead and my customers are not patient. Will you carry a load for me?',ore:'I can build anything, if somebody brings me the parts.',bounty:'Somebody out there took what was mine. I want their car in pieces.',race:'You drive like you have somewhere to be. Show me.'},
+    {haul:'My truck is dead and my customers are not patient. Will you carry a load for me?',ore:'I can build anything, if somebody brings me the parts.',bounty:'Somebody out there took what was mine. I want it in pieces.',race:'You drive like you have somewhere to be. Show me.'},
     {haul:'You again. Good. Everybody else drops things.',ore:'That last lot was perfect. I need a little more.',bounty:'Word is out that you get things done. There is another one.',race:'Nobody has beaten my gates twice.'},
     {haul:'I tell people you are family. Do not make me a liar.',ore:'Almost finished. One more bag and I can show you.',bounty:'One left. The worst one.',race:'Last time. I moved the gates closer together.'},
     {haul:'Anything for you. And there is always a load.',ore:'My door is open. So is my parts bin.',bounty:'It is quiet here now. Mostly.',race:'Any time, friend.'}];
@@ -74,7 +74,7 @@ const Finds=(()=>{
     if(view.visible){const o=V_,q=near_(o,p);if(q<330)tip('p','Pink light: a good view. Stop there and take a photo.',PINK);if(q<34&&cool<0){G.hint='Stop here for a photo';if(q<11&&p.speed<5)snap(o)}}
     if(folk.visible){const o=F_,q=near_(o,p);folk.rotation.y=Math.atan2(p.x-o.x,p.z-o.z);folk.position.set(o.x,o.y+(q<110?Math.abs(Math.sin(G.t*6))*.13:0),o.z);if(q<700&&Math.random()<dt*5)puff(camp.position.x,o.y+1,camp.position.z,{life:4,vx:1.5+rr2(.5),vy:5,vz:rr2(.5),s:.6,s1:5,a:.28,c:'#f4ead2'});
       if(q<330)tip('f','White light: somebody is waving. Stop beside them.',WHITE);if(q>26)met=null;
-      if(q<30&&met!==o&&!(run.load&&run.load.o===o)){G.hint=run.fight?'Lose the raiders first':'Stop and talk to '+o.n;if(q<13&&p.speed<5&&!run.fight)talk(o)}}
+      if(q<30&&met!==o&&!(run.load&&run.load.o===o)){G.hint=run.fight?'Lose the monsters first':'Stop and talk to '+o.n;if(q<13&&p.speed<5&&!run.fight)talk(o)}}
   }
   // which way the nearest road is, so the camp faces it
   function roadNear(x,z){let b=0,bd=1e9;for(let i=0;i<12;i++){const a=i*TAU/12,d=roadDist(x+Math.sin(a)*7,z+Math.cos(a)*7);if(d<bd){bd=d;b=a}}return b}
@@ -102,7 +102,7 @@ const Finds=(()=>{
   // ---- people ----
   const MAX=3,bag=o=>{const n=[5,7,9,8][Math.min(3,D().f[o.i]||0)];return o.l===0?n+1:n},have=l=>save.mats[l]+(run.mats?run.mats[l]:0);
   const GOODS=['a generator','drinking water','bed frames','engine blocks','seed bags','a church bell','school desks','roof tin'];
-  const ASK={haul:o=>'Pick up a load near here and take it where it needs to go. It is heavy and raiders can hear it, so they will notice you from farther away.',bounty:()=>'Find a gang leader near here and wreck the car. Tough, and never alone.',race:()=>'Seven gates down the road, against the clock.',ore:o=>'Bring me '+bag(o)+' '+['copper','salt','iron','glass','cores'][o.l]+'. You have '+have(o.l)+'.'};
+  const ASK={haul:o=>'Pick up a load near here and take it where it needs to go. It is heavy and monsters can hear it, so they will notice you from farther away.',bounty:()=>'Find the pack leader near here and kill it. Tough, and never alone.',race:()=>'Seven gates down the road, against the clock.',ore:o=>'Bring me '+bag(o)+' '+['copper','salt','iron','glass','cores'][o.l]+'. You have '+have(o.l)+'.'};
   const fee=o=>Math.round((o.job==='ore'?bag(o)*[14,26,38,52,80][o.l]+60:o.job==='haul'?230:150)*(1+.12*Math.min(MAX,D().f[o.i]||0))*loot()/5)*5;
   let who=null;
   function talk(o){
@@ -117,7 +117,7 @@ const Finds=(()=>{
   function haul(o){const a=Quests.roadSpot(380,800,9),what=pick(GOODS);if(!a)return null;let b=null;for(let i=0;i<30&&!b;i++){const q=Quests.roadSpot(600,1250,9);if(q&&near_(q,a)>520)b=q}if(!b)return null;const t=q=>Math.round(near_(q,p)/12+70);
     say('Load up '+what+' at the yellow light.',YEL);
     return{...a,title:'Load '+what,t:t(a),beam:true,step(){const d=near_(this,p);if(d>34)return;G.hint=run.load?'Stop to unload':'Stop to load up';if(d>12||p.speed>5)return;
-      if(!run.load){run.load={o,hull:p.hull};Object.assign(this,{x:b.x,z:b.z,title:'Deliver '+what,t:t(b)});Sound.play.thunk();say('Loaded. Raiders can hear you now, so go round them.',YEL);p.shake=.3}
+      if(!run.load){run.load={o,hull:p.hull};Object.assign(this,{x:b.x,z:b.z,title:'Deliver '+what,t:t(b)});Sound.play.thunk();say('Loaded. Monsters can hear you now, so go round them.',YEL);p.shake=.3}
       else{const w=clamp(1-(run.load.hull-p.hull)/p.maxHull*.8,.4,1);run.load=null;Quests.reward(fee(o)*w,w>.97?'Delivered without a scratch':'Delivered, '+Math.round(w*100)+'% in one piece');Quests.over()}},end(){run.load=null}}}
   // someone you helped. At full trust they hand over a gift and tell you where something is hidden
   function helped(o){const d=D(),n=d.f[o.i]=(d.f[o.i]||0)+1;if(n===MAX){const k=THINGS.find(q=>q.l===o.l&&!d.k.includes(q.i)&&!d.h.includes(q.i));if(k)d.h.push(k.i);pop(260*loot(),o.n+' gives you a gift'+(k?' and marks something on your map':''),WHITE);Craft.find(o.l)}store()}

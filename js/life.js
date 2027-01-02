@@ -7,7 +7,7 @@ const Life=(()=>{
   // ---- tumbleweeds ----
   const NW=6,weedGeo=build(Array.from({length:9},(_,i)=>[new T.TorusGeometry(.62-i%3*.09,.035,3,9),i%2?'#8a6238':'#6b4a2c',0,0,0,i*.9,i*1.7,i*.4]),.05);
   const weeds=new T.InstancedMesh(weedGeo,MAT,NW);weeds.frustumCulled=false;weeds.castShadow=true;weeds.visible=false;scene.add(weeds);const W=Array.from({length:NW},()=>({on:false,x:0,z:0,y:0,vy:0,r:0,s:1}));
-  // ---- dust devils: they throw anything that touches them, raiders included ----
+  // ---- dust devils: they throw anything that touches them, monsters included ----
   const devGeo=(()=>{const g=new T.CylinderGeometry(1,.16,1,18,10,true);g.translate(0,.5,0);return g})();
   const devil=()=>{const m=new T.Mesh(devGeo,new T.ShaderMaterial({uniforms:{uTime:U.uTime,uA:{value:0},c:{value:new T.Color('#c98d5c')}},transparent:true,depthWrite:false,side:T.DoubleSide,
     vertexShader:'varying vec2 u;uniform float uTime;varying float f;void main(){u=uv;vec3 p=position;float k=p.y;p.xz+=vec2(sin(k*5.+uTime*2.3),cos(k*4.+uTime*1.9))*.28*k;vec4 q=modelViewMatrix*vec4(p,1.);vec3 n=normalize(normalMatrix*vec3(position.x,0.,position.z));f=abs(dot(n,normalize(-q.xyz)));gl_Position=projectionMatrix*q;}',

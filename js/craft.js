@@ -9,7 +9,7 @@ const Craft=(()=>{
     {id:'rack',n:'Supply rack',d:'Room for a second spare tyre and two more repair kits',at:[0],need:{0:14},cash:350,h:.5},
     {id:'flat',n:'Solid tyres',d:'Your tyres never wear out or burst',at:[1],need:{0:12,1:18},cash:900,h:1},
     {id:'spike',n:'Ram spikes',d:'Ramming does half as much damage again',at:[2],need:{1:10,2:20},cash:1600,h:2},
-    {id:'lens',n:'Spotting glass',d:'The compass shows hidden keepsakes, and patrols from far away',at:[3],need:{2:12,3:22},cash:2800,h:4},
+    {id:'lens',n:'Spotting glass',d:'The compass shows hidden keepsakes, and packs from far away',at:[3],need:{2:12,3:22},cash:2800,h:4},
     {id:'over',n:'Core charger',d:'Missiles reload much faster',at:[4],need:{3:16,4:16},cash:4500,h:6}];
   // what turns up first in each land: its part, then the easier vehicles
   const ORDER=['mend','rack','flat','spike','lens','over','goat','moth','phoenix'],SHORT=['copper','salt','iron','glass','cores'];
@@ -40,7 +40,7 @@ const Craft=(()=>{
   function html(){Biomes.ready();D();return LIST.map(q=>{const o=own(q),w=whole(q),n=pieces(q),mk=waiting(q),s=q.ride&&sel===q.id,r=q.ride&&Rides.LIST.find(r=>r.id===q.id),out=o&&q.ride&&save.ride===q.id;
       const note=o?(q.ride?(out?'You are driving it':'Parked outside'):'Fitted. '+q.d):mk?'Being built. You can drive in the meantime':w?(q.ride?'':q.d+'. ')+bill(q):(q.ride?'':q.d+'. ')+(q.at.length>1?'Missing from '+where(q):'Plan hidden in '+where(q));
       const c=o?(q.ride?(out?'In use':s?'Drive':'Yours'):'Done'):mk?Biomes.left():w?(s?'Build '+q.cash:q.cash):q.at.length>1?n+' of '+q.at.length:'Not found';
-      return`<button class="up bp${s?' sel':''}${o||w||mk?'':' lost'}" data-b="${q.id}" ${!q.ride&&(o||mk)?'disabled':''} ${w&&!o&&!mk&&(save.build||!can(q))?'data-poor':''}><span class="n">${q.n}<span class="d">${note}</span>${s?`<span class="t">${r.trick}</span>`:''}</span><span class="c"${mk?' id="buildT"':''}>${c}</span></button>`}).join('')+'<p class="cap">Strongholds always hold a piece. Patrol leaders sometimes carry one, and so do people who trust you.</p>'}
+      return`<button class="up bp${s?' sel':''}${o||w||mk?'':' lost'}" data-b="${q.id}" ${!q.ride&&(o||mk)?'disabled':''} ${w&&!o&&!mk&&(save.build||!can(q))?'data-poor':''}><span class="n">${q.n}<span class="d">${note}</span>${s?`<span class="t">${r.trick}</span>`:''}</span><span class="c"${mk?' id="buildT"':''}>${c}</span></button>`}).join('')+'<p class="cap">Nests always hold a piece. Pack leaders sometimes carry one, and so do people who trust you.</p>'}
   // a tap on a row. Vehicles are shown first and built on the second tap. false: not possible
   function tap(id){const q=byId(id);if(!q)return false;Biomes.ready();if(q.ride&&sel!==id){sel=id;Rides.preview(id);return'look'}
     if(own(q))return q.ride&&save.ride!==id?Rides.select(id):false;if(save.build||!whole(q)||!can(q))return false;

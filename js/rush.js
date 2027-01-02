@@ -6,7 +6,7 @@ const Rush=(()=>{
   let fast=0,slow=0,surge=0,boom=0;
   function feel(dt){const v=p.speed,t=Math.pow(clamp((v-9)/40,0,1),1.15)*OPT.rush;fast+=(t-fast)*Math.min(1,4*dt);slow+=(v-slow)*Math.min(1,1.5*dt);if(Math.abs(v-slow)>40)slow=v;surge=clamp((v-slow)*.085,-.7,1.25)*OPT.rush;boom+=(p.b-boom)*Math.min(1,(p.b>boom?7:3)*dt)}
   // how much of the lens is left: less is wider
-  const lens_=()=>1-(OPT.rush?.2*fast+.19*boom:.13*clamp((p.speed-26)/26,0,1)+.22*p.b);
+  const lens_=()=>(1-(OPT.rush?.2*fast+.19*boom:.13*clamp((p.speed-26)/26,0,1)+.22*p.b))*Rampage.lens();
   // the road coming up through the wheels: rougher off it, and nothing in the air
   let rough=0,seenR=0;function shake(){if((seenR-=1)<0){seenR=12;rough=roadDist(p.x,p.z)<7.5?1:1.9}return p.air>0||!OPT.rush?fast*.004:fast*fast*.0075*rough}
   // ---- grit: specks that stand still in the air while you rush past, drawn as long as the eye would smear them ----

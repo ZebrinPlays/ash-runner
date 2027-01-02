@@ -6,8 +6,8 @@ const Brawl=(()=>{
   const fwd=()=>[Math.sin(p.h),Math.cos(p.h)],rel=(e,f=fwd())=>{const x=e.x-p.x,z=e.z-p.z;return[x*f[0]+z*f[1],-x*f[1]+z*f[0]]};// metres in front, metres to the right
   const game=e=>e.alive&&!e.K.solo,tip=(k,t,c)=>{save.bt=save.bt||{};const n=save.bt[k]||0;if(n>(k==='open'?1:2)||G.lesson)return;save.bt[k]=n+1;store();Coach.shout(t,{c,big:.6,life:1.3})};
   // the count while they keep dropping
-  let row=0,rowT=-9;function killed(e){if(G.lesson||e.K.still)return;row=G.t-rowT<4?row+1:1;rowT=G.t;if(row>=5&&row%5===0){Coach.shout(row+' wrecked!',{c:'#ffd23a',big:.5,life:1.1});Sound.play.pickup()}}
-  function begin(){row=0;rowT=-9;heat=0;over=held=wasBrake=false;cool=rest=0;tgt=slam=null;arm=true}
+  function killed(e,ram){Rampage.kill(e,ram)}
+  function begin(){Rampage.begin();Gore.wash();heat=0;over=held=wasBrake=false;cool=rest=0;tgt=slam=null;arm=true}
   // ---- what the driver does with his hands: a flick of the wheel is a side slam, a stab of the brake is the brake trick ----
   function hands(I,dt){
     held=!!I.gun;rest-=dt;const s=I.s,a=Math.abs(s);if(a<.45){arm=true;left=.24}else{left-=dt;if(arm&&a>.72){arm=false;if(left>0&&rest<=0&&p.speed>9&&p.air<=0&&!p.dead){const d=Math.sign(s),e=beside(d);if(e){slam={e,d,t:.42};rest=1;Sound.play.boost();buzz(18)}}}}
@@ -17,7 +17,7 @@ const Brawl=(()=>{
   function beside(d){let b=null,bd=8.2;for(const e of G.foes)if(game(e)){const[al,la]=rel(e),q=la*d;if(q>.8&&q<bd&&Math.abs(al)<5+e.K.r&&Math.abs(e.y-p.y)<2.5){bd=q;b=e}}return b}
   // ---- cracking ----
   const tiny=e=>e.small&&!e.name&&!e.take;
-  function crack(e,n){if(!game(e)||e.open>0)return;if(tiny(e))return hurtFoe(e,e.max*n*.7,true);e.sh=(e.sh||0)+n;e.shT=G.t;if(e.sh<1)return;e.open=OPEN;e.sh=1;if(e.type==='plated'&&!e.bare){e.bare=true;debris(e.x,e.y+1,e.z,8,e.vx,e.vz,1.2)}e.atk=e.tell=0;Sound.play.smash();debris(e.x,e.y+.5,e.z,5,e.vx,e.vz,.8);sparks(e.x,e.y+1.2,e.z,16,1.1);tip('open','Cracked! Now ram it.',AMBER)}
+  function crack(e,n){if(!game(e)||e.open>0)return;if(tiny(e))return hurtFoe(e,e.max*n*.7,true);e.sh=(e.sh||0)+n;e.shT=G.t;if(e.sh<1)return;e.open=OPEN;e.sh=1;if(e.type==='plated'&&!e.bare){e.bare=true;debris(e.x,e.y+1,e.z,8,e.vx,e.vz,1.2)}e.atk=e.tell=0;Sound.play.gore(.7);Gore.spurt(e.x,e.y+1.4,e.z,e.vx,e.vz,16,1.5);tip('open','It is hurt! Now ram it.',AMBER)}
   // the good hit. Bosses and the like lose a big piece of themselves instead
   function finish(e,rv){
     const tough=e.name||e.take;e.open=0;e.sh=0;p.shake=Math.max(p.shake,.55);buzz(110);p.tank=Math.min(1,p.tank+.22);if(p.tank>.05)p.spent=false;const d=Math.hypot(e.x-p.x,e.z-p.z)||1;e.vx+=(e.x-p.x)/d*rv*.7;e.vz+=(e.z-p.z)/d*rv*.7;
@@ -27,8 +27,10 @@ const Brawl=(()=>{
     e.missed=1;if(!game(e))return false;
     if(slam&&slam.e===e){const d=slam.d,[fx,fz]=fwd(),rx=-fz*d,rz=fx*d,k=17/Math.sqrt(e.K.mass);slam=null;e.cd=.5;e.thr=1.1;e.vx+=rx*k;e.vz+=rz*k;e.w+=rr2(2);e.loose=.9;p.vx-=rx*5;p.vz-=rz*5;p.shake=Math.max(p.shake,.4);buzz(60);Sound.play.crash(.9);sparks((p.x+e.x)/2,p.y+.9,(p.z+e.z)/2,18,1.2);debris((p.x+e.x)/2,p.y,(p.z+e.z)/2,3,p.vx,p.vz,.6);e.atk=e.tell=0;
       if(e.open>0||tiny(e))return finish(e,14);hurtFoe(e,(20+G.L*2)*(1+save.up.armor*.15),true);if(e.alive){crack(e,e.type==='plated'?.6:.55/Math.max(.8,Math.sqrt(e.K.mass)));if(e.K.mass<.5)flip(e,8);tip('slam','Side slam!',GOOD)}return true}
-    if((e.open>0&&rv>6||tiny(e)&&rv>9)&&(tk||pf>.3))return finish(e,rv);
+    if((e.open>0&&rv>6||squash(e,rv,pf)||tiny(e)&&rv>9)&&(tk||pf>.3))return finish(e,rv);
     if(pf>.3)crack(e,Math.min(.6,rv*.022));return false}
+  // is this one about to go under the bumper? Then it costs you no speed
+  const squash=(e,rv,pf)=>game(e)&&(tiny(e)||Rampage.on&&!e.name&&!e.take)&&rv>8&&pf>.3;
   // knocks nobody earned leave a raider battered, never wrecked. That is your job
   function bump(e,n,mine){if(!game(e)||mine||G.lesson||tiny(e))return n;if(!(e.guard&&e.pat)&&n>6)crack(e,Math.min(.35,n*.012));return Math.max(0,Math.min(n,e.hp-e.max*.25))}
   // it came at you and you were not there
@@ -45,14 +47,14 @@ const Brawl=(()=>{
   // a bullet with nobody in front of it still goes somewhere: a red barrel, mostly
   function stray(){const[fx,fz]=fwd();for(let s=5;s<85;s+=2.2){const x=p.x+fx*s,z=p.z+fz*s;if(terrain(x,z)>p.y+1.5+p.pitch*s+1)return[x,z,s];for(const it of near(smashGrid,x,z))if(it.alive&&(it.kind==='barrel'||it.kind==='crate')&&Math.hypot(it.x-x,it.z-z)<1.7){if(Math.random()<.4)smashIt(it,fx*9,fz*9,false);return[it.x,it.z,s]}}return[p.x+fx*85,p.z+fz*85,85]}
   // what one bullet does. Hull damage is small, the crack is what counts. From behind you hit the tank
-  function bullet(e,n,plated){if(plated&&!e.K.solo)tip('plate','Armour plates! Use a missile',AMBER);if(e.K.solo)return n*1.15;if(tiny(e))return n;const back=((e.x-p.x)*Math.sin(e.h)+(e.z-p.z)*Math.cos(e.h))/(Math.hypot(e.x-p.x,e.z-p.z)||1);if(!(e.guard&&e.pat))crack(e,.078*(1+save.up.guns*.07)*(plated?0:1)*(back>.6&&!plated?1.35:1)/(Math.sqrt(Math.max(.6,e.K.mass))*(1+G.L*.06)*(e.name?2:1)));if(e.open>0&&G.lesson)return 0;if(e.open>0&&back>.55&&e.sh){e.fuel=(e.fuel||0)+.045;if(Math.random()<.5)puff(e.x-Math.sin(e.h)*e.K.r,e.y+1,e.z-Math.cos(e.h)*e.K.r,{life:.4,s:.5,s1:1.3,a:.9,add:1,c:'#ff8a2a',vy:3,k:2});if(e.fuel>=1&&!e.name&&!e.take){tip('fuel','Fuel tank!',GOOD);const x=e.x,z=e.z;hurtFoe(e,1e5);for(const o of[...G.foes])if(o.alive&&o!==e&&game(o)&&Math.hypot(o.x-x,o.z-z)<11){crack(o,1);flip(o,6)}return 0}return n*.2}if(e.K.mass<.5||e.name||e.take)return n*.6;return Math.max(0,Math.min(n*.5,e.hp-e.max*.3))}
+  function bullet(e,n,plated){if(plated&&!e.K.solo)tip('plate','Armour shell! Use a missile',AMBER);if(e.K.solo)return n*1.15;if(tiny(e))return n;const back=((e.x-p.x)*Math.sin(e.h)+(e.z-p.z)*Math.cos(e.h))/(Math.hypot(e.x-p.x,e.z-p.z)||1);if(!(e.guard&&e.pat))crack(e,.078*(1+save.up.guns*.07)*(plated?0:1)*(back>.6&&!plated?1.35:1)/(Math.sqrt(Math.max(.6,e.K.mass))*(1+G.L*.06)*(e.name?2:1)));if(e.open>0&&G.lesson)return 0;if(e.open>0&&back>.55&&e.sh){e.fuel=(e.fuel||0)+.045;if(Math.random()<.5)puff(e.x-Math.sin(e.h)*e.K.r,e.y+1,e.z-Math.cos(e.h)*e.K.r,{life:.4,s:.5,s1:1.3,a:.9,add:1,c:'#ff8a2a',vy:3,k:2});if(e.fuel>=1&&!e.name&&!e.take){tip('fuel','Right in the guts!',GOOD);const x=e.x,z=e.z;hurtFoe(e,1e5);for(const o of[...G.foes])if(o.alive&&o!==e&&game(o)&&Math.hypot(o.x-x,o.z-z)<11){crack(o,1);flip(o,6)}return 0}return n*.2}if(e.K.mass<.5||e.name||e.take)return n*.6;return Math.max(0,Math.min(n*.5,e.hp-e.max*.3))}
   // ---- every step: cracks heal slowly, thrown cars hit each other ----
   function step(dt){
     for(const e of G.foes)if(game(e)){
       if(e.dive>0&&rel(e)[0]<9){e.vx+=Math.sin(run.fh)*20*dt;e.vz+=Math.cos(run.fh)*20*dt;const la=rel(e)[1];if(Math.abs(la)<3.6){const k=(la<0?-1:1)*8*dt;e.x-=Math.cos(p.h)*k;e.z+=Math.sin(p.h)*k}}
-      if(e.open>0){e.open-=dt;e.shoot=Math.max(e.shoot,.5);if(Math.random()<dt*22)sparks(e.x+rr2(.9),e.y+1,e.z+rr2(.9),1,.6);if(e.open<=0){e.sh=.35;e.open=0}}else if(e.sh>0&&G.t-e.shT>3)e.sh=Math.max(0,e.sh-dt*.12);
+      if(e.open>0){e.open-=dt;e.shoot=Math.max(e.shoot,.5);if(Math.random()<dt*30)Gore.spurt(e.x+rr2(.7),e.y+1.5,e.z+rr2(.7),e.vx,e.vz,1,1.1);if(e.open<=0){e.sh=.35;e.open=0}}else if(e.sh>0&&G.t-e.shT>3)e.sh=Math.max(0,e.sh-dt*.12);
       // about to come at you: lights flashing
-      if(e.tell>0){e.tell-=dt;if((e.tell*9|0)%2){const f=Math.sin(e.h),c=Math.cos(e.h);for(const s of[-.6,.6])puff(e.x+f*e.K.r+c*s,e.y+.9,e.z+c*e.K.r-f*s,{life:.06,s:1.1,s1:1.5,a:1,add:1,c:'#fff0b0',k:3})}if(e.tell<=0&&!(e.open>0)){e.atk=e.type==='bomber'?5:2.8;e.missed=0;Sound.play.honk(1)}}
+      if(e.tell>0){e.tell-=dt;if((e.tell*9|0)%2){const f=Math.sin(e.h),c=Math.cos(e.h);for(const s of[-.6,.6])puff(e.x+f*e.K.r+c*s,e.y+.9,e.z+c*e.K.r-f*s,{life:.06,s:.7,s1:1,a:1,add:1,c:'#ff3a1e',k:3.4})}if(e.tell<=0&&!(e.open>0)){e.atk=e.type==='bomber'?5:2.8;e.missed=0;Sound.play.growl(1)}}
       if(e.thr>0){e.thr-=dt;for(const o of G.foes)if(o!==e&&game(o)&&Math.hypot(o.x-e.x,o.z-e.z)<e.K.r+o.K.r+.7){e.thr=0;Sound.play.crash(.9);sparks((e.x+o.x)/2,e.y+1,(e.z+o.z)/2,20,1.2);o.vx+=e.vx*.3;o.vz+=e.vz*.3;o.loose=.7;crack(o,.7);hurtFoe(o,38+G.L*4,true);if(e.alive)hurtFoe(e,38+G.L*4,true);tip('pile','Into each other!',GOOD);break}}}}
   // ---- marks on the glass: a yellow one over whoever is ripe, a red one over whoever is coming ----
   function draw(g,L){
@@ -61,5 +63,5 @@ const Brawl=(()=>{
       g.fillStyle=o?'#ffd23a':'#ff4326';g.strokeStyle='#1d1210';g.lineWidth=3*k;g.beginPath();g.moveTo(x,y);g.lineTo(x-z*1.7,y-z*1.9);g.lineTo(x+z*1.7,y-z*1.9);g.closePath();g.stroke();g.fill();
       g.font=Math.max(14,z*3.6)+'px "Patrick Hand SC",cursive';g.lineWidth=4*k;const t=o?'Ram!':'!';g.strokeText(t,x,y-z*2.5);g.fillText(t,x,y-z*2.5)}
     g.restore()}
-  return{begin,killed,hands,hit,bump,missed,aim,guns,shot,stray,bullet,crack,step,draw,get heat(){return heat},get over(){return over},get tgt(){return tgt},get slam(){return slam},OPEN};
+  return{begin,squash,killed,hands,hit,bump,missed,aim,guns,shot,stray,bullet,crack,step,draw,get heat(){return heat},get over(){return over},get tgt(){return tgt},get slam(){return slam},OPEN};
 })();

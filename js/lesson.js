@@ -22,22 +22,22 @@ const Spot=(()=>{
 const hands=t=>OPT.swap?t.replace(/\b(left|right)(?= thumb| half| as you go)/g,w=>w==='left'?'right':'left'):t;
 const Tour=(()=>{
   const el=document.getElementById('tour'),q=s=>el.querySelector(s),ring=q('.ring'),slip=q('.slip');let list=[],i=0,done=null,last='';
-  const str=t=>typeof t==='function'?t():t,KEY_=()=>[['#6fe3f2','Job'],['#9be886','Home'],...(typeof Kit==='undefined'?[['#ff9a3c','Repair shop']]:[]),['#ff4a2c','Raiders']];
+  const str=t=>typeof t==='function'?t():t,KEY_=()=>[['#6fe3f2','Job'],['#9be886','Home'],...(typeof Kit==='undefined'?[['#ff9a3c','Repair shop']]:[]),['#ff4a2c','Monsters']];
   const T_={
     comp:['Compass','Shows where things are, left or right of you. Put the blue mark in the middle and drive at it. The number below is how far.',KEY_],
     pad_wheel:['Steering wheel','Drag it left or right to steer. Let go and it straightens up.'],
     pad_gas:['Gas','Hold it to drive. The longer you hold, the faster you go, up to top speed.'],
     pad_brake:['Brake','Hold it to slow down fast. Turn while you brake to drift. Once you have stopped, keep holding to back up.'],
-    pad_boost:['Boost','Hold it for a burst of speed. Ram raiders while boosting to smash them.'],
-    pad_gun:['Fire','Hold it to shoot straight ahead. The ring shows how hot the guns are. Too hot, and they stop for a moment. Crack a raider open, then ram it.'],
-    pad_fire:['Missile','Fires a missile at the raider in your sights. The next one takes a moment to load.'],
+    pad_boost:['Boost','Hold it for a burst of speed. Ram monsters while boosting to burst them.'],
+    pad_gun:['Fire','Hold it to shoot straight ahead. The ring shows how hot the guns are. Too hot, and they stop for a moment. Hurt a big one, then ram it.'],
+    pad_fire:['Missile','Fires a missile at the monster in your sights. The next one takes a moment to load.'],
     speed:['Speed',()=>pad()?'The needle is how fast you are going. In the red part, you are boosting.':'The needle is how fast you are going. The orange arrow is how fast you have asked for with your right thumb. In the red part, you are boosting.'],
-    boost:['Boost tank',()=>'Empties while you boost and fills again when you stop. Smash a raider to win some back. '+(pad()?'Run it dry and you have to wait for the chime.':'Run it dry and you drop back to normal speed. Wait for the chime, then push up again to boost.')],
+    boost:['Boost tank',()=>'Empties while you boost and fills again when you stop. Run over a monster to win some back. '+(pad()?'Run it dry and you have to wait for the chime.':'Run it dry and you drop back to normal speed. Wait for the chime, then push up again to boost.')],
     wheel:['Wheel and missile button','Slide your left thumb to steer. Tap the screen, or this red button, to fire a missile. The ring round it fills as the next one loads.'],
     hull:['Health',()=>'How much more damage you can take. At zero you are wrecked and lose half your scrap. '+(typeof Kit!=='undefined'?'Stop and use a repair kit to fill it up.':'Repair kits and repair shops fill it up.')],
     storm:['Storm clock','Time until the ash storm arrives. At zero you can barely see, and a full health bar lasts 20 seconds.'],
     scrap:['Scrap','Your money from this run. It turns green to show what you just earned. Get home to keep it, then buy upgrades in the garage.'],
-    shots:['Missiles','How many you have left. Your guns never run out. Missiles do. Wrecked raiders sometimes drop more.'],
+    shots:['Missiles','How many you have left. Your guns never run out. Missiles do. Dead monsters sometimes drop more.'],
     caches:['Caches','One light for every cache you need today. When they are all lit, the compass turns green and points home.'],
     scope:['Radar','You are the arrow in the middle, and up is straight ahead. It shows what is around you, even behind.',KEY_],
     radio:['Radio','Tells you what to do next. News from home breaks in when it matters. Missed one? Pause shows the last few.'],
@@ -72,7 +72,7 @@ const Lesson=(()=>{
   const bring=(e,d,k)=>{const[x,z]=ahead(d),v=Math.max(14,p.speed*k);Object.assign(e,{x,z,y:terrain(x,z),h:run.fh,vx:Math.sin(run.fh)*v,vz:Math.cos(run.fh)*v,tum:0,flipA:0,loose:0,w:0,guard:false,flee:false,atk:0});s.lost=0};
   // a raider in front of you, where you can see it. Lost it behind you? Another turn brings it round in front again
   function foe(type,hp,d=62){
-    if(!s.e){s.e=spawn(type,...ahead(d));s.e.hp=s.e.max=hp;bring(s.e,d,.9);Sound.play.honk(.7)}
+    if(!s.e){s.e=spawn(type,...ahead(d));s.e.hp=s.e.max=hp;bring(s.e,d,.9);Sound.play.growl(.8)}
     const e=s.e;if(!e.alive)return e;e.guard=false;s.lost=ahead_(e)>1.1||far(e)>130?(s.lost||0)+1/60:0;if(s.lost>2.5&&p.speed>6)bring(e,d,.85);
     G.goal={x:e.x,z:e.z,c:'#ff6a3a'};return e}
   // it went up in flames before the lesson was learned: here comes another. True once that has happened too often
@@ -94,14 +94,14 @@ const Lesson=(()=>{
       if(!help(dt,4)){word(T_,{c:'#8ff0ff',big:0});Coach.hand(ahead_(G.caches[0])>.35?'wheel':p.speed<14?'gas':null)}if(G.got&&!s.g){s.g=1;G.scrap=Math.max(G.scrap,120);for(let i=0;i<26;i++)puff(p.x+rr2(2),p.y+1,p.z+rr2(2),{life:1,vx:p.vx*.8+rr2(9),vy:4+Math.random()*8,vz:p.vz*.8+rr2(9),s:.35,s1:.08,a:1,add:1,c:i%2?'#ffd27a':'#6fe3f2',k:2})}return!!s.g}},
     {btn:B3,see:['scrap','hull'],go(dt){if(!s.l){foe('buggy',26,50);s.l=[s.e];for(let i=1;i<8;i++){const[x,z]=ahead(46+i*6),e=spawn(i%3?'buggy':'biker',x+(i%2?-6:6),z);e.hp=e.max=i%3?26:10;e.h=run.fh;e.vx=s.e.vx;e.vz=s.e.vz;s.l.push(e)}}
       s.l=s.l.filter(e=>e.alive);if(!s.l.length)return true;if(!s.e.alive||far(s.e)>130){s.e=s.l.reduce((a,b)=>far(b)<far(a)?b:a);s.lost=0}foe('buggy',26);if(s.t>45){for(const e of s.l)hurtFoe(e,1e5);return true}
-      if(!help(dt,3)){word(OPT.auto?'Raiders! Point your car at them. Your guns fire by themselves':'Raiders! Hold Fire and point your car at them',{big:0,c:RED_});Coach.hand(!OPT.auto&&Brawl.heat<.05?'gun':ahead_(s.e)>.35?'wheel':p.speed<14?'gas':null)}return false}},
+      if(!help(dt,3)){word(OPT.auto?'Monsters! Point your car at them. Your guns fire by themselves':'Monsters! Hold Fire and point your car at them',{big:0,c:RED_});Coach.hand(!OPT.auto&&Brawl.heat<.05?'gun':ahead_(s.e)>.35?'wheel':p.speed<14?'gas':null)}return false}},
     {btn:[...B3,'gun','fire'],see:['scrap','hull','shots'],go(dt){if(!s.h){s.h=1;run.fired=false}p.rockets=Math.max(p.rockets,3);run.rk=1;const e=foe('plated',60,48);if(!e.alive)return run.fired?true:again();if(s.shot){if((s.shot-=dt)<=0)s.shot=0;return false}
-      if(s.t>60){hurtFoe(e,1e5);return true}const T_=W('This one has armour plates. Bullets bounce off. Fire a missile','This one has armour plates. Bullets bounce off. Tap for a missile','This one has armour plates. Bullets bounce off. Press '+(OPT.auto?'Space':'F'));
+      if(s.t>60){hurtFoe(e,1e5);return true}const T_=W('This one has an armour shell. Bullets bounce off. Fire a missile','This one has an armour shell. Bullets bounce off. Tap for a missile','This one has an armour shell. Bullets bounce off. Press '+(OPT.auto?'Space':'F'));
       // it is right there: nothing moves until the missile is away
       if(far(e)>13&&far(e)<68&&ahead_(e)<.3&&G.lock&&G.lock.e===e&&(s.w=(s.w||0)+dt)>.8){const q=project(e.x,e.y+1,e.z),L=Cockpit.L;Coach.at(clamp(q.x,L.W*.2,L.W*.8),clamp(q.y,L.H*.3,L.H*.6));word(T_,{big:0,c:RED_});Coach.hand('fire');s.n=p.rockets;s.wait=.01;Coach.halt(1e9)}
       else if(!help(dt,2.5)){word('Get behind the armoured one',{big:0,c:RED_});Coach.hand(ahead_(e)>.35?'wheel':p.speed<14?'gas':null)}return false}},
     {btn:ALL_,see:['hull','scrap','shots','boost'],go(dt){p.tank=Math.max(p.tank,.5);p.spent=false;const e=foe('brute',260,50);if(!e.alive)return s.o?true:again();if(s.t>20&&!s.o)Brawl.crack(e,1);if(s.t>55){hurtFoe(e,1e5);return true}
-      if(e.open>0){s.o=1;e.open=99}if(help(dt,3))return false;const turn=ahead_(e)>.35;if(!s.o){word('A big one. Bullets only crack it open, so keep it in front of you',{c:RED_,big:0});Coach.hand(!OPT.auto&&Brawl.heat<.05?'gun':turn?'wheel':p.speed<14?'gas':null)}else{word(W('It is cracked. Hold boost and ram it','It is cracked. Slide all the way up and ram it','It is cracked. Hold Shift and ram it'),{c:'#ffb03a',big:0});Coach.hand(turn?'wheel':p.b>.6?null:'boost')}return false}},
+      if(e.open>0){s.o=1;e.open=99}if(help(dt,3))return false;const turn=ahead_(e)>.35;if(!s.o){word('A big one. Bullets only hurt it, so keep it in front of you',{c:RED_,big:0});Coach.hand(!OPT.auto&&Brawl.heat<.05?'gun':turn?'wheel':p.speed<14?'gas':null)}else{word(W('It is hurt. Hold boost and ram it','It is hurt. Slide all the way up and ram it','It is hurt. Hold Shift and ram it'),{c:'#ffb03a',big:0});Coach.hand(turn?'wheel':p.b>.6?null:'boost')}return false}},
     {btn:ALL_,see:['hull','scrap','shots','boost','storm'],go(dt){if(!s.h){s.h=1;G.homeward=true;G.goal={x:HAVEN.x,z:HAVEN.z,c:GOOD};Coach.hand(null);Sound.play.thunder();
         const say1=()=>{Coach.shout('Ash storm! Nobody survives it. Follow the green house home',{c:WARN,big:1,life:5});U.uFlash.value=1.1;p.shake=.5};
         // a long way out by now: the dust swallows everything, and when it clears home is just up the road
@@ -117,7 +117,7 @@ const Lesson=(()=>{
   addEventListener('pointerdown',e=>{if(G.lesson&&G.mode==='run'&&s.wait>6&&e.target.id!=='pauseBtn')setTimeout(()=>{if(s.wait)fireRocket()},60)},true);
   function step(dt){
     queue=[];G.radio=null;G.hint='';if(won>0){won-=dt;if(won<=0){if(++n>=STEPS.length){n=STEPS.length-1;return over()}s={};tell='';Coach.quiet();buttons()}return}
-    if(STEPS[n].go(dt)){won=n===LAST?1.5:1;Coach.hand(null);Coach.at();if(n===LAST)Coach.shout('You made it!',{c:GOOD,big:1.5});else Coach.shout(['Good','Nice steering','That is how you back up','Got it','All wrecked','Boom','Smashed'][n]||'Good',{c:GOOD,big:.5});Sound.play.ready();buzz(30)}
+    if(STEPS[n].go(dt)){won=n===LAST?1.5:1;Coach.hand(null);Coach.at();if(n===LAST)Coach.shout('You made it!',{c:GOOD,big:1.5});else Coach.shout(['Good','Nice steering','That is how you back up','Got it','All dead','Boom','Splat'][n]||'Good',{c:GOOD,big:.5});Sound.play.ready();buzz(30)}
     else buttons()}
   function quit(){save.taught=true;save.rk=1;save.met=save.met||{};save.met.raider=save.met.storm=1;setEmpty(false);touches={};for(const k in keys)keys[k]=false;G.lesson=false;Coach.halt(0);if(pad())Pad.only(null);store()}
   // home: the first time, what you carried is yours and there is exactly one thing to spend it on

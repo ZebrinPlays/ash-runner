@@ -48,8 +48,6 @@ Makes and models only say what was recorded. This game has no link to any of the
 | gun1 | [AR15 rifle shot](https://freesound.org/people/michorvath/sounds/427596/) | michorvath | CC0 | fggngnd-dot/Redline |
 | gun2 | [9mm pistol shot](https://freesound.org/people/michorvath/sounds/427592/) | michorvath | CC0 | fggngnd-dot/Redline |
 | gun3 | [FN SCAR-H](https://freesound.org/people/areniporgen/sounds/702225/) | areniporgen | CC0 | fggngnd-dot/Redline |
-| foe1 | [AR15 pistol shot](https://freesound.org/people/michorvath/sounds/427598/) | michorvath | CC0 | fggngnd-dot/Redline |
-| foe2 | [Glock 19X](https://freesound.org/people/areniporgen/sounds/828786/) | areniporgen | CC0 | fggngnd-dot/Redline |
 | dry | [9mm Handgun Being Dry Fired](https://freesound.org/s/674568/) | serøutōnin--deprivəd | CC0 | fggngnd-dot/Redline |
 | launch | [AT weapons on a training range](https://freesound.org/people/qubodup/sounds/184274/) | qubodup | CC0 | DevWolf11/Overbuilt |
 | ignite | [Launching a rocket](https://freesound.org/people/qubodup/sounds/182794/) | qubodup | CC0 | DevWolf11/Overbuilt |
@@ -73,7 +71,6 @@ Makes and models only say what was recorded. This game has no link to any of the
 | File | Recording | Author | Licence | Via |
 |---|---|---|---|---|
 | horn | [1964 Chrysler Horn Honk (Short)](https://freesound.org/people/lonemonk/sounds/217138/), looped and played at half speed | lonemonk | **CC BY 4.0** | fggngnd-dot/Redline |
-| honk | [CarHorn_Takes](https://freesound.org/people/BaggoNotes/sounds/719428/) | BaggoNotes | CC0 | fggngnd-dot/Redline |
 | squelch | [Radio Sign Off / Squelch](https://freesound.org/people/JovianSounds/sounds/524205/) | JovianSounds | CC0 | fggngnd-dot/Redline |
 | click | [Switch Flip #1](https://freesound.org/people/IanStarGem/sounds/278205/) | IanStarGem | CC0 | fggngnd-dot/Redline |
 | ratchet | Smol Mechanisms (May 2021), Ratchet Muted 1 | Ben Burnes | CC0 | Robj1925/free-sfx-library (lavender-cc0-sounds) |
@@ -83,3 +80,13 @@ Makes and models only say what was recorded. This game has no link to any of the
 | slam | [metallic thud](https://freesound.org/people/ani_music/sounds/244983/) | ani_music | CC0 | DevWolf11/Overbuilt |
 
 Every "via" project is at https://github.com/ followed by the name shown.
+
+## Monsters
+
+CC BY 3.0: https://creativecommons.org/licenses/by/3.0/ (any use, as long as the author is credited, as here)
+
+| File | Recording | Author | Licence | Via |
+|---|---|---|---|---|
+| growl1, growl2 | [ZombiePackSFX](https://opengameart.org/content/zombiepacksfx), slowed down | Colodical | CC BY 3.0 | igor-buzhinsky/manifold |
+| roar | [Retro Monster Roar](https://opengameart.org/content/retro-monster-roar), slowed down | greg300 | CC0 | igor-buzhinsky/manifold |
+| gore1, gore2, gore3 | [Water Splash in Lake 05](https://freesound.org/people/vero.marengere/sounds/524524/), slowed down, over hit1, hit2 and hit3 from this list | vero.marengere | CC0 | igor-buzhinsky/manifold |

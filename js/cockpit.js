@@ -42,7 +42,7 @@ const Cockpit=(()=>{
     if(G.mode==='run'&&G.lock&&!p.dead&&!G.lock.gone){const k=G.lock,r=clamp(k.r*1.35,13*u,H*.2),new_=sight.e!==k.e;if(new_){sight.e=k.e;sight.r=r*2.2}sight.r+=(r-sight.r)*Math.min(1,dt*14);const R=sight.r,on=run.rk>=1,col=on?'255,96,56':'255,214,140',x=k.x+jx,y=k.y+jy;
       if(y<L.dashY+10){g.lineCap='round';g.lineWidth=2.4*u;g.strokeStyle='rgba(30,14,8,.35)';for(let i=0;i<4;i++){const a=.785+i*1.571;g.beginPath();g.arc(x+1,y+1,R,a-.3,a+.3);g.stroke()}g.strokeStyle='rgba('+col+',.9)';for(let i=0;i<4;i++){const a=.785+i*1.571;g.beginPath();g.arc(x,y,R,a-.3,a+.3);g.stroke()}
         g.lineWidth=3*u;g.strokeStyle='rgba('+col+',.55)';g.beginPath();g.arc(x,y,R+5*u,-1.571,-1.571+6.283*k.f);g.stroke();const sh=k.e.open>0?1:k.e.sh||0;if(sh>.02){g.lineWidth=4*u;g.strokeStyle='rgba(255,210,58,.95)';g.beginPath();g.arc(x,y,R+10*u,-1.571,-1.571+6.283*Math.min(1,sh));g.stroke()}}}else sight.e=null;
-    if(G.mode==='run'){Patrols.draw(g,L);Brawl.draw(g,L)}if(!out)Threat.glass(g,L,live);g.restore();
+    if(G.mode==='run'||G.mode==='pause')Gore.lens(g,L);if(G.mode==='run'){Patrols.draw(g,L);Brawl.draw(g,L);Rampage.draw(g,L)}if(!out)Threat.glass(g,L,live);g.restore();
     if(U.uFlash.value>.15){g.fillStyle='rgba(214,228,255,'+Math.min(.22,U.uFlash.value*.13)+')';g.fillRect(0,0,W,H)}
     Hits.draw(g,W,H);if(G.mode!=='over'){if(out)Chase.hud(g,L,dt);Pad.draw(g,dt)}
   }

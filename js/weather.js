@@ -27,7 +27,7 @@ const Weather=(()=>{
     S.rain+=((k.rain||0)*goal-S.rain)*Math.min(1,dt*.32);S.dust+=((k.dust||0)*goal*(.65+.35*Math.sin(S.t*.7))-S.dust)*Math.min(1,dt*.5);
     S.sand+=((k.sand||0)*goal*(.86+.14*Math.sin(S.t*.5))*(1-Math.min(1,storm*1.6))-S.sand)*Math.min(1,dt*.28);S.volt+=((k.bolt?goal:0)-S.volt)*Math.min(1,dt*.35);
     S.haze=smooth(0,.55,S.sand);// how closed in it is: at 1 nothing shows past about 240 m, where scenery starts to appear
-    if(S.sand>.35&&!run.sand&&!p.dead&&storm<.05){run.sand=true;say('Only a sandstorm. It hides you from raiders too.')}
+    if(S.sand>.35&&!run.sand&&!p.dead&&storm<.05){run.sand=true;say('Only a sandstorm. It hides you from monsters too.')}
     S.wet+=clamp((S.rain>.08?1:0)-S.wet,-dt*.03,dt*.09);U.uWet.value=S.wet;
     ashOff.x+=dt*(1.5+(storm+S.dust*.8)*16);ashOff.y-=dt*.9;ashOff.z+=dt*(.7+S.dust*4);
     const sandy=S.sand>S.rain,wx=sandy?24:3+storm*8,vy=sandy?-1.5:-25,wz=sandy?17:1.5;RU.uOff.value.x+=wx*dt;RU.uOff.value.y+=vy*dt;RU.uOff.value.z+=wz*dt;

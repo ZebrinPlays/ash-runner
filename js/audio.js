@@ -66,7 +66,11 @@ const Sound=(()=>{
     shot(v=1){hit(.1,1800,300,.16*v)},
     rocket(){hit(.9,2600,220,.42,'bandpass',.8);tone(160,55,.35,.25,'sawtooth')},
     thunk(){hit(.05,2600,900,.16,'bandpass',2);tone(420,210,.04,.07,'square')},
-    honk(v=1){tone(392,388,.32,.1*v,'sawtooth');tone(311,308,.32,.1*v,'sawtooth')},
+    growl(v=1){tone(105,58,.5,.14*v,'sawtooth');hit(.4,700,160,.16*v)},
+    roar(v=1){tone(82,44,1.1,.2*v,'sawtooth');hit(1,520,90,.3*v)},
+    gore(v=1){hit(.26,1300,110,.5*v);tone(120,40,.2,.35*v)},
+    // one note higher for every kill in the row, up a scale that never sounds wrong
+    kill(n=1){const i=Math.min(n-1,n>17?14+(n-15)%3:16),f=330*Math.pow(2,(12*(i/5|0)+[0,2,4,7,9][i%5])/12);tone(f,f,.2,.1,'triangle',.02);tone(f*2,f*2,.14,.045,'sine',.02);tone(150,42,.13,.3,'sine')},
     beep(v=1){tone(1250,1250,.05,.12*v,'square')},
     flame(){hit(1.5,900,260,.34,'bandpass',.6)},
     chime(v=1){tone(1568,1568,.09,.045*v,'sine');tone(2349,2349,.22,.035*v,'sine',.07)},

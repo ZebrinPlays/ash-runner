@@ -4,7 +4,7 @@
 const Samples=(()=>{
   // seamless loops and their length in seconds; each file carries a little extra at both ends, so start anywhere inside
   const LOOP=/*LOOPS*/{rain_car:22.0,rain_roof:10.39997,wind:8.0,gravel:5.1,squeal:1.45,rocket_loop:3.9,four_idle:2.45744,four_off_mid:2.22281,four_on_mid:2.67601,four_off_high:1.22007,four_on_high:0.69601,v8_idle:2.83399,v8_low:1.99406,v8_mid:0.59635,v8_high:1.20401,diesel_idle:2.99152,diesel_rev:0.76417,six_idle:2.06084,six_low:1.18376,six_high:2.0054,semi_idle:2.57172,semi_rev:1.50662,boxer_idle:2.4942,boxer_low:0.51531,boxer_mid:1.55288,boxer_high:0.63939,horn:0.28}/*END*/;
-  const ONCE='gun1 gun2 gun3 foe1 foe2 launch ignite boom1 boom2 boom3 crash1 crash2 crash3 hit1 hit2 hit3 glass ping1 ping2 ricochet thunk1 thunk2 thunder1 thunder2 thunder3 flame honk squelch wiper click dry clink1 clink2 ratchet tools coins slam'.split(' ');
+  const ONCE='gun1 gun2 gun3 gore1 gore2 gore3 growl1 growl2 roar launch ignite boom1 boom2 boom3 crash1 crash2 crash3 hit1 hit2 hit3 glass ping1 ping2 ricochet thunk1 thunk2 thunder1 thunder2 thunder3 flame squelch wiper click dry clink1 clink2 ratchet tools coins slam'.split(' ');
   // each engine: [recording, the revs it was recorded at]. on = pulling, off = foot off the pedal (left out when one recording does both)
   const ENGINE={
     runner:{idle:900,top:5600,vol:1,on:[['four_idle',1027],['four_on_mid',2555],['four_on_high',6204]],off:[['four_idle',1027],['four_off_mid',2432],['four_off_high',6300]]},// worn-out four
@@ -64,12 +64,15 @@ const Samples=(()=>{
   function one(n,v,rate=1,cut=0,wait=0){
     if(!buf[n]||voices>26)return;const s=ax.createBufferSource(),g=gain(v,out);s.buffer=buf[n];s.playbackRate.value=rate;s.connect(cut?low(cut,g):g);voices++;s.onended=()=>{voices--;g.disconnect()};s.start(ax.currentTime+wait)}
   const any=(...l)=>l[Math.random()*l.length|0],about=(x=1,d=.06)=>x*(1+(Math.random()*2-1)*d);
+  let wet=-1,snarl=-1;
   const HIT={
     gun:[['gun1','gun2','gun3'],()=>one(any('gun1','gun2','gun3'),G_.gun,about(1,.05))],
-    shot:[['foe1','foe2'],(v=1)=>one(any('foe1','foe2'),G_.shot*v,about(.92))],
+    shot:[['gore1'],(v=1)=>one('gore1',.26*v,about(1.9,.12),0)],
     rocket:[['launch','ignite'],()=>one('launch',G_.rocket,about())],
     thunk:[['thunk1','thunk2'],()=>one(any('thunk1','thunk2'),G_.thunk,about())],
-    honk:[['honk'],(v=1)=>one('honk',G_.honk*v,about(.95))],
+    gore:[['gore1','gore2','gore3'],(v=1)=>{if(ax.currentTime-wet<.035)return;wet=ax.currentTime;one(any('gore1','gore2','gore3'),.62*v,about(1,.14))}],
+    growl:[['growl1','growl2'],(v=1,x=1)=>{if(ax.currentTime-snarl<.16)return;snarl=ax.currentTime;one(any('growl1','growl2'),.34*v,about(x,.16))}],
+    roar:[['roar'],(v=1)=>{one('roar',.72*v,about(.8,.06),v<.5?900:0);one('roar',.4*v,about(.52,.05),700,.05)}],
     flame:[['flame'],()=>one('flame',G_.flame,about())],
     ping:[['ping1','ping2','ricochet'],()=>one(any('ping1','ping2','ricochet'),G_.ping,about(1.05,.12))],
     crash:[['crash1','crash2','crash3','hit2'],(f=1)=>one(f<.35?'hit2':any('crash1','crash2','crash3'),G_.crash*(.45+.55*f),about(1.05-.1*Math.min(1,f)))],

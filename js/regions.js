@@ -70,7 +70,7 @@ const Regions=(()=>{
       if(run.rgAt!==i){const was=run.rgAt;run.rgAt=i;if(was!==undefined&&!done(i)&&Biomes.open(i>>3)&&!run.fight&&!newbie())run.toast={t:3,s:NAMES[i]+', '+pct(i)+'% explored'}}
       for(let k=0;k<N_;k++)if(!done(k)&&whole(k)){finish_(k);break}
       const t=G.free?target():-1;next_=t<0?null:objective(t)}
-    if(V){const q=Math.hypot(V.px-p.x,V.pz-p.z),new_=!R().op.includes(V.i);if(Math.random()<dt*7)puff(V.px,camp.position.y+2,V.pz,{life:5,vx:1.5+rr2(.5),vy:7,vz:rr2(.5),s:.8,s1:7,a:.3,c:'#e8f0d8'});if(new_&&q<60)found(V.i);if(q>34)met=null;else if(met!==V.i&&!G.homeward){G.hint=run.fight?'Lose the raiders first':'Stop at the outpost';if(q<24&&p.speed<5&&!run.fight)visit({i:V.i,n:V.n})}}
+    if(V){const q=Math.hypot(V.px-p.x,V.pz-p.z),new_=!R().op.includes(V.i);if(Math.random()<dt*7)puff(V.px,camp.position.y+2,V.pz,{life:5,vx:1.5+rr2(.5),vy:7,vz:rr2(.5),s:.8,s1:7,a:.3,c:'#e8f0d8'});if(new_&&q<60)found(V.i);if(q>34)met=null;else if(met!==V.i&&!G.homeward){G.hint=run.fight?'Lose the monsters first':'Stop at the outpost';if(q<24&&p.speed<5&&!run.fight)visit({i:V.i,n:V.n})}}
   }
   // what a job uncovered is paid out when it is over, not in the middle of it
   function wrap(){for(let k=0;k<N_;k++)if(!done(k)&&whole(k))finish_(k,true)}

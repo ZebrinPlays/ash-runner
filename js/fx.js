@@ -18,7 +18,7 @@ const CAR={
   rig:build([[B(3.4,1.6,6),'#3a1a13',0,1.9,6],[B(3.2,2.2,2.6),'#5a2417',0,3.6,5],[B(2.9,.7,.1),'#ff7a2c',0,3.9,6.33],[B(4.4,2,.7),'#8a7764',0,1.5,9.4,-.22],...spikes(9,4,1.5,10),[C(1.9,1.9,12,12),'#7d6a58',0,3.3,-4.4,1.57],[C(1.95,1.95,.5,12),'#a8321c',0,3.3,-1,1.57],[C(1.95,1.95,.5,12),'#a8321c',0,3.3,-7,1.57],[B(3,.5,14),'#241613',0,1.3,-4],[C(.25,.25,3.6,7),'#b8a893',-1.8,5,3.2],[C(.25,.25,3.6,7),'#b8a893',1.8,5,3.2],[B(1.6,.8,1.6),'#2b1d18',0,5.5,-4],[C(.13,.13,2.4,6),'#15100f',.3,5.7,-2.4,1.57],[C(.13,.13,2.4,6),'#15100f',-.3,5.7,-2.4,1.57],[B(1.2,.6,1.2),'#2b1d18',0,5.4,-8],[C(.1,.1,2,6),'#15100f',0,5.6,-9.4,1.57],...[7.6,4.2,-1.6,-6.4,-8.6].flatMap(z=>[...wheel(-1.9,z,.95,.7),...wheel(1.9,z,.95,.7)])]),
 };
 const rotorGeo=build([[B(8.4,.06,.3),'#2b2420'],[B(.3,.06,8.4),'#2b2420'],[C(.18,.18,.3,7),'#8a7764']],0);
-const carMesh=type=>{const m=new T.Mesh(CAR[type],MAT);if(type==='gyro'){m.rotor=new T.Mesh(rotorGeo,MAT);m.rotor.position.y=1.5;m.add(m.rotor)}m.castShadow=true;m.rotation.order='YXZ';m.visible=false;scene.add(m);return m};
+const carMesh=type=>{const m=new T.Mesh(CAR[type],MAT);m.castShadow=true;m.rotation.order='YXZ';m.visible=false;scene.add(m);return m};
 const hero=new T.Mesh(new T.BufferGeometry(),Car.BODY);hero.castShadow=hero.receiveShadow=true;hero.rotation.order='YXZ';scene.add(hero);
 // bonnet seen through the windscreen
 const hood=new T.Group(),hoodMesh=new T.Mesh(new T.BufferGeometry(),Car.BODY);hood.add(hoodMesh);const paintHood=()=>{hoodMesh.geometry.dispose();hoodMesh.geometry=Car.hoodGeo(save.up)};hood.rotation.order='YXZ';scene.add(hood);

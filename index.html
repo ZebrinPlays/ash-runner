@@ -245,7 +245,7 @@ const GET=(()=>{const $_=id=>document.getElementById(id),ua=navigator.userAgent,
   <div class="acts"><button id="meetYes" class="main"></button><button id="meetNo" class="text">Not now</button></div>
 </div></section>
 <section id="options" class="screen panel" hidden><div class="card">
-  <nav><button data-opt="sound">Sound</button><button data-opt="controls">Controls</button><button data-opt="screen">Screen</button><button data-opt="game">Game</button></nav><div id="optRows"></div><p id="fit"></p><p id="creds" hidden>Sounds are real recordings. Truck horn by lonemonk, freesound.org, CC BY 4.0, changed. <a href="sounds/CREDITS.md" target="_blank" rel="noopener">Everyone who recorded them</a></p>
+  <nav><button data-opt="sound">Sound</button><button data-opt="controls">Controls</button><button data-opt="screen">Screen</button><button data-opt="game">Game</button></nav><div id="optRows"></div><p id="fit"></p><p id="creds" hidden>Sounds are real recordings. Truck horn by lonemonk, freesound.org, CC BY 4.0, changed. Monster growls by Colodical, opengameart.org, CC BY 3.0, changed. <a href="sounds/CREDITS.md" target="_blank" rel="noopener">Everyone who recorded them</a></p>
   <div class="acts"><button id="optBack" class="main">Done</button><button class="text full" hidden>Full screen</button></div>
 </div></section>
 <section id="news" class="screen panel" hidden><div class="card">
@@ -271,46 +271,47 @@ const GET=(()=>{const $_=id=>document.getElementById(id),ua=navigator.userAgent,
 </div></section>
 </div>
 <script>addEventListener("error",()=>{const l=document.getElementById("load");if(l)l.textContent="This device could not start 3D graphics. Close other tabs and reload, or try another browser."})</script>
-<script src="js/screen.js?v=4200"></script>
-<script src="js/three.min.js?v=4200"></script>
-<script src="js/world.js?v=4200"></script>
-<script src="js/audio.js?v=4200"></script>
-<script src="js/samples.js?v=4200"></script>
-<script src="js/car.js?v=4200"></script>
-<script src="js/fx.js?v=4200"></script>
-<script src="js/rigs.js?v=4200"></script>
-<script src="js/rides.js?v=4200"></script>
-<script src="js/weather.js?v=4200"></script>
-<script src="js/cockpit.js?v=4200"></script>
-<script src="js/cabin.js?v=4200"></script>
-<script src="js/map.js?v=4200"></script>
-<script src="js/quests.js?v=4200"></script>
-<script src="js/life.js?v=4200"></script>
-<script src="js/danger.js?v=4200"></script>
-<script src="js/patrol.js?v=4200"></script>
-<script src="js/finds.js?v=4200"></script>
-<script src="js/craft.js?v=4200"></script>
-<script src="js/deco.js?v=4200"></script>
-<script src="js/regions.js?v=4200"></script>
-<script src="js/hits.js?v=4200"></script>
-<script src="js/chase.js?v=4200"></script>
-<script src="js/pad.js?v=4200"></script>
-<script src="js/storm.js?v=4200"></script>
-<script src="js/coach.js?v=4200"></script>
-<script src="js/lesson.js?v=4200"></script>
-<script src="js/meet.js?v=4200"></script>
-<script src="js/town.js?v=4200"></script>
-<script src="js/kit.js?v=4200"></script>
-<script src="js/notes.js?v=4200"></script>
-<script src="js/missions.js?v=4200"></script>
-<script src="js/light.js?v=4200"></script>
-<script src="js/rush.js?v=4200"></script>
-<script src="js/brawl.js?v=4200"></script>
-<script src="js/game.js?v=4200"></script>
-<script src="js/share.js?v=4200"></script>
+<script src="js/screen.js?v=4300"></script>
+<script src="js/three.min.js?v=4300"></script>
+<script src="js/world.js?v=4300"></script>
+<script src="js/audio.js?v=4300"></script>
+<script src="js/samples.js?v=4300"></script>
+<script src="js/car.js?v=4300"></script>
+<script src="js/fx.js?v=4300"></script>
+<script src="js/monsters.js?v=4300"></script>
+<script src="js/rigs.js?v=4300"></script>
+<script src="js/rides.js?v=4300"></script>
+<script src="js/weather.js?v=4300"></script>
+<script src="js/cockpit.js?v=4300"></script>
+<script src="js/cabin.js?v=4300"></script>
+<script src="js/map.js?v=4300"></script>
+<script src="js/quests.js?v=4300"></script>
+<script src="js/life.js?v=4300"></script>
+<script src="js/danger.js?v=4300"></script>
+<script src="js/patrol.js?v=4300"></script>
+<script src="js/finds.js?v=4300"></script>
+<script src="js/craft.js?v=4300"></script>
+<script src="js/deco.js?v=4300"></script>
+<script src="js/regions.js?v=4300"></script>
+<script src="js/hits.js?v=4300"></script>
+<script src="js/chase.js?v=4300"></script>
+<script src="js/pad.js?v=4300"></script>
+<script src="js/storm.js?v=4300"></script>
+<script src="js/coach.js?v=4300"></script>
+<script src="js/lesson.js?v=4300"></script>
+<script src="js/meet.js?v=4300"></script>
+<script src="js/town.js?v=4300"></script>
+<script src="js/kit.js?v=4300"></script>
+<script src="js/notes.js?v=4300"></script>
+<script src="js/missions.js?v=4300"></script>
+<script src="js/light.js?v=4300"></script>
+<script src="js/rush.js?v=4300"></script>
+<script src="js/brawl.js?v=4300"></script>
+<script src="js/game.js?v=4300"></script>
+<script src="js/share.js?v=4300"></script>
 <script>
 // Updates: compare this page's version with version.json, skipping every cache, and reload when it is behind.
-{const BUILD=4200,v=document.getElementById('ver');let busy=false;v.textContent='Version '+verName(BUILD);
+{const BUILD=4300,v=document.getElementById('ver');let busy=false;v.textContent='Version '+verName(BUILD);
 async function check(tapped){
   if(busy||G.mode==='run'||G.mode==='pause')return;busy=true;if(tapped)v.textContent='Checking';
   try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'}),n=(await r.json()).build;
