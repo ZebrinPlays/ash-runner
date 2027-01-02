@@ -14,7 +14,7 @@ const Brawl=(()=>{
     wasBrake=b}
   function beside(d){let b=null,bd=8.2;for(const e of G.foes)if(game(e)){const[al,la]=rel(e),q=la*d;if(q>.8&&q<bd&&Math.abs(al)<5+e.K.r&&Math.abs(e.y-p.y)<2.5){bd=q;b=e}}return b}
   // ---- cracking ----
-  function crack(e,n){if(!game(e)||e.open>0)return;e.sh=(e.sh||0)+n;e.shT=G.t;if(e.sh<1)return;e.open=OPEN;e.sh=1;e.atk=e.tell=0;Sound.play.smash();debris(e.x,e.y+.5,e.z,5,e.vx,e.vz,.8);sparks(e.x,e.y+1.2,e.z,16,1.1);tip('open','Cracked! Now ram it.',AMBER)}
+  function crack(e,n){if(!game(e)||e.open>0)return;e.sh=(e.sh||0)+n;e.shT=G.t;if(e.sh<1)return;e.open=OPEN;e.sh=1;if(e.type==='plated'&&!e.bare){e.bare=true;debris(e.x,e.y+1,e.z,8,e.vx,e.vz,1.2)}e.atk=e.tell=0;Sound.play.smash();debris(e.x,e.y+.5,e.z,5,e.vx,e.vz,.8);sparks(e.x,e.y+1.2,e.z,16,1.1);tip('open','Cracked! Now ram it.',AMBER)}
   // the good hit. Bosses and the like lose a big piece of themselves instead
   function finish(e,rv){
     const tough=e.name||e.take;e.open=0;e.sh=0;p.shake=Math.max(p.shake,.55);buzz(110);p.tank=Math.min(1,p.tank+.22);if(p.tank>.05)p.spent=false;const d=Math.hypot(e.x-p.x,e.z-p.z)||1;e.vx+=(e.x-p.x)/d*rv*.7;e.vz+=(e.z-p.z)/d*rv*.7;
@@ -23,7 +23,7 @@ const Brawl=(()=>{
   function hit(e,rv,pf,tk){
     e.missed=1;if(!game(e))return false;
     if(slam&&slam.e===e){const d=slam.d,[fx,fz]=fwd(),rx=-fz*d,rz=fx*d,k=17/Math.sqrt(e.K.mass);slam=null;e.cd=.5;e.thr=1.1;e.vx+=rx*k;e.vz+=rz*k;e.w+=rr2(2);e.loose=.9;p.vx-=rx*5;p.vz-=rz*5;p.shake=Math.max(p.shake,.4);buzz(60);Sound.play.crash(.9);sparks((p.x+e.x)/2,p.y+.9,(p.z+e.z)/2,18,1.2);debris((p.x+e.x)/2,p.y,(p.z+e.z)/2,3,p.vx,p.vz,.6);e.atk=e.tell=0;
-      if(e.open>0)return finish(e,14);hurtFoe(e,(20+G.L*2)*(1+save.up.armor*.15),true);if(e.alive){crack(e,.55/Math.max(.8,Math.sqrt(e.K.mass)));if(e.K.mass<.5)flip(e,8);tip('slam','Side slam!',GOOD)}return true}
+      if(e.open>0)return finish(e,14);hurtFoe(e,(20+G.L*2)*(1+save.up.armor*.15),true);if(e.alive){crack(e,e.type==='plated'?.6:.55/Math.max(.8,Math.sqrt(e.K.mass)));if(e.K.mass<.5)flip(e,8);tip('slam','Side slam!',GOOD)}return true}
     if(e.open>0&&rv>6&&(tk||pf>.3))return finish(e,rv);
     if(pf>.3)crack(e,Math.min(.6,rv*.022));return false}
   // knocks nobody earned leave a raider battered, never wrecked. That is your job
@@ -41,7 +41,7 @@ const Brawl=(()=>{
   // a bullet with nobody in front of it still goes somewhere: a red barrel, mostly
   function stray(){const[fx,fz]=fwd();for(let s=5;s<85;s+=2.2){const x=p.x+fx*s,z=p.z+fz*s;if(terrain(x,z)>p.y+1.5+p.pitch*s+1)return[x,z,s];for(const it of near(smashGrid,x,z))if(it.alive&&(it.kind==='barrel'||it.kind==='crate')&&Math.hypot(it.x-x,it.z-z)<1.7){if(Math.random()<.4)smashIt(it,fx*9,fz*9,false);return[it.x,it.z,s]}}return[p.x+fx*85,p.z+fz*85,85]}
   // what one bullet does. Hull damage is small, the crack is what counts. From behind you hit the tank
-  function bullet(e,n,plated){if(e.K.solo)return n*1.15;const back=((e.x-p.x)*Math.sin(e.h)+(e.z-p.z)*Math.cos(e.h))/(Math.hypot(e.x-p.x,e.z-p.z)||1);if(!(e.guard&&e.pat))crack(e,.078*(1+save.up.guns*.07)*(plated?.35:1)*(back>.6&&!plated?1.35:1)/(Math.sqrt(Math.max(.6,e.K.mass))*(1+G.L*.06)*(e.name?2:1)));if(e.open>0&&G.lesson)return 0;if(e.open>0&&back>.55&&e.sh){e.fuel=(e.fuel||0)+.045;if(Math.random()<.5)puff(e.x-Math.sin(e.h)*e.K.r,e.y+1,e.z-Math.cos(e.h)*e.K.r,{life:.4,s:.5,s1:1.3,a:.9,add:1,c:'#ff8a2a',vy:3,k:2});if(e.fuel>=1&&!e.name&&!e.take){tip('fuel','Fuel tank!',GOOD);const x=e.x,z=e.z;hurtFoe(e,1e5);for(const o of[...G.foes])if(o.alive&&o!==e&&game(o)&&Math.hypot(o.x-x,o.z-z)<11){crack(o,1);flip(o,6)}return 0}return n*.2}if(e.K.mass<.5||e.name||e.take)return n*.6;return Math.max(0,Math.min(n*.5,e.hp-e.max*.3))}
+  function bullet(e,n,plated){if(plated&&!e.K.solo)tip('plate','Armour plates! Use a missile',AMBER);if(e.K.solo)return n*1.15;const back=((e.x-p.x)*Math.sin(e.h)+(e.z-p.z)*Math.cos(e.h))/(Math.hypot(e.x-p.x,e.z-p.z)||1);if(!(e.guard&&e.pat))crack(e,.078*(1+save.up.guns*.07)*(plated?0:1)*(back>.6&&!plated?1.35:1)/(Math.sqrt(Math.max(.6,e.K.mass))*(1+G.L*.06)*(e.name?2:1)));if(e.open>0&&G.lesson)return 0;if(e.open>0&&back>.55&&e.sh){e.fuel=(e.fuel||0)+.045;if(Math.random()<.5)puff(e.x-Math.sin(e.h)*e.K.r,e.y+1,e.z-Math.cos(e.h)*e.K.r,{life:.4,s:.5,s1:1.3,a:.9,add:1,c:'#ff8a2a',vy:3,k:2});if(e.fuel>=1&&!e.name&&!e.take){tip('fuel','Fuel tank!',GOOD);const x=e.x,z=e.z;hurtFoe(e,1e5);for(const o of[...G.foes])if(o.alive&&o!==e&&game(o)&&Math.hypot(o.x-x,o.z-z)<11){crack(o,1);flip(o,6)}return 0}return n*.2}if(e.K.mass<.5||e.name||e.take)return n*.6;return Math.max(0,Math.min(n*.5,e.hp-e.max*.3))}
   // ---- every step: cracks heal slowly, thrown cars hit each other ----
   function step(dt){
     for(const e of G.foes)if(game(e)){
