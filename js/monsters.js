@@ -1,24 +1,44 @@
 // What hunts you out there. Nothing in this file is a car: pale things with too many teeth that run on legs and burst when they die.
 // Each kind is sculpted once per step of its stride and played like a flip book, so a running monster still costs a single draw.
 const Beast=(()=>{
-  const TAU=6.2832,N=10,ICO=[0,1].map(d=>new T.IcosahedronGeometry(1,d).attributes.position.array);
+  const TAU=6.2832,N=12,ICO=[0,1].map(d=>new T.IcosahedronGeometry(1,d).attributes.position.array);
   let P,K_,seed;const rnd=()=>{seed=seed*16807%2147483647;return seed/2147483647},col=new T.Color(),sin=Math.sin,cos=Math.cos;
   // ---- clay: everything is made of lumps, limbs and spikes ----
-  function tri(a,b,c){P.push(a[0],a[1],a[2],b[0],b[1],b[2],c[0],c[1],c[2]);const f=.86+rnd()*.28;for(let i=0;i<3;i++)K_.push(col.r*f,col.g*f,col.b*f)}
+  function tri(a,b,c){if(B){const n=B.p.length/3;for(const q of[a,b,c])dot_(...q,1,q[0]*.6,q[1]*.6,q[2]*.6,1);if(B.first)B.i.push(n,n+1,n+2,n,n+2,n+1);return}P.push(a[0],a[1],a[2],b[0],b[1],b[2],c[0],c[1],c[2]);const f=.86+rnd()*.28;for(let i=0;i<3;i++)K_.push(col.r*f,col.g*f,col.b*f)}
   const ink_=(c,k=1)=>{col.set(c);if(k!==1)col.multiplyScalar(k)};
-  function lump(x,y,z,a,b,c,colr,rx=0,hi=0,k=1){ink_(colr,k);const q=ICO[hi],s=sin(rx),o=cos(rx),v=i=>{const X=q[i]*a,Y=q[i+1]*b,Z=q[i+2]*c;return[x+X,y+Y*o-Z*s,z+Y*s+Z*o]};for(let i=0;i<q.length;i+=9)tri(v(i),v(i+3),v(i+6))}
-  function limb(a,b,r1,r2,colr,n=5,k=1){ink_(colr,k);const d=[b[0]-a[0],b[1]-a[1],b[2]-a[2]],l=Math.hypot(...d)||1;for(let i=0;i<3;i++)d[i]/=l;const u=Math.abs(d[1])>.9?[1,0,0]:[0,1,0],e=[d[1]*u[2]-d[2]*u[1],d[2]*u[0]-d[0]*u[2],d[0]*u[1]-d[1]*u[0]],m=Math.hypot(...e);for(let i=0;i<3;i++)e[i]/=m;const f=[d[1]*e[2]-d[2]*e[1],d[2]*e[0]-d[0]*e[2],d[0]*e[1]-d[1]*e[0]],ring=(o,r)=>Array.from({length:n},(_,i)=>{const t=i/n*TAU;return[0,1,2].map(j=>o[j]+(e[j]*cos(t)+f[j]*sin(t))*r)}),A=ring(a,r1),B_=ring(b,r2);
+  // ---- flesh: the same lumps, limbs and spikes, but round, muscled and seamless. Every frame of a kind has the same points in the same order, so one pose can melt into the next ----
+  let B=null,D=1;const BALL={};
+  function ball(d){if(BALL[d])return BALL[d];const q=new T.IcosahedronGeometry(1,d).attributes.position.array,m=new Map(),v=[],ix=[];for(let i=0;i<q.length;i+=3){const k=[q[i],q[i+1],q[i+2]].map(n=>Math.round(n*1e3)).join();let j=m.get(k);if(j===undefined){j=v.length/3;m.set(k,j);v.push(q[i],q[i+1],q[i+2])}ix.push(j)}return BALL[d]={v,ix}}
+  // one point: where it is, its colour, where it sits on the skin (so the skin never swims), flesh or bone
+  const dot_=(x,y,z,f,u,v,w,m)=>{B.p.push(x,y,z);if(B.first){B.c.push(col.r*f,col.g*f,col.b*f);B.s.push(u+B.o,v+B.o*.37,w,m)}};
+  const hard=c=>c===BONE||c==='#120609'||c==='#f0e6d0';
+  function lump2(x,y,z,a,b,c,colr,rx,k){ink_(colr,k);B.e.push([x,y,z,a,b,c,rx]);const id=B.l++,R=B.first?B.ref[id]=Math.max(a,b,c):B.ref[id],q=ball(D?R>.9?4:R>.45?3:R>.2?2:1:R>.9?2:R>.2?1:0),n0=B.p.length/3,s=sin(rx),o=cos(rx),w=B.o,am=R>.3?.055:.02,m=hard(colr)||k>1.9?0:1;B.o+=1.7;
+    for(let i=0;i<q.v.length;i+=3){const X=q.v[i],Y=q.v[i+1],Z=q.v[i+2],g=1+am*(sin(X*5+w)*sin(Y*6+w*2)+sin(Z*7+w*3)*cos(X*4-w)*.8),f=k>1.9?1:.74+.26*Y+.12*sin(Z*6+w)*sin(X*5),px=X*a*g,py=Y*b*g,pz=Z*c*g;dot_(x+px,y+py*o-pz*s,z+py*s+pz*o,f,px,py,pz,m)}if(B.first)for(const j of q.ix)B.i.push(n0+j)}
+  function limb2(a,b,r1,r2,colr,n,k){ink_(colr,k);const d=[b[0]-a[0],b[1]-a[1],b[2]-a[2]],l=Math.hypot(...d)||1;for(let i=0;i<3;i++)d[i]/=l;const id=B.l++;if(B.first)B.ref[id]=Math.abs(d[0])<.75?0:1;const u=B.ref[id]?[0,1,0]:[1,0,0],e=[d[1]*u[2]-d[2]*u[1],d[2]*u[0]-d[0]*u[2],d[0]*u[1]-d[1]*u[0]],m=Math.hypot(...e)||1;for(let i=0;i<3;i++)e[i]/=m;const f=[d[1]*e[2]-d[2]*e[1],d[2]*e[0]-d[0]*e[2],d[0]*e[1]-d[1]*e[0]];
+    const i2=B.l++,big=B.first?B.ref[i2]=Math.max(r1,r2):B.ref[i2],tip=r2<.02,bone=hard(colr)||tip,S=D?(tip?5:big>.16?8:big>.07?6:5):tip?3:4,T_=D?(tip?3:big>.09?4:2):1,n0=B.p.length/3,bend=tip?l*.13:0,bu=bone?0:big>.09?.3:.12;B.o+=1.3;
+    // ends are rounded off; flesh swells in the middle like a muscle, horns curve
+    const row=(t,r,g)=>{const q=bend*sin(t*3.14),cx=a[0]+d[0]*l*t,cy=a[1]+d[1]*l*t+(Math.abs(d[1])<.8?q:0),cz=a[2]+d[2]*l*t-(Math.abs(d[1])<.8?0:q);for(let i=0;i<S;i++){const A=i/S*TAU,c_=cos(A),s_=sin(A);dot_(cx+(e[0]*c_+f[0]*s_)*r,cy+(e[1]*c_+f[1]*s_)*r,cz+(e[2]*c_+f[2]*s_)*r,g,c_*r,t*l,s_*r,bone?0:1)}};
+    let rows=0;const go=(t,r,g)=>{row(t,r,g);rows++};if(!tip)go(-r1*.75/l,r1*.55,.85);for(let i=0;i<=T_;i++){const t=i/T_,r=r1+(r2-r1)*t;go(t,tip?Math.max(.004,r1*Math.pow(1-t,.8)):r*(1+bu*Math.pow(sin(Math.min(1,t*1.25)*3.14),1)*(t<.8?1:0)),tip?.55+.5*t:.9+.16*sin(t*9+B.o))}if(!tip)go(1+r2*.75/l,r2*.55,.85);
+    const c0=B.p.length/3;dot_(a[0]-d[0]*(tip?0:r1),a[1]-d[1]*(tip?0:r1),a[2]-d[2]*(tip?0:r1),.8,0,0,0,bone?0:1);const e1=tip?0:r2;dot_(b[0]+d[0]*e1,b[1]+d[1]*e1,b[2]+d[2]*e1,1,0,l,0,bone?0:1);
+    if(B.first){for(let j=0;j<rows-1;j++)for(let i=0;i<S;i++){const q=(i+1)%S,A=n0+j*S+i,b_=n0+j*S+q;B.i.push(A,b_,b_+S,A,b_+S,A+S)}for(let i=0;i<S;i++){const q=(i+1)%S,z=n0+(rows-1)*S;B.i.push(c0,n0+q,n0+i,c0+1,z+i,z+q)}}}
+  function lump(x,y,z,a,b,c,colr,rx=0,hi=0,k=1){if(B)return lump2(x,y,z,a,b,c,colr,rx,k);ink_(colr,k);const q=ICO[hi],s=sin(rx),o=cos(rx),v=i=>{const X=q[i]*a,Y=q[i+1]*b,Z=q[i+2]*c;return[x+X,y+Y*o-Z*s,z+Y*s+Z*o]};for(let i=0;i<q.length;i+=9)tri(v(i),v(i+3),v(i+6))}
+  function limb(a,b,r1,r2,colr,n=5,k=1){if(B)return limb2(a,b,r1,r2,colr,n,k);ink_(colr,k);const d=[b[0]-a[0],b[1]-a[1],b[2]-a[2]],l=Math.hypot(...d)||1;for(let i=0;i<3;i++)d[i]/=l;const u=Math.abs(d[1])>.9?[1,0,0]:[0,1,0],e=[d[1]*u[2]-d[2]*u[1],d[2]*u[0]-d[0]*u[2],d[0]*u[1]-d[1]*u[0]],m=Math.hypot(...e);for(let i=0;i<3;i++)e[i]/=m;const f=[d[1]*e[2]-d[2]*e[1],d[2]*e[0]-d[0]*e[2],d[0]*e[1]-d[1]*e[0]],ring=(o,r)=>Array.from({length:n},(_,i)=>{const t=i/n*TAU;return[0,1,2].map(j=>o[j]+(e[j]*cos(t)+f[j]*sin(t))*r)}),A=ring(a,r1),B_=ring(b,r2);
     for(let i=0;i<n;i++){const j=(i+1)%n;tri(A[i],A[j],B_[j]);if(r2>.02)tri(A[i],B_[j],B_[i])}}
   const spike=(x,y,z,dx,dy,dz,r,c)=>limb([x,y,z],[x+dx,y+dy,z+dz],r,.005,c||BONE,4);
   const BONE='#e6dcc0',SKIN='#b9a6a0',RAW='#8a1a1c',DARK='#2a1a22',GUM='#5a0e14';
-  const eye=(x,y,z,r,c='#ffd23a')=>{const s=Math.sign(x)||1;lump(x*1.12,y+r*.5,z-r*.7,r*2.1,r*1.9,r*1.6,'#120609');lump(x*1.22+s*r*.3,y+r*.7,z+r*.55,r*1.15,r*.85,r,c,0,0,3.2)};
+  const eye=(x,y,z,r,c='#ffd23a')=>{const s=Math.sign(x)||1;if(B){if(D)lump(x*1.08,y+r*.25,z-r*.5,r*1.9,r*1.35,r*1.7,'#1a070a');lump(x*1.16+s*r*.25,y+r*.2,z+r*.75,r*1.05,r*.5,r*.75,c==='#ffffff'?'#ffd0d8':c,0,0,2.1);if(D){lump(x*1.16+s*r*.3,y+r*.2,z+r*1.4,r*.16,r*.46,r*.2,'#120609');limb([x*.55,y+r*.35,z+r*1.15],[x*1.3+s*r*1.3,y+r*1.75,z-r*.3],r*.62,r*.5,'#3a1a1e',5)}return}lump(x*1.12,y+r*.5,z-r*.7,r*2.1,r*1.9,r*1.6,'#120609');lump(x*1.22+s*r*.3,y+r*.7,z+r*.55,r*1.15,r*.85,r,c,0,0,3.2)};
   // a leg: hip, where in its stride it is, how far it swings, how high it lifts, how far out the foot lands, which way the joint bends
-  function leg(x,y,z,f,sw,up,out,r,c,bend,claw=.34){const s=Math.sign(x)||1,F=[x+s*out,Math.max(.04,up*sin(f)),z+sw*cos(f)],J=[x+s*out*.75,(y+F[1])*.56+.12,(z+F[2])/2+bend];limb([x,y,z],J,r,r*.62,c);limb(J,F,r*.66,r*.3,c);for(const q of[-.5,0,.5])spike(F[0],F[1]+.05,F[2],q*claw*.8,-.04,claw,r*.22)}
+  function foot(f,sw,up){let u=f/TAU%1;if(u<0)u++;const d=.42;if(u<d)return[sw*(1-2*u/d),0,0];const q=(u-d)/(1-d),e=q*q*(3-2*q);return[sw*(2*e-1),up*sin(q*3.1416)*(1.25-.4*q),sin(q*3.1416)]}
+  function leg(x,y,z,f,sw,up,out,r,c,bend,claw=.34){const s=Math.sign(x)||1,[fz,fy,tk]=foot(f,sw*1.3,up*1.15),F=[x+s*out,.06+fy,z+fz],b=bend||.12,A=[x+s*out*.95,.06+fy+y*(.2+.1*tk),z+fz-y*(b>0?.17:.13)-tk*.1],H=[x,y,z],J=[x+s*out*.72,(y+A[1])*.5+y*.05*(1+tk),(z+A[2])/2+b*1.15+tk*.12];lump(x*.94,y,z,r*1.35,r*1.5,r*1.6,c,0,1);limb(H,J,r*1.12,r*.64,c);limb(J,A,r*.72,r*.36,c);limb(A,F,r*.38,r*.3,c);lump(F[0],F[1]+.02,F[2]+.06,r*.5,r*.32,r*.75,c);
+    for(const q of[-.5,0,.5])spike(F[0]+q*r*.7,F[1]+.03,F[2]+r*.5,q*claw*.8,-.05-.12*tk,claw,r*.24)}
   // a jaw that opens in two: teeth all the way round
   function maw(x,y,z,w,h,l,c,open,n=5){w*=1.35;h*=1.25;l*=1.15;open*=1.2;lump(x,y+h*.35,z,w,h*.6,l,c,-open*.5,0);lump(x,y-h*.3-open*.22,z-l*.05,w*.86,h*.34,l*.92,c,open*.6,0);lump(x,y-open*.06,z+l*.2,w*.7,h*.3+open*.12,l*.6,GUM,0,0,1.3);
+    if(B&&D)for(let i=0;i<n-1;i++){const t=((i+.5)/(n-1)-.5)*2,X=x+t*w*.62,Z=z+l*(1-.5*t*t)*.72;spike(X,y+h*.14+open*.1,Z,0,-h*.45-open*.1,.02,w*.075,'#c9b98a');spike(X,y-h*.26-open*.3,Z,0,h*.42+open*.08,.02,w*.075,'#c9b98a')}
     for(let i=0;i<n;i++){const t=(i/(n-1)-.5)*2,X=x+t*w*.8,Z=z+l*(1-.5*t*t)*.9;spike(X,y+h*.12+open*.1,Z,0,-h*.7-open*.16,.08,w*.1);spike(X*.94+x*.06,y-h*.28-open*.34,Z*.99,0,h*.62+open*.12,.06,w*.1)}}
   const ribs=(y,z,w,h,n,gap)=>{for(let i=0;i<n;i++)for(const s of[-1,1]){const Z=z-i*gap;limb([s*w*.25,y+h*.95,Z],[s*w*1.04,y+h*.25,Z+.05],.05,.05,BONE,4);limb([s*w*1.04,y+h*.25,Z+.05],[s*w*.55,y-h*.75,Z+.1],.05,.02,BONE,4)}};
-  const spine=(y,z0,z1,n,h)=>{for(let i=0;i<n;i++){const t=i/(n-1);spike(0,y+sin(t*3.1)*.12,z0+(z1-z0)*t,0,h*(.6+.5*sin(t*3.1)),-h*.5,.08)}};
+  // how high the back is at a point, so spines grow out of it and ride with it
+  const back=(z,y)=>{let h=-9;if(B)for(const[ex,ey,ez,a,b,c,rx]of B.e){const s=sin(rx),o=cos(rx),d=z-ez,k=1-(ex/a)*(ex/a);if(k<=0)continue;const A=o*o/b/b+s*s/c/c,H=d*s*o*(1/b/b-1/c/c),C=d*d*(s*s/b/b+o*o/c/c)-k,q=H*H-A*C;if(q>0)h=Math.max(h,ey+(-H+Math.sqrt(q))/A)}return h>-9?h-.06:y};
+  const spine=(y,z0,z1,n,h)=>{for(let i=0;i<n;i++){const t=i/(n-1);spike(0,back(z0+(z1-z0)*t,y+sin(t*3.1)*.12),z0+(z1-z0)*t,0,h*(.6+.5*sin(t*3.1)),-h*.5,.08)}};
   // ---- the kinds. t runs 0..2pi once per stride ----
   const KINDS={
     // Howler: a skinned hound with a face like a split hand
@@ -28,7 +48,7 @@ const Beast=(()=>{
       leg(.38,1.3+b,.75,t,.85,.5,.22,.16,SKIN,-.35);leg(-.38,1.3+b,.75,t+.7,.85,.5,.22,.16,SKIN,-.35);leg(.34,1.15+b,-1.1,t+3.1,.9,.5,.2,.19,SKIN,.42);leg(-.34,1.15+b,-1.1,t+3.8,.9,.5,.2,.19,SKIN,.42)},
     // Skitter: a pale hand-sized head on far too many legs
     biker(t){const b=.06*sin(t*2);lump(0,.78+b,-.45,.36,.34,.55,'#7d8a4a',0,1,1.1);lump(0,.84+b,.2,.28,.26,.34,SKIN);maw(0,.84+b,.52,.22,.26,.26,SKIN,.5,4);for(const[x,y]of[[.1,1.1],[-.1,1.1],[.2,1.02],[-.2,1.02],[0,1.16]])eye(x,y+b,.45,.045,'#ff4a2a');
-      for(let i=0;i<3;i++)for(const s of[-1,1]){const f=t+i*2.1+(s>0?3.14:0),F=[s*(1.15-.1*i),Math.max(.02,.35*sin(f)),.55-i*.62+.34*cos(f)],J=[s*.72,1.35+b,.38-i*.45];limb([s*.18,.82+b,.25-i*.3],J,.07,.05,DARK,4);limb(J,F,.055,.012,BONE,4)}},
+      for(let i=0;i<3;i++)for(const s of[-1,1]){const f=t+i*2.1+(s>0?3.14:0),F=[s*(1.15-.1*i),Math.max(.02,.35*sin(f)),.55-i*.62-.42*cos(f)],J=[s*.72,1.35+b,.38-i*.45];limb([s*.18,.82+b,.25-i*.3],J,.07,.05,DARK,4);limb(J,F,.055,.012,BONE,4)}},
     // Spitter: starved, upright, a throat full of acid
     gunner(t){const b=.14*sin(t*2);lump(0,1.35+b,-.75,.5,.5,.7,SKIN,.25,1);lump(0,1.85+b,.1,.46,.62,.62,SKIN,-.5,1);ribs(1.85+b,.6,.48,.5,3,.3);spine(2.35+b,.2,-1.3,6,.55);limb([0,2.25+b,.4],[0,2.75+b,1],.22,.17,SKIN,6);lump(0,2.42+b,.98,.36+.05*sin(t),.44,.36,'#8fe03a',0,1,1.7);maw(0,2.95+b,1.35,.3,.36,.5,SKIN,.55,5);for(const s of[-1,1]){eye(s*.2,3.24+b,1.35,.085,'#c8ff4a');spike(s*.4,2.2+b,-.2,s*.7,.6,-.5,.1)}
       leg(.42,1.9+b,.35,t,.9,.5,.5,.14,SKIN,-.5,.5);leg(-.42,1.9+b,.35,t+3.14,.9,.5,.5,.14,SKIN,-.5,.5);leg(.36,1.3+b,-.9,t+3.5,.85,.4,.25,.19,SKIN,.45);leg(-.36,1.3+b,-.9,t+.4,.85,.4,.25,.19,SKIN,.45)},
@@ -38,7 +58,7 @@ const Beast=(()=>{
     // Mite: a mouth that learned to run. They come in handfuls
     mite(t){const b=.05*sin(t*2);lump(0,.5+b,-.1,.34,.32,.42,'#a84a4a',0,1,1.1);maw(0,.5+b,.3,.24,.26,.24,'#a84a4a',.6,4);for(const s of[-1,1]){eye(s*.14,.78+b,.25,.06,'#fff0a0');leg(s*.24,.45+b,.05,t+(s>0?3.14:0),.4,.25,.18,.08,DARK,-.1,.16)}limb([0,.5+b,-.4],[.14*sin(t),.75+b,-.95],.07,.01,RAW,4)},
     // Pouncer: all thigh. It crosses the gap in one jump
-    leaper(t){const b=.12*sin(t),M='#5f7a4a';lump(0,1.2+b,-.3,.5,.46,.95,M,.25,1);lump(0,1.45+b,.5,.42,.4,.5,M,0,1);spine(1.65+b,.5,-1.2,6,.4);maw(0,1.5+b,1,.42,.34,.42,M,.5+.2*sin(t),6);for(const s of[-1,1]){eye(s*.34,1.9+b,.8,.13,'#ff5a2a');const K=[s*1.15,2.15+b,-.9],F=[s*.95,Math.max(.05,.4*sin(t)),-.35+.5*cos(t)];limb([s*.35,1.1+b,-.8],K,.3,.2,M,6);limb(K,[s*1.05,.75+b*.5,-1.5],.19,.1,M);limb([s*1.05,.75+b*.5,-1.5],F,.1,.06,BONE,4);spike(F[0],F[1]+.05,F[2],0,0,.5,.09);
+    leaper(t){const b=.12*sin(t),M='#5f7a4a';lump(0,1.2+b,-.3,.5,.46,.95,M,.25,1);lump(0,1.45+b,.5,.42,.4,.5,M,0,1);spine(1.65+b,.5,-1.2,6,.4);maw(0,1.5+b,1,.42,.34,.42,M,.5+.2*sin(t),6);for(const s of[-1,1]){eye(s*.34,1.9+b,.8,.13,'#ff5a2a');const K=[s*1.15,2.15+b,-.9],F=[s*.95,Math.max(.05,.4*sin(t)),-.35-.6*cos(t)];limb([s*.35,1.1+b,-.8],K,.3,.2,M,6);limb(K,[s*1.05,.75+b*.5,-1.5],.19,.1,M);limb([s*1.05,.75+b*.5,-1.5],F,.1,.06,BONE,4);spike(F[0],F[1]+.05,F[2],0,0,.5,.09);
       const E=[s*.95,1.3+b,1.15],H=[s*.5,.9+b+.2*sin(t),1.9];limb([s*.36,1.4+b,.6],E,.13,.1,M);limb(E,H,.1,.06,BONE,4);spike(...H,-s*.1,-.75,.35,.12)}},
     // Broodmother: a bag of young on legs
     mother(t){const b=.1*sin(t*2),g=1+.05*sin(t*2+1),M='#9a6a74';lump(0,2.2+b,-1.2,1.5*g,1.45*g,1.9*g,'#b85a62',0,1,1.15);for(let i=0;i<9;i++){const a=i*2.4,y=.35+.12*i,r=Math.sqrt(Math.max(.1,1-Math.pow(y-.8,2)));lump(cos(a)*1.3*r,1.5+b+y,-1.2+sin(a)*1.6*r,.36*g,.36*g,.36*g,i%2?'#ffb08a':'#ff8a7a',0,0,2)}lump(0,1.7+b,.9,.75,.7,.9,M,0,1);limb([0,1.9+b,1.5],[0,2.1+b,2],.42,.34,M,6);maw(0,2.1+b,2.5,.5,.5,.65,M,.5+.2*sin(t),6);for(const s of[-1,1]){for(const i of[0,1,2])eye(s*(.16+.15*i),2.55+b-.1*i,2.5-.15*i,.075,'#ffe08a');
@@ -54,7 +74,7 @@ const Beast=(()=>{
     // Brute: a wall of muscle on its knuckles, with no eyes worth the name
     brute(t){const b=.16*sin(t),M='#8d7a80';lump(0,2.5+b,.5,1.35,1.2,1.3,M,-.2,1);lump(0,1.9+b,-1.3,.95,.95,1.3,M,.25,1);lump(0,2.35+b,1.45,.8,.7,.5,RAW,0,0);ribs(2.3+b,1.6,.85,.75,3,.34);spine(3.5+b,1.1,-2.2,8,.95);for(const s of[-1,1]){lump(s*1.25,2.85+b,.75,.72,.7,.72,M);for(const q of[0,1,2])spike(s*(1.3+.2*q),3.2+b-.25*q,.7-.4*q,s*.5,.75,-.2,.16)}
       maw(0,2.35+b,2.35,.62,.72,.75,M,.5+.15*sin(t*2),7);for(const s of[-1,1]){eye(s*.38,2.86+b,2.5,.1,'#ff3a1e');eye(s*.2,2.98+b,2.5,.07,'#ff3a1e');limb([s*.5,2.9+b,2],[s*1.25,3.3+b,2.5],.24,.16,BONE,5);spike(s*1.25,3.3+b,2.5,-s*.1,.3,1,.16)}
-      for(const[s,f]of[[1,0],[-1,.9]]){const F=[s*1.5,Math.max(.1,.7*sin(t+f)),1.5+1.15*cos(t+f)],J=[s*1.85,1.5+b,.7+.5*cos(t+f)];limb([s*1.3,2.7+b,.8],J,.46,.36,M,6);limb(J,F,.44,.34,M,6);lump(F[0],F[1]+.2,F[2],.42,.34,.46,RAW);for(const q of[-.24,0,.24])spike(F[0]+q,F[1]+.15,F[2]+.3,0,-.1,.5,.1)}leg(.65,1.8+b,-1.5,t+3.3,.95,.5,.25,.4,M,.5,.5);leg(-.65,1.8+b,-1.5,t+4.2,.95,.5,.25,.4,M,.5,.5)},
+      for(const[s,f]of[[1,0],[-1,.9]]){const F=[s*1.5,Math.max(.1,.7*sin(t+f)),1.5-1.3*cos(t+f)],J=[s*1.85,1.5+b,.7-.55*cos(t+f)];limb([s*1.3,2.7+b,.8],J,.46,.36,M,6);limb(J,F,.44,.34,M,6);lump(F[0],F[1]+.2,F[2],.42,.34,.46,RAW);for(const q of[-.24,0,.24])spike(F[0]+q,F[1]+.15,F[2]+.3,0,-.1,.5,.1)}leg(.65,1.8+b,-1.5,t+3.3,.95,.5,.25,.4,M,.5,.5);leg(-.65,1.8+b,-1.5,t+4.2,.95,.5,.25,.4,M,.5,.5)},
     // Shellback: nothing gets through the plates
     plated(t,bare){const b=.07*sin(t*2),S1='#8fa0a6',S2='#5c6b74';if(bare){lump(0,1.55+b,-.3,1.05,.95,1.9,RAW,0,1,1.5);ribs(1.6+b,1.1,1,.85,6,.45);for(const[x,y,z]of[[.5,2.2,.4],[-.4,2.3,-.5],[.3,2.2,-1.2]])lump(x,y+b,z,.3,.22,.34,'#d8484a')}
       else{lump(0,1.5+b,-.3,1.25,1,2,DARK,0,1);for(let i=0;i<5;i++){const z=1.35-i*.8,r=1.3+.22*sin(i*.8+.4);lump(0,1.75+b,z,r*1.06,1.02+.14*sin(i*.8+.3),.56,i%2?S2:S1,-.25,1);for(const s of[-1,0,1])spike(s*r*.72,2.3+b+(s?0:.42),z-.1,s*.35,.5,-.35,.17)}for(const s of[-1,1])lump(s*1.25,1.15+b,-.3,.2,.42,1.9,S1)}
@@ -71,22 +91,44 @@ const Beast=(()=>{
     hauler(t){const b=.1*sin(t*2),M='#6f6a5c';lump(0,2.7+b,2.2,1.5,1.45,2.3,M,0,1);lump(0,2.9+b,-1.4,1.9,1.8,2.9,M,0,1);lump(0,2.5+b,-4.4,1.2,1.2,1.6,M,0,1);lump(0,1.9+b,-1.2,1.6,1.3,2.6,RAW,0,1,1.2);for(let i=0;i<9;i++)spike(0,4.2+b+.5*sin(i*.38),3-i*1,0,1,-.5,.28);for(const s of[-1,1])for(const[y,z,c]of[[3.4,-.5,'#e0b04a'],[2.9,-2.2,'#4f8d86'],[3.5,-2.8,'#c2452d'],[2.6,.3,'#e0b04a']])lump(s*1.6,y+b,z,.5,.5,.5,c,.4,0,1.2);
       limb([0,3+b,3.8],[0,2.9+b,5],.9,.7,M,7);maw(0,2.8+b,5.7,.95,1,1.2,M,.6+.2*sin(t),9);for(const s of[-1,1]){eye(s*.7,3.7+b,5.7,.14,'#ffe08a');eye(s*.85,3.4+b,5.3,.1,'#ffe08a');limb([s*.7,2.5+b,5.2],[s*1.7,2+b,6.4],.26,.16,BONE);spike(s*1.7,2+b,6.4,-s*.6,.5,1,.16)}for(let i=0;i<3;i++)for(const s of[-1,1])leg(s*1.3,2.4+b,3-i*3,t+i*2.1+(s>0?3.14:0),1,.6,.55,.5,M,.2,.6)},
     // the Titan: most of a graveyard, moving
-    rig(t){const A='#7b6a70',Z=[6.5,3.2,0,-3.2,-6.4,-9.4];Z.forEach((z,i)=>{const b=.28*sin(t-i*.8),r=i===5?1.5:2.3-.1*Math.abs(i-2),x=.3*sin(t-i*.9);lump(x,3.1+b,z,r,r*.92,2.1,i%2?A:'#5d4d56',0,1);lump(x,3.5+b,z+.3,r*1.1,r*.88,.85,'#cfc3a6',-.3,1,.8);ribs(3+b,z+.4,r*.98,r*.9,2,.8);for(const s of[-1,1]){spike(x+s*r*.8,4.4+b,z,s*1.3,1.5,-.6,.32);const f=t*1+i*1.7+(s>0?3.14:0),F=[x+s*4,Math.max(.05,1.1*sin(f)),z+1.3*cos(f)],J=[x+s*3.5,3.7+b,z+.5*cos(f)];limb([x+s*r*.7,2.8+b,z],J,.5,.36,DARK,6);limb(J,F,.36,.05,BONE,5)}});
+    rig(t){const A='#7b6a70',Z=[6.5,3.2,0,-3.2,-6.4,-9.4];Z.forEach((z,i)=>{const b=.28*sin(t-i*.8),r=i===5?1.5:2.3-.1*Math.abs(i-2),x=.3*sin(t-i*.9);lump(x,3.1+b,z,r,r*.92,2.1,i%2?A:'#5d4d56',0,1);lump(x,3.5+b,z+.3,r*1.1,r*.88,.85,'#cfc3a6',-.3,1,.8);ribs(3+b,z+.4,r*.98,r*.9,2,.8);for(const s of[-1,1]){spike(x+s*r*.8,4.4+b,z,s*1.3,1.5,-.6,.32);const f=t*1+i*1.7+(s>0?3.14:0),F=[x+s*4,Math.max(.05,1.1*sin(f)),z-1.3*cos(f)],J=[x+s*3.5,3.7+b,z+.5*cos(f)];limb([x+s*r*.7,2.8+b,z],J,.5,.36,DARK,6);limb(J,F,.36,.05,BONE,5)}});
       const b=.28*sin(t);limb([0,3.1+b,7.6],[0,3.2+b,9],1.9,1.9,A,9);lump(0,3.2+b,9.3,1.55,1.55,.6,GUM,0,1,1.6);lump(0,3.2+b,9.75,.8,.8,.3,'#ff6a2a',0,0,2.6);for(let i=0;i<14;i++){const a=i/14*TAU,o=.25*sin(t*2);spike(cos(a)*1.85,3.2+b+sin(a)*1.85,9,-cos(a)*(.75-o),-sin(a)*(.75-o),1.5,.24);spike(cos(a)*1.3,3.2+b+sin(a)*1.3,9.4,-cos(a)*.6,-sin(a)*.6,.5,.14)}for(const s of[-1,1])for(let i=0;i<4;i++)eye(s*(1.1+.28*i),4.9+b-.34*i,8.5-.1*i,.2-.02*i,'#ff3a1e');limb([0,3+b,-10.5],[1.2*sin(t),2.4,-13.5],1,.1,A,6)},
     // Spitter nest: throats growing out of a mound
     turret(t){lump(0,.5,0,1.25,.75,1.25,RAW,0,1);lump(.5,.9,-.4,.6,.5,.6,SKIN);for(const[x,h,s]of[[-.45,1.5,0],[.45,1.8,2],[0,2.3,4]]){const w=.14*sin(t+s);limb([x*.7,.8,-.1],[x+w,h,.35],.3,.2,SKIN,6);limb([x+w,h,.35],[x+w*1.4,h+.12,1.1],.22,.24,SKIN,6);lump(x+w*1.4,h+.12,1.25,.24,.24,.2,'#8fe03a',0,0,2.6);for(let i=0;i<5;i++){const a=i/5*TAU;spike(x+w*1.4+cos(a)*.22,h+.12+sin(a)*.22,1.15,cos(a)*.08,sin(a)*.08,.42,.06)}eye(x+w,h+.3,.5,.09,'#c8ff4a')}},
     // the Heart: still beating
     depot(t){const g=1+.07*Math.max(0,sin(t))+.05*Math.max(0,sin(t-.9));lump(0,2.9,0,2.1*g,2.4*g,2*g,'#b0201f',.1,1,1.3);lump(.9,4.3,.2,1*g,1.1*g,1*g,'#8a1a1c',0,1,1.3);lump(-.9,4.5,-.1,.9*g,1*g,.9*g,'#c2352f',0,1,1.3);for(const[x,z]of[[1,.3],[-.8,.5],[.1,-1]])limb([x*.6,5,z*.6],[x*1.6,7,z*1.6],.45,.3,'#6a1a2a',6);for(let i=0;i<7;i++){const a=i/7*TAU;limb([cos(a)*1.9*g,3.4,sin(a)*1.8*g],[cos(a+.3)*1.9*g,1.6,sin(a+.3)*1.8*g],.1,.07,'#ff7a5a',4,1.8);limb([cos(a)*1.3,1.2,sin(a)*1.3],[cos(a)*3.3,.05,sin(a)*3.3],.4,.12,RAW,5)}},
   };
-  const made={};
-  function shape(k,i){const l=made[k]||(made[k]=[]);if(l[i])return l[i];P=[];K_=[];seed=4711;const bare=k==='bare';KINDS[bare?'plated':k](i/N*TAU,bare);const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(P,3));g.setAttribute('color',l.find(q=>q)?l.find(q=>q).attributes.color:new T.Float32BufferAttribute(K_,3));g.computeVertexNormals();g.computeBoundingSphere();return l[i]=g}
+  // ---- poses. A kind has N of them, near and far versions; a mesh shows one on its way to the next, so the stride is smooth at any speed ----
+  const made={},base={},geos={};
+  function data(k,i,d){const key=k+d,l=made[key]||(made[key]=[]);if(l[i])return l[i];const b0=base[key];seed=4711;D=d;B={p:[],c:[],s:[],i:[],e:[],o:0,l:0,first:!b0,ref:b0?b0.ref:[]};const bare=k==='bare';KINDS[bare?'plated':k](i/N*TAU,bare);const q=B;B=null;
+    const g=new T.BufferGeometry(),pos=new T.Float32BufferAttribute(q.p,3);if(!b0){base[key]={ref:q.ref,c:new T.Float32BufferAttribute(q.c,3),s:new T.Float32BufferAttribute(q.s,4),i:new T.Uint16BufferAttribute(q.i,1)}}
+    g.setAttribute('position',pos);g.setIndex(base[key].i);g.computeVertexNormals();const n=g.attributes.normal.array,a=new Int8Array(pos.count*4);for(let j=0;j<pos.count;j++)for(let c=0;c<3;c++)a[j*4+c]=Math.round(n[j*3+c]*127);g.computeBoundingSphere();return l[i]={p:pos,n:new T.BufferAttribute(a,4,true),b:g.boundingSphere}}
+  function shape(k,i,d=1){const key=k+d,l=geos[key]||(geos[key]=[]);if(l[i])return l[i];const A=data(k,i,d),Z=data(k,(i+1)%N,d),o=base[key],g=new T.BufferGeometry();g.setIndex(o.i);g.setAttribute('position',A.p);g.setAttribute('normal',A.n);g.setAttribute('aP2',Z.p);g.setAttribute('aN2',Z.n);g.setAttribute('color',o.c);g.setAttribute('sk',o.s);g.boundingSphere=A.b.clone();g.boundingSphere.radius*=1.25;return l[i]=g}
+  // wet skin: blotches, veins, pores and a sheen. Each monster has its own copy so each can be in its own place in its stride
+  const TEX=Car.US.uTex.value;
+  function hide_(c){const m=patch(new T.MeshStandardMaterial({vertexColors:true,color:c,metalness:0})),was=m.onBeforeCompile;m.R={uMix:{value:0},uRun:{value:new T.Vector2()}};
+    m.onBeforeCompile=(s,r)=>{was.call(m,s,r);Object.assign(s.uniforms,m.R,{uTex:{value:TEX}});
+      s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nattribute vec3 aP2;attribute vec4 aN2;attribute vec4 sk;uniform float uMix;uniform vec2 uRun;varying vec4 vS;').replace('#include <beginnormal_vertex>','vec3 objectNormal=normalize(mix(normal,aN2.xyz,uMix));')
+        .replace('#include <begin_vertex>','vec3 transformed=mix(position,aP2,uMix);vS=sk;{float h=smoothstep(.35,1.5,transformed.y);transformed.y+=h*uRun.x*(.16-.05*transformed.z*transformed.z);transformed.z*=1.-uRun.x*.07+uRun.y*.07;transformed.y*=1.-uRun.y*.09*h;}');
+      s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nvarying vec4 vS;uniform sampler2D uTex;').replace('#include <color_fragment>',`#include <color_fragment>
+vec3 tA=texture2D(uTex,vS.xy*.55+vS.z*.31).rgb,tB=texture2D(uTex,vS.zy*1.3+vS.x*.47+.3).rgb;float glow_=max(max(vColor.r,vColor.g),vColor.b),fl=vS.w*(1.-smoothstep(1.3,1.8,glow_));
+float ve=1.-smoothstep(.0,.05,abs(tA.r-.5)),v2=1.-smoothstep(0.,.045,abs(tB.r-.46));vec3 sk0=diffuseColor.rgb;sk0*=.68+.5*tA.r+.24*(tB.g-.5);sk0=mix(sk0,sk0*vec3(.5,.2,.26),(ve*.75+v2*.4)*fl);sk0=mix(sk0,sk0*vec3(1.15,.62,.58),smoothstep(.62,.9,tB.r)*.6*fl);sk0*=mix(1.-.3*smoothstep(.6,.9,tB.g),1.,fl);diffuseColor.rgb=mix(sk0,diffuseColor.rgb,smoothstep(1.5,2.2,glow_));`)
+        .replace('#include <roughnessmap_fragment>','float roughnessFactor=clamp(mix(.5,.3+.34*tA.r,fl)+(tB.g-.5)*.2,.12,1.);')
+        .replace('#include <normal_fragment_maps>','{float hg=(tB.g*.45+tB.r*.35+ve*.5*fl+v2*.25*fl)*(.6+.4*fl);vec3 sx=dFdx(-vViewPosition),sy=dFdy(-vViewPosition),r1=cross(sy,normal),r2=cross(normal,sx);float de=dot(sx,r1)*faceDirection;normal=normalize(abs(de)*normal-sign(de)*(dFdx(hg)*r1+dFdy(hg)*r2)*.022*clamp(1.4-length(vViewPosition)*.03,0.,1.));}')
+        .replace('#include <emissivemap_fragment>','totalEmissiveRadiance+=diffuseColor.rgb*smoothstep(1.2,2.,glow_)*.3+vColor.rgb*.04;')};
+    m.customProgramCacheKey=()=>'beast';Light.skin(m);Car.track(m);return m}
   // made ahead of time, one a tick, so nothing stutters when a new kind turns up
-  {const l=[];for(const k of['buggy','biker','mite','leaper','mother','worm','wailer','gunner','bomber','brute','flamer','plated','bare','gyro','harpoon','turret','depot','magpie','hauler','rig'])for(let i=0;i<N;i++)l.push([k,i]);const go=()=>{const q=l.shift();if(q){shape(...q);setTimeout(go,25)}};setTimeout(go,600)}
+  {const l=[];for(const k of['buggy','biker','mite','leaper','mother','worm','wailer','gunner','bomber','brute','flamer','plated','bare','gyro','harpoon','turret','depot','magpie','hauler','rig'])for(const d of[1,0])for(let i=0;i<N;i++)l.push([k,i,d]);const go=()=>{const q=l.shift();if(q){shape(...q);let ms=12;try{if(G.mode==="run")ms=30}catch(e){}setTimeout(go,ms)}};setTimeout(go,600)}
   const keyOf=e=>e.type==='plated'&&e.bare?'bare':e.type;
   // called once a step for everything alive. Racers are the only ones still in cars
   function pose(e,dt){
     if(e.car){if(e.m.geometry!==CAR[e.type])e.m.geometry=CAR[e.type];return}
-    const K=e.K,v=Math.hypot(e.vx,e.vz),run_=K.still?.55:K.fly?2.1:K.road?clamp(v/11,.25,1.6):v<.6?0:clamp(v/8.5,.35,3.3);e.gp=((e.gp??e.ph)+dt*run_)%1;const g=shape(keyOf(e),Math.min(N-1,e.gp*N|0));if(e.m.geometry!==g)e.m.geometry=g;
+    const K=e.K,v=Math.hypot(e.vx,e.vz),st=K.still?.55:K.fly?2.1:K.road?clamp(v/11,.25,1.6):v<.6?0:Math.min(4.3,(.9+v*.062)*(K.r>2?.72:K.r<1.1?1.25:1));e.gp=((e.gp??e.ph)+dt*st)%1;
+    const u=e.gp*N,i=Math.min(N-1,u|0),far=Math.hypot(e.x-p.x,e.z-p.z)>(e.m.scale.x*K.r>2.5?75:42)*(G.foes.length>12?.62:1),g=shape(keyOf(e),i,far?0:1),M=e.m.material.R;if(e.m.geometry!==g)e.m.geometry=g;
+    // one bound a stride: gathered, then stretched out flat. The faster it goes the lower and longer it runs
+    if(M){const q=K.still||K.fly||K.road?0:clamp(v/34,0,1),w=e.gp*TAU;M.uMix.value=u-i;M.uRun.value.set(q*sin(w+.6)+(v<.6&&!K.fly?.35*sin(G.t*2.3+e.ph):0),q*.8);if(q>0&&!(e.tum>0)){e.m.position.y+=q*Math.min(.3,K.r*.12)*(.5+.5*sin(w*1+2.2));e.m.rotation.x+=q*.075*cos(w+.6);e.m.rotation.z-=clamp(e.w||0,-1.5,1.5)*.13*q;
+      // a claw full of dirt every time the hind feet hit
+      if(w<(e.lw||0)&&!far&&v>12)for(let n=0;n<4;n++)puff(e.x-Math.sin(e.h)*K.r*.7+rr2(.6),e.y+.15,e.z-Math.cos(e.h)*K.r*.7+rr2(.6),{life:.5,vx:e.vx*.45+rr2(3),vz:e.vz*.45+rr2(3),vy:3+Math.random()*3,g:13,s:.16,s1:.3,a:.9,c:'#5d3d2a'});e.lw=w}}
     // clawing out of the ground
     if(e.rise>0){e.rise-=dt;const q=Math.max(0,e.rise)/.5;e.m.position.y-=q*q*(K.r*1.5);if(Math.random()<dt*50)puff(e.x+rr2(1.4),e.y+.3,e.z+rr2(1.4),{life:.8,s:.7,s1:3,a:.6,vy:3+Math.random()*4,g:5,vx:rr2(3),vz:rr2(3),c:'#8a5a3c'})}
     // under the ground: only the dirt it throws up gives it away
@@ -96,8 +138,8 @@ const Beast=(()=>{
     if(v>4&&!K.still&&!K.fly&&e.hp<e.max*.6&&Math.random()<dt*14)puff(e.x+rr2(.5),e.y+1,e.z+rr2(.5),{life:.5,s:.2,s1:.12,a:1,g:16,vy:2,vx:e.vx*.5,vz:e.vz*.5,c:'#a80d10',k:1.4})}
   function clay(f){P=[];K_=[];seed=4711;f({lump,limb,spike,ribs,spine,eye,tri,ink:ink_});const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(P,3));g.setAttribute('color',new T.Float32BufferAttribute(K_,3));g.computeVertexNormals();g.computeBoundingSphere();return g}
   // no two alike: a little bigger or smaller, and skin that suits the land it lives in
-  let skins=null;const HIDE=['#ffffff','#f0c89a','#d8e0ff','#ff9a7a','#8a8088','#b0a0ff'];
-  function dress(e){if(!skins)skins=HIDE.map(c=>patch(new T.MeshLambertMaterial({vertexColors:true,color:c})));const fixed=e.car||e.K.still||e.type==='rig'||e.type==='magpie';e.m.material=fixed||Math.random()<.35?MAT:skins[clamp(landAt(e.x,e.z),0,4)+1];if(!fixed)e.m.scale.setScalar(.86+Math.random()*.34);e.m.geometry=e.car?CAR[e.type]:shape(keyOf(e),0)}
+  const HIDE=['#ffffff','#f0c89a','#d8e0ff','#ff9a7a','#9a9098','#b8a8ff'];
+  function dress(e){if(e.car){e.m.material=MAT;e.m.geometry=CAR[e.type];return}const fixed=e.K.still||e.type==='rig'||e.type==='magpie',m=e.m.skin||(e.m.skin=hide_('#ffffff'));m.color.set(fixed||Math.random()<.35?'#ffffff':HIDE[clamp(landAt(e.x,e.z),0,4)+1]);e.m.material=m;if(!fixed)e.m.scale.setScalar(.86+Math.random()*.34);e.m.geometry=shape(keyOf(e),0)}
   return{clay,pose,dress,shape,KINDS,N};
 })();
 

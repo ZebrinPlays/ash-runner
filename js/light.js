@@ -31,7 +31,7 @@ float shade_(vec2 p){float t=uTime*.02,a=sin(p.x*.0061+1.7*sin(p.y*.0043+t)+t)+s
         .replace('fogTint(vRel/fd),ff);}','fogTint(vRel/fd),ff);float hb=max(dot(vRel/fd,uFwd),0.);hb*=hb;hb*=hb;hb*=hb;gl_FragColor.rgb+=uHead*hb*hb*(1.-exp(-fd*.035))*(1.-smoothstep(120.,320.,fd));}');
       s.fragmentShader=f;if(!ground)s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nvarying float vLow;').replace('#include <project_vertex>','#include <project_vertex>\nvLow=smoothstep(-.35,1.5,position.y);')};
     m.customProgramCacheKey=()=>key.call(m)+'L'+level}
-  wrap(MAT,false);wrap(GROUND,true);
+  const SKINS=[],skin=m=>{wrap(m,false);SKINS.push(m)};wrap(MAT,false);wrap(GROUND,true);
   const SKY0=sky.material.fragmentShader;for(const k of['uGlow','uRay'])sky.material.uniforms[k]=LU[k];
   const SKY1=SKY0.replace('uniform vec3 uSun,uFogA','uniform float uGlow;\nuniform vec3 uSun,uFogA').replace(TINT,TINT2);
   // clouds lit from behind, and shafts fanning out from the sun
@@ -55,7 +55,7 @@ vec2 az=normalize`);
   let signs=[];
 
   // ---- levels ----
-  function go(n){if(n===level)return;level=n;MAT.needsUpdate=GROUND.needsUpdate=true;sky.material.fragmentShader=[SKY0,SKY1,SKY2][n];sky.material.needsUpdate=true;
+  function go(n){if(n===level)return;level=n;MAT.needsUpdate=GROUND.needsUpdate=true;for(const m of SKINS)m.needsUpdate=true;sky.material.fragmentShader=[SKY0,SKY1,SKY2][n];sky.material.needsUpdate=true;
     lamp.angle=n?.6:.5;lamp.penumbra=n?1:.8;if(!n){renderer.toneMappingExposure=1.15;glare.visible=halos.visible=false}}
   const keep=()=>{try{localStorage.setItem('ash.light',level)}catch(e){}};
   // k: auto, full, simple, off
@@ -97,5 +97,5 @@ vec2 az=normalize`);
       for(const s of signs)halo(s[0],s[1],s[2],s[3]*dark,s[4]*dark,s[5]*dark,s[6])}
     halos.visible=hn>0;if(hn){hg.setDrawRange(0,hn);hg.attributes.position.needsUpdate=hg.attributes.k.needsUpdate=true}
   }
-  return{frame,apply,step,last,set(n){auto=false;go(n)},get level(){return level},get auto(){return auto},U:LU,glare,halos};
+  return{skin,frame,apply,step,last,set(n){auto=false;go(n)},get level(){return level},get auto(){return auto},U:LU,glare,halos};
 })();
