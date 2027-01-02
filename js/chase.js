@@ -15,9 +15,9 @@ const Chase=(()=>{
     const big=({hauler:1.22,van:1.1,truck:1.1,goat:1.14,phoenix:1.06})[save.ride]||1,v=Math.hypot(p.vx,p.vz),fwd=p.vx*Math.sin(p.h)+p.vz*Math.cos(p.h),want=v>7&&fwd>0?p.h+turnTo(p.h,Math.atan2(p.vx,p.vz))*.55:p.h,jump=Math.hypot(p.x-ox,p.z-oz)>25,face=Meet.look(want);ox=p.x;oz=p.z;
     if(jump){yaw=p.h;cy=p.y;far=8*big;tilt=0}
     yaw+=p.dead?dt*.35:turnTo(yaw,face)*Math.min(1,(Meet.open||Meet.shift?9:5)*dt);cy+=(p.y-cy)*Math.min(1,(p.y<cy?7:11)*dt);tilt+=(p.pitch*.3-tilt)*Math.min(1,3*dt);
-    let D=(lerp(9,6.4,Math.min(1,storm))+p.b*.9+(L.land?0:1.2))*big;const si=Math.sin(yaw),co=Math.cos(yaw);
+    let D=(lerp(9,6.4,Math.min(1,storm))+(OPT.rush?Rush.surge-Rush.fast*1.3+p.b*.1:p.b*.9)+(L.land?0:1.2))*big;const si=Math.sin(yaw),co=Math.cos(yaw);
     for(let d=4;d<D;d+=1)if(!free(p.x-si*d,p.z-co*d,.25)&&terrain(p.x-si*d,p.z-co*d)>-1e3){D=Math.max(4,d-.6);break}
-    far+=(D-far)*Math.min(1,(D<far?9:2.2)*dt);const x=p.x-si*far,z=p.z-co*far,H=(1.35+far*.17)*Math.sqrt(big);
+    far+=(D-far)*Math.min(1,(D<far?9:3)*dt);const x=p.x-si*far,z=p.z-co*far,H=(1.35+far*.17)*Math.sqrt(big);
     camera.position.set(x+rr2(sh),Math.max(cy+H,terrain(x,z)+1.25)+rr2(sh),z+rr2(sh));camera.rotation.set(tilt+rr2(sh*.1),yaw+Math.PI,-p.steer*.014*Math.min(1,v/25)+rr2(sh*.12),'YXZ');
     hero.visible=true;hero.position.set(p.x,p.y+p.susp*.5,p.z);hero.rotation.set(-p.pitch,p.h,p.roll+p.steer*.03*Math.min(1,v/20));car.visible=true;car.position.copy(hero.position);car.rotation.copy(hero.rotation);
     if(G.mode==='run')spin+=fwd*dt;for(const w of wheels){w.m.rotation.x=spin/w.r;w.steer.rotation.y=w.front?-p.steer*.42:0;const k=p.tire[w.i]<=0?.74:1;w.m.scale.setScalar(k);w.steer.position.y=w.y-w.r*(1-k)}

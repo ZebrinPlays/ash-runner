@@ -16,7 +16,7 @@ const fresh=()=>({day:1,bank:0,best:0,won:false,up:{engine:0,armor:0,cooling:0,g
 let save=fresh();
 try{const s=JSON.parse(localStorage.getItem('ash.save'));if(s&&s.up)save={...save,...s,kit:s.kit||null,tut:s.tut??(s.taught||s.day>1||s.bank>0?0:1),rigs:s.rigs??Math.floor((s.day-1)/5),up:{...save.up,...s.up},st:{...save.st,...s.st}}}catch(e){}
 // ---- settings: kept apart from the save, so a new game does not reset them ----
-const DEFAULTS={view:'behind',coast:1,pad:'on',see:30,size:100,vol:100,sfx:100,mus:75,turn:100,push:100,swap:0,buzz:1,shake:1,flash:1,pic:'auto',light:'auto',arrow:'off',hard:1,radio:1},OPT={...DEFAULTS};
+const DEFAULTS={view:'behind',coast:1,pad:'on',see:30,size:100,vol:100,sfx:100,mus:75,turn:100,push:100,swap:0,buzz:1,shake:1,flash:1,pic:'auto',light:'auto',rush:1,arrow:'off',hard:1,radio:1},OPT={...DEFAULTS};
 try{const o=JSON.parse(localStorage.getItem('ash.opt'))||{};if(o.arrow==='auto')delete o.arrow;
   // settings saved before there were sliders
   if(o.mus===undefined&&o.music!==undefined)o.mus=[0,50,75,100][o.music];if(o.turn===undefined&&o.steer)o.turn=Math.round(o.steer*20)*5;if(o.vol===undefined&&localStorage.getItem('ash.mute')==='1')o.vol=0;
@@ -501,7 +501,7 @@ const slide=(k,n,lo,hi,say_=pct)=>({k,n,lo,hi,say:say_}),step_=(k,n,opts)=>({k,n
 const SET={
   sound:[slide('vol','Volume',0,100),slide('sfx','Engine and effects',0,100),slide('mus','Music',0,100)],
   controls:[step_('pad','Buttons',[['on','Shown'],['hidden','Hidden'],['slide','Off, slide thumbs']]),{...slide('see','See-through',0,85),when:()=>OPT.pad==='on'},{...slide('size','Button size',80,130,rate),when:()=>Pad.on},step_('coast','Let go to slow down',[[1,'On'],[0,'Off']]),slide('turn','Steering speed',50,170,rate),{...slide('push','Speed slide',50,170,rate),when:()=>!Pad.on},step_('swap','Steer with',[[0,'Left thumb'],[1,'Right thumb']]),step_('buzz','Vibration',[[1,'On'],[0,'Off']])],
-  screen:[step_('view','View',[['behind','Behind the car'],['seat','Driver\'s seat']]),step_('shake','Camera shake',[[1,'Full'],[.4,'Less'],[0,'None']]),step_('flash','Bright flashes',[[1,'Full'],[0,'Softer']]),step_('pic','Picture',[['auto','Automatic'],['sharp','Sharpest'],['smooth','Smoothest']]),step_('light','Lighting',[['auto','Automatic'],['full','Full'],['simple','Simple'],['off','Off']])],
+  screen:[step_('view','View',[['behind','Behind the car'],['seat','Driver\'s seat']]),step_('shake','Camera shake',[[1,'Full'],[.4,'Less'],[0,'None']]),step_('rush','Speed effects',[[1,'Full'],[.5,'Less'],[0,'Off']]),step_('flash','Bright flashes',[[1,'Full'],[0,'Softer']]),step_('pic','Picture',[['auto','Automatic'],['sharp','Sharpest'],['smooth','Smoothest']]),step_('light','Lighting',[['auto','Automatic'],['full','Full'],['simple','Simple'],['off','Off']])],
   game:[step_('hard','Raiders',[[0,'Easy'],[1,'Normal'],[2,'Hard']]),step_('radio','Radio messages',[[1,'Normal'],[1.7,'Stay longer']]),step_('arrow','Arrow over the car',[['off','Off'],['on','On']])]};
 let optBack='title',optTab='sound';
 function optDraw(){for(const b of document.querySelectorAll('[data-opt]'))b.classList.toggle('on',b.dataset.opt===optTab);$('fit').hidden=optTab!=='screen';$('creds').hidden=optTab!=='sound';
@@ -563,12 +563,12 @@ function draw(dt){
   setMood(mood,Math.max(storm,inCar?Weather.S.dust*.3:0),inCar?Weather.S.rain:0,inCar?Weather.S.haze:0);hemi.intensity*=(1+U.uFlash.value)*(inCar?1:1.25+mood.lamp*1.3);
   let fx=p.x,fz=p.z;
   if(inCar){
-    const fast=clamp((p.speed-26)/26,0,1),sh=(p.shake*.13+fast*.004+p.b*.006)*OPT.shake,ex=p.x,ez=p.z,si=Math.sin(p.h),co=Math.cos(p.h),dead=p.dead?Math.min(1,p.dead*1.2):0;
-    if(Chase.on){Chase.pose(L,dt,sh);const[jx,jy]=Cockpit.shake(G);lens(W*(.5+Meet.shift)+jx*.5,L.hor+jy*.5,L.f*(1-.13*fast-.22*p.b),W,h)}else{Chase.leave();
+    const sh=(p.shake*.13+Rush.shake()+p.b*.006)*OPT.shake,ex=p.x,ez=p.z,si=Math.sin(p.h),co=Math.cos(p.h),dead=p.dead?Math.min(1,p.dead*1.2):0;
+    if(Chase.on){Chase.pose(L,dt,sh);const[jx,jy]=Cockpit.shake(G);lens(W*(.5+Meet.shift)+jx*.5,L.hor+jy*.5,L.f*Rush.lens(),W,h)}else{Chase.leave();
     look+=((p.dead||p.speed<3?0:p.slide||0)*.22-look)*Math.min(1,7*dt);// eased, so hops over bumps never snap the view
     camera.position.set(ex+rr2(sh),p.y+1.5+Rides.stat.eye+p.susp+rr2(sh)-dead*.7,ez+rr2(sh));
     camera.rotation.set(p.pitch*.85-p.recoil*.002+rr2(sh*.15),p.h+Math.PI-look,-p.roll-p.steer*.012*Math.min(1,p.speed/30)+rr2(sh*.2)+dead*.5,'YXZ');
-    const fl=L.f*(1-.13*fast-.22*p.b),[jx,jy]=Cockpit.shake(G);lens(W/2+jx,L.hor+jy,fl,W,h);
+    const fl=L.f*Rush.lens(),[jx,jy]=Cockpit.shake(G);lens(W/2+jx,L.hor+jy,fl,W,h);
     const f=L.f,rise=(L.dashY-L.hor-43*L.u)/f*2.36;const zoom=L.f/fl;// the bonnet is bolted to the view like the dash; zoom cancels the lens widening
     hood.position.set(0,-Math.max(.33,rise)*zoom,0).applyEuler(camera.rotation).add(camera.position);hood.quaternion.copy(camera.quaternion).multiply(TURN);hood.scale.set(zoom,zoom,1);hero.visible=false}
     G.dark=clamp((G.dark||0)+(mood.lamp>.8||storm>.55?1:-1)*.03,0,1);lamp.intensity=G.dark*(Car.grade(save.up)?28:19);lamp.position.set(ex+si*3.2,p.y+1.5,ez+co*3.2);lamp.target.position.set(ex+si*30,p.y-1,ez+co*30);
@@ -582,7 +582,7 @@ function draw(dt){
   for(const m of[null,...cacheMeshes])if(!m||m.beam.visible){const b=m?m.beam:havenBeam,o=m?m.position:HAVEN,cx=o.x-camera.position.x,cz=o.z-camera.position.z,d=Math.hypot(cx,cz),far=Math.min(1,900/d);if(b===havenBeam)b.visible=inCar&&(G.homeward||!!G.free);b.position.set(camera.position.x+cx*far,far<1?camera.position.y-30:terrain(o.x,o.z),camera.position.z+cz*far);const w=Math.max(1.1,Math.min(d,900)*.006);b.scale.set(w,110,w)}
   const s=U.uSun.value,q=6;sun.target.position.set(Math.round((fx+Math.sin(p.h)*(inCar?45:0))/q)*q,terrain(fx,fz),Math.round((fz+Math.cos(p.h)*(inCar?45:0))/q)*q);sun.position.copy(sun.target.position).addScaledVector(s,200);
   Life.draw();frame++;{const c=camera.position,jump=Math.hypot(c.x-lastFill.x,c.z-lastFill.z)>300;stream(c.x,c.z,jump);Storm.look(inCar,dt);sightCap=inCar&&Weather.S.haze>.99?330:1e9;fill(camera,Storm.reach*(quality<1.5?.75:1),jump);for(const m of special)if(m.name==='beacon'&&U.uTime.value%1.6>.9)m.visible=false}
-  Coach.frame(dt);Meet.frame(dt);Kit.frame(dt);Light.frame(dt,inCar);
+  Coach.frame(dt);Meet.frame(dt);Kit.frame(dt);Rush.frame(dt);Light.frame(dt,inCar);
   renderer.autoClear=false;renderer.setViewport(0,0,W,H);renderer.clear();if(inCar&&!Chase.on){const[jx,jy]=Cockpit.jolt;Cabin.update(G,dt,L,camera);Cabin.solid(renderer,jx,jy,pr)}
   renderer.shadowMap.needsUpdate=Storm.shadows;renderer.setViewport(0,H-h,W,h);renderer.render(scene,camera);renderer.setViewport(0,0,W,H);if(inCar&&!Chase.on)Cabin.glass(renderer);
   Cockpit.draw(G,dt);

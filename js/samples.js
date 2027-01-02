@@ -54,7 +54,7 @@ const Samples=(()=>{
     const V=id==='moth'||rig.ev?make('ev',[],()=>{const g=gain(0,out),f=low(1800,g),l=[['sine',1],['triangle',2.01],['sine',5.03]].map(([y,m],i)=>{const o=ax.createOscillator();o.type=y;o.connect(gain([.6,.25,.1][i],f));o.start();return{o,m}});return{g,l}}):null;
     if(V){set(V.g.gain,id==='moth'?on*(.035+.05*load+.04*s.boost)*Math.min(1,.3+v/12):0,.1);for(const q of V.l)set(q.o.frequency,(95+v*11+load*30)*q.m,.08)}
     const W=make('wind',['wind'],()=>{const g=gain(0,out),f=low(500,g);loop('wind',f);return{g,f}});
-    if(W){set(W.g.gain,on?.05+Math.pow(v/55,2)*.38+s.storm*.6:s.storm*.2+.03,.2);set(W.f.frequency,350+v*16+s.storm*900);done.wind=1}
+    if(W){set(W.g.gain,on?.05+Math.pow(v/52,1.6)*(OPT.rush?.5:.38)+s.storm*.6:s.storm*.2+.03,.2);set(W.f.frequency,350+v*20+s.storm*900);done.wind=1}
     // rain from inside the car: the cabin recording opens up as it gets heavier, and the drumming on the roof joins in
     const C=make('rain',['rain_car','rain_roof'],()=>{const g=gain(0,out),f=low(1500,g),r=gain(0,out);pair('rain_car',f);pair('rain_roof',r);return{g,f,r}});
     if(C){const k=on*(1+.25*Math.min(1,v/55));set(C.g.gain,k*Math.min(1,Math.pow(rn,.8)*1.15)*.62,.5);set(C.f.frequency,1400+rn*3600,.5);set(C.r.gain,k*rn*rn*.5,.6);done.rain=1}
