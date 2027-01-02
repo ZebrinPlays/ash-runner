@@ -29,7 +29,7 @@ const Sound=(()=>{
       [wind,windF]=loop('bandpass',500,.6);[skid]=loop('bandpass',1700,3);[washG]=loop('lowpass',300,.3);
       const drops=(secs,rate,big,cut)=>{const s=ax.createBufferSource(),b=ax.createBiquadFilter(),g=gainNode(0,sfx);s.buffer=patter(ax,secs,rate,big);s.loop=true;b.type='lowpass';b.frequency.value=cut;b.Q.value=.4;s.connect(b);b.connect(g);s.start();return g};
       rainG=drops(7.3,34,1,1500);roofG=drops(5.9,95,.45,950);
-      ax.resume();if(typeof Samples!=='undefined')Samples.start(ax,sfx);
+      Metal.start(ax,mus);ax.resume();if(typeof Samples!=='undefined')Samples.start(ax,sfx);
     }catch(e){ax=null}
   }
   // a loop of separate raindrops: each one is a short, dull knock on the roof panel, no two alike
@@ -70,7 +70,7 @@ const Sound=(()=>{
     roar(v=1){tone(82,44,1.1,.2*v,'sawtooth');hit(1,520,90,.3*v)},
     gore(v=1){hit(.26,1300,110,.5*v);tone(120,40,.2,.35*v)},
     // one note higher for every kill in the row, up a scale that never sounds wrong
-    kill(n=1){const i=Math.min(n-1,n>17?14+(n-15)%3:16),f=330*Math.pow(2,(12*(i/5|0)+[0,2,4,7,9][i%5])/12);tone(f,f,.2,.1,'triangle',.02);tone(f*2,f*2,.14,.045,'sine',.02);tone(150,42,.13,.3,'sine')},
+    kill(n=1){const i=Math.min(n-1,n>17?14+(n-15)%3:16),f=330*Math.pow(2,(12*(i/5|0)+[0,3,5,7,10][i%5])/12);tone(f,f,.2,.1,'triangle',.02);tone(f*2,f*2,.14,.045,'sine',.02);tone(150,42,.13,.3,'sine')},
     beep(v=1){tone(1250,1250,.05,.12*v,'square')},
     flame(){hit(1.5,900,260,.34,'bandpass',.6)},
     chime(v=1){tone(1568,1568,.09,.045*v,'sine');tone(2349,2349,.22,.035*v,'sine',.07)},
@@ -105,13 +105,16 @@ const Sound=(()=>{
   // a plucked steel string, a little out of tune, for the quiet miles
   function pluck(t,f,v,d=1.6){const o=ax.createOscillator(),o2=ax.createOscillator(),b=ax.createBiquadFilter(),g=ax.createGain();o.type='sawtooth';o2.type='triangle';o.frequency.setValueAtTime(f*1.012,t);o.frequency.exponentialRampToValueAtTime(f,t+.09);o2.frequency.value=f*2.004;b.type='lowpass';b.Q.value=2;b.frequency.setValueAtTime(2600,t);b.frequency.exponentialRampToValueAtTime(320,t+d*.6);g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(v,t+.004);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(b);o2.connect(b);b.connect(g);g.connect(echo);o.start(t);o2.start(t);o.stop(t+d);o2.stop(t+d)}
   function pad(t,f,d,v){for(const k of[1,1.498,2.003]){const o=ax.createOscillator(),b=ax.createBiquadFilter(),g=ax.createGain();o.type='sawtooth';o.frequency.value=f*k;b.type='lowpass';b.frequency.value=260;b.Q.value=1;g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(v/k,t+d*.4);g.gain.linearRampToValueAtTime(.0001,t+d);o.connect(b);b.connect(g);g.connect(mus);o.start(t);o.stop(t+d+.05)}}
-  const SCALE=[0,1,4,5,7,8,10,12,13,16,17,19];let deg=4,tune=0,warm=0;
+  const SCALE=[0,1,4,5,7,8,10,12,13,16,17,19];let deg=4,tune=0,warm=0,rage=0,beats=[];
   function music(){
     if(!ax||mode==='off'||ax.state!=='running')return;
     if(next<ax.currentTime-.3)next=ax.currentTime+.05;
     while(next<ax.currentTime+.15){
       warm+=(heat-warm)*.06;const s=step%16,bar=step>>4,r=ROOT[(bar>>1)%4],calm=mode==='menu',L=calm?0:warm,BASS=BASS_[tune%3];
-      if(calm||L<.24){// open road: a low drone, a slow pulse and a wandering guitar
+      const bpm=calm?84:104+22*Math.min(1,Math.max(0,(L-.15)*2.5)),fast=calm||mode==='off'?0:rage,pace=Math.max(bpm,Metal.level?128+66*fast:0),m=fast>.02||Metal.level?Metal.play(next,s,bar,tune,fast,15/pace):0;
+      if(s%4===0){beats.push(next);if(beats.length>6)beats.shift()}
+      if(m){if(Metal.low!==null)note(next,41.2*Math.pow(2,Metal.low/12),.17,.2,320)}// the band has taken over
+      else if(calm||L<.24){// open road: a low drone, a slow pulse and a wandering guitar
         if(s===0&&bar%2===0)pad(next,r*2,60/(calm?84:104)*8,.075);if(s===0||s===10)note(next,r*2,1.2,calm?.12:.17,420);
         if(!calm&&s%4===0)kick(next,.16);if(!calm&&s%4===2)tick(next,.03,8200,.04);
         const on=[0,3,6,8,11,14].includes(s)&&Math.random()<(bar%4===3?.25:.62);if(on){deg=Math.max(0,Math.min(SCALE.length-1,deg+(Math.random()*5|0)-2));pluck(next,82.4*Math.pow(2,SCALE[deg]/12)*(Math.random()<.12?2:1),.085+Math.random()*.05,1.2+Math.random())}}
@@ -121,10 +124,12 @@ const Sound=(()=>{
         if(s%2===0||L>.5)tick(next,s%4===2?.12:.05,7500,.05);
         const l=LEAD[(s+(bar%2)*3)%16];if(L>.45&&l!==null&&bar%4>1)note(next,r*8*Math.pow(2,l/12),.24,.07,2200,'square');
       }
-      step++;next+=60/(calm?84:104+22*Math.min(1,Math.max(0,(L-.15)*2.5)))/4;
+      step++;next+=15/pace;
     }
   }
   setInterval(music,50);
-  return{patter,init,drive,play,levels(v,s,m){const c=k=>Math.pow(k/100,1.6);vol=c(v)*.9;sfxV=c(s);musV=c(m)*.8;if(!ax)return;const t=ax.currentTime;for(const[g,x]of[[master,vol],[sfx,sfxV],[mus,musV]]){g.gain.cancelScheduledValues(t);g.gain.setTargetAtTime(x,t,.03)}},setTune(k){tune=k},setMode(m){mode=m},setHeat(h){heat=h},
+  return{patter,init,drive,play,levels(v,s,m){const c=k=>Math.pow(k/100,1.6);vol=c(v)*.9;sfxV=c(s);musV=c(m)*.8;if(!ax)return;const t=ax.currentTime;for(const[g,x]of[[master,vol],[sfx,sfxV],[mus,musV]]){g.gain.cancelScheduledValues(t);g.gain.setTargetAtTime(x,t,.03)}},setTune(k){tune=k},setMode(m){mode=m},setHeat(h){heat=h},setRage(r){rage=r},
+    // how hard the last beat is still ringing, 1 to 0: the picture throbs in time
+    throb(){if(!ax)return 0;const t=ax.currentTime;let d=9;for(const b of beats)if(b<=t)d=Math.min(d,t-b);return Math.exp(-7*d)},
     suspend(){if(ax)ax.suspend();if(quiet)quiet.pause()},resume(){if(ax){ax.resume();if(quiet)quiet.play().catch(()=>{})}},state:()=>ax?ax.state:'none'};
 })();

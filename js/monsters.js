@@ -137,8 +137,8 @@ const Gore=(()=>{
 // guns at double speed, boost that never runs dry, and nothing small can stop you ----
 const Rampage=(()=>{
   const HOLD=5,LONG=8,STEP_=[[10,'Bloodbath!'],[25,'Massacre!'],[50,'Slaughter!'],[75,'Unstoppable!'],[100,'Monster!']];
-  let n=0,t=0,pop=0,meter=0,on=0,kick=0,best=0,beat=0,soft=0;
-  const begin=()=>{n=t=pop=meter=on=kick=best=beat=soft=0};
+  let n=0,t=0,pop=0,meter=0,on=0,kick=0,best=0,beat=0,soft=0,rage=0;
+  const begin=()=>{n=t=pop=meter=on=kick=best=beat=soft=rage=0};
   function kill(e,ram){
     if(e.K.still&&!e.name&&G.lesson)return;n=t>0?n+1:1;t=HOLD;pop=1;best=Math.max(best,n);const small=e.small&&!e.name;kick=Math.min(1,kick+(small?ram?.4:.14:.8));Sound.play.kill(n);
     if(ram&&small&&G.t-soft>.45){soft=G.t;run.slo=Math.max(run.slo,.05)}
@@ -148,7 +148,8 @@ const Rampage=(()=>{
   // everything small close by is thrown off its feet
   function shockwave_(){for(let i=0;i<40;i++){const a=i/40*6.283;puff(p.x+Math.cos(a)*2,p.y+.6,p.z+Math.sin(a)*2,{life:.5,vx:p.vx+Math.cos(a)*36,vz:p.vz+Math.sin(a)*36,vy:.6,s:.5,s1:1.5,a:.55,add:.35,c:'#c81408',k:1.3})}for(const e of[...G.foes])if(e.alive&&e.small&&!e.name&&!e.take&&!(e.guard&&e.pat)&&Math.hypot(e.x-p.x,e.z-p.z)<13)hurtFoe(e,1e5,true)}
   function step(dt){
-    pop*=Math.exp(-9*dt);kick*=Math.exp(-5*dt);if(t>0&&(t-=dt)<=0)n=0;if(on>0){on-=dt;beat+=dt*7;p.tank=Math.max(p.tank,.5);p.spent=false;if(!p.dead)p.hull=Math.min(p.maxHull,p.hull+dt*p.maxHull*.03);meter=Math.max(0,on/LONG);if(on<=0){on=0;meter=0}}else if(t<=0)meter=Math.max(0,meter-dt*.025);if(p.dead)on=0}
+    pop*=Math.exp(-9*dt);kick*=Math.exp(-5*dt);if(t>0&&(t-=dt)<=0)n=0;if(on>0){on-=dt;beat+=dt*7;p.tank=Math.max(p.tank,.5);p.spent=false;if(!p.dead)p.hull=Math.min(p.maxHull,p.hull+dt*p.maxHull*.03);meter=Math.max(0,on/LONG);if(on<=0){on=0;meter=0}}else if(t<=0)meter=Math.max(0,meter-dt*.025);if(p.dead)on=0;
+    const w=p.dead?0:on>0?1:1-Math.exp(-n/21);rage=w>rage?Math.min(w,rage+dt*1.4):Math.max(w,rage-dt*(p.dead?2:.13));Sound.setRage(rage)}
   // one number that jumps with every kill, above the wheel
   function draw(g,L){
     if(G.mode!=='run'||p.dead)return;const k=clamp(L.H/393,.85,1.3);
@@ -156,5 +157,15 @@ const Rampage=(()=>{
     if(n<3&&on<=0)return;const b=Pad.rect('wheel'),in_=OPT.view!=='behind'&&L.dashY<L.H*.9,x=b?b.x+b.w/2:L.W*.14,y=(in_?L.dashY:b?b.y:L.H*.6)-(in_?44:34)*k,c=on>0?'#ff5a2a':n>=50?'#ff6a3a':n>=25?'#ff9a3a':n>=10?'#ffd23a':'#fff6e0',z=(34+Math.min(16,n*.3))*k*(1+.45*pop);
     g.save();g.textAlign='center';g.lineJoin='round';g.translate(x,y);g.rotate(-.06+pop*.05);if(n>=3){g.font=z+'px "Patrick Hand SC",cursive';g.lineWidth=6*k;g.strokeStyle='#1d0a08';g.strokeText('x'+n,0,0);g.fillStyle=c;g.fillText('x'+n,0,0)}
     if(G.lesson){g.restore();return}const w=92*k,h=7*k,f=on>0?on/LONG:meter;g.fillStyle='rgba(29,10,8,.8)';g.fillRect(-w/2-2,8*k-2,w+4,h+4);g.fillStyle=on>0?(G.t*6%1<.5?'#ff5a2a':'#ffb03a'):'#c8201c';g.fillRect(-w/2,8*k,w*Math.min(1,f),h);g.font=13*k+'px "Patrick Hand SC",cursive';g.lineWidth=3*k;g.strokeText('blood rush',0,29*k);g.fillStyle='#ffd8c8';g.fillText('blood rush',0,29*k);g.restore()}
-  return{begin,kill,step,draw,rush,lens:()=>1-.05*kick-(on>0?.06*Math.min(1,on):0),get on(){return on>0},get n(){return n},get best(){return best},get meter(){return meter}};
+  return{begin,kill,step,draw,rush,lens:()=>1-.05*kick-(on>0?.06*Math.min(1,on):0),get rage(){return rage},get on(){return on>0},get n(){return n},get best(){return best},get meter(){return meter}};
 })();
+
+// ---- seeing red: the longer the streak, the more the whole picture drains to blood red, closing in from the edges and throbbing with the music ----
+const Redden=(()=>{
+  const M=new T.ShaderMaterial({uniforms:{k:{value:0},e:{value:0}},depthTest:false,depthWrite:false,transparent:true,toneMapped:false,blending:T.CustomBlending,blendEquation:T.AddEquation,blendSrc:T.DstColorFactor,blendDst:T.SrcAlphaFactor,blendSrcAlpha:T.ZeroFactor,blendDstAlpha:T.OneFactor,
+    vertexShader:'varying vec2 v;void main(){v=position.xy;gl_Position=vec4(position.xy,0.,1.);}',
+    // what is there, times this: green and blue fade out, red stays and even brightens
+    fragmentShader:'varying vec2 v;uniform float k,e;void main(){float d=smoothstep(.35,1.35,length(v*vec2(1.,.85))),a=clamp(k*.42+e*d,0.,.86);gl_FragColor=vec4(a+.22*k*(1.-d*.6)-.1*e*d,a*.1,0.,1.-a);}'}),
+    q=new T.Mesh(new T.PlaneGeometry(2,2),M),s=new T.Scene(),c=new T.Camera();q.frustumCulled=false;s.add(q);
+  function draw(){const r=G.mode==='run'||G.mode==='pause'?Rampage.rage:0;if(r<.03)return;const soft=OPT.flash?1:.6,b=G.mode==='run'?Sound.throb()*(OPT.flash?1:.3):0;M.uniforms.k.value=r*soft*(1+.1*b);M.uniforms.e.value=r*soft*(.62+.2*b*r);const a=renderer.autoClear;renderer.autoClear=false;renderer.render(s,c);renderer.autoClear=a}
+  return{draw}})();
