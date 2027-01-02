@@ -68,10 +68,10 @@ function startRun(roam,lesson,o,from){
   run={fh:0,rk:1,atk:3,wave:0,stag:0,slo:0,style:0,kills:0,seen:{},spawn:16,caches:0,total:D.time,D,driven:0,teach:save.taught?9:0,warned:false};storm=0;slow=1;
   cacheMeshes.forEach((m,i)=>{const c=G.caches[i];m.visible=!!c&&!c.boss&&!c.task;m.beam.visible=!!c&&!c.boss;if(c&&!c.boss){m.position.set(c.x,terrain(c.x,c.z),c.z);m.rotation.y=i;m.beam.position.copy(m.position);c.m=m}});
   Biomes.begin();G.L=danger(p.x,p.z);Quests.begin();Hits.clear();Chase.reset();Life.clear();setMood(D.mood);Weather.start(lesson?1:roam?1+Math.random()*9|0:save.day);hero.visible=false;hood.visible=true;buildGuns(u.guns);show(null);Sound.setMode('run');Sound.setTune(save.day);
-  Patrols.begin();Finds.begin();Craft.begin();Kit.begin();Regions.begin();run.from=from;Missions.ready();if(big)spawnRig();else for(const c of G.caches)if(!c.task)if(Math.random()<Math.min(.9,danger(c.x,c.z)*.2-.1))spawn(kind({gyro:9}),c.x+rr2(25),c.z+rr2(25),true);
+  Patrols.begin();Finds.begin();Craft.begin();Kit.begin();Brawl.begin();Regions.begin();run.from=from;Missions.ready();if(big)spawnRig();else for(const c of G.caches)if(!c.task)if(Math.random()<Math.min(.9,danger(c.x,c.z)*.2-.1))spawn(kind({gyro:9}),c.x+rr2(25),c.z+rr2(25),true);
   if(lesson)return;Coach.begin();
   if(roam)say(from?'No storm out here. Stop at the outpost to bank scrap.':'No storm. Stop at the gate to bank scrap.');else say(Missions.opening(),big?WARN:AMBER);
-  if(!save.tipRam&&!save.st.ram){save.tipRam=1;store();say('Tip: full boost into a raider smashes it.')}
+  if(!save.tipRam&&!save.st.ram){save.tipRam=1;store();say('Tip: shoot a raider until it cracks, then ram it.')}
 }
 
 // ---- raiders ----
@@ -86,7 +86,7 @@ const poolCars={buggy:[],gunner:[],brute:[],biker:[],bomber:[],flamer:[],plated:
 const ROSTER=[['buggy',1,3,99],['biker',2,2.2,3],['gunner',2,2,3],['bomber',3,1.5,2],['flamer',4,1.4,2],['brute',4,1,2],['plated',5,1.2,2],['gyro',6,1.1,2],['harpoon',7,1.2,1]];
 const INTRO={biker:'Bikes. Weak, but they throw dynamite.',gunner:'Gunner. Keep weaving and it will miss.',bomber:'Red barrels: a bomb car. Shoot it early.',flamer:'Flame truck. Do not sit behind it.',brute:'Big one. Smash it or use missiles.',gyro:'Flyer above. It drops dynamite.',harpoon:'Harpoon truck. If it hooks you, boost.',plated:'Armoured. Smash it or use a missile.'};
 function kind(have={}){const L=Math.floor(G.L),l=ROSTER.filter(q=>L>=q[1]&&(have[q[0]]||0)<q[3]);let r=Math.random()*l.reduce((a,q)=>a+q[2]*(q[1]===L&&q[1]>1&&!have[q[0]]?4:1),0);for(const q of l)if((r-=q[2]*(q[1]===L&&q[1]>1&&!have[q[0]]?4:1))<=0)return q[0];return'buggy'}
-function muster(n){const have={},out=[];while(n>0){const k=kind(have);have[k]=(have[k]||0)+1;if(k==='biker'){out.push(k,k,k);n-=1.5}else{out.push(k);n--}}return out}
+function muster(n){const have={},out=[];while(n>0){const k=kind(have);have[k]=(have[k]||0)+1;if(k==='biker'){out.push(k,k);n-=1.2}else{out.push(k);n--}}return out}
 function spawn(type,x,z,guard=false){
   let m=poolCars[type].find(q=>!q.visible);if(!m){m=carMesh(type);poolCars[type].push(m)}m.visible=true;m.scale.setScalar(1);
   const K=KIND[type],hp=K.hp*1.55*(1+danger(x,z)*.15),e={type,K,m,x,z,y:terrain(x,z),h:Math.atan2(p.x-x,p.z-z),vx:0,vz:0,hp,max:hp,alive:true,guard,side:Math.random()<.5?-1:1,shoot:2+Math.random()*2,cd:0,stuck:0,pitch:0,roll:0,w:0,vy:0,tum:0,flipA:0,loose:0,hop:0,back:0,ph:Math.random()*6.3,atk:0,lost:0};
@@ -110,9 +110,9 @@ function hurtFoe(e,n,byRam){
 }
 // a boosted ram: you go through them, not into them. Light ones are finished, heavy ones lose a big bite. Either way some boost comes back
 function takedown(e,rv){
-  const hp=e.hp,light=e.K.mass<1.2&&!e.name;e.vx+=Math.sin(p.h)*rv*.6;e.vz+=Math.cos(p.h)*rv*.6;p.shake=Math.max(p.shake,.45);buzz(90);if(!e.tk){e.tk=1;p.tank=Math.min(1,p.tank+.1)}for(let i=0;i<10;i++)puff(p.x+Math.sin(p.h)*3+rr2(1.6),p.y+.8+rr2(.8),p.z+Math.cos(p.h)*3+rr2(1.6),{life:.5,vx:p.vx*.8+rr2(9),vy:2+Math.random()*6,vz:p.vz*.8+rr2(9),g:12,s:.16,s1:.05,a:1,add:.8,c:'#ffc06a',k:2.4});
-  hurtFoe(e,light?1e5:(110+rv*5+G.L*14)*(1+save.up.armor*.18),true);if(!e.alive){run.rams=(run.rams||0)+1;if(!G.lesson)save.st.ram++;p.tank=Math.min(1,p.tank+.12);if(p.tank>.05)p.spent=false}
-  else if(e.K.mass<=2)flip(e,9+rv*.2);
+  const light=e.K.mass<.5&&!e.name;e.vx+=Math.sin(p.h)*rv*.6;e.vz+=Math.cos(p.h)*rv*.6;p.shake=Math.max(p.shake,.45);buzz(90);if(!e.tk){e.tk=1;p.tank=Math.min(1,p.tank+.1)}for(let i=0;i<10;i++)puff(p.x+Math.sin(p.h)*3+rr2(1.6),p.y+.8+rr2(.8),p.z+Math.cos(p.h)*3+rr2(1.6),{life:.5,vx:p.vx*.8+rr2(9),vy:2+Math.random()*6,vz:p.vz*.8+rr2(9),g:12,s:.16,s1:.05,a:1,add:.8,c:'#ffc06a',k:2.4});
+  hurtFoe(e,light?1e5:((e.K.solo?110:42)+rv*(e.K.solo?5:2.6)+G.L*(e.K.solo?14:6))*(1+save.up.armor*.18),true);if(!e.alive){run.rams=(run.rams||0)+1;if(!G.lesson)save.st.ram++;p.tank=Math.min(1,p.tank+.12);if(p.tank>.05)p.spent=false}
+  else{Brawl.crack(e,.6);if(e.K.mass<=2)flip(e,9+rv*.2)}
   return true}
 function drop(x,z,fix){// false scrap, true repair kit, 'spare' (tyre), 'boost', 'ammo' (missiles), 'm0' to 'm4' a material
   const m=pickups.find(k=>!k.on);if(!m)return;m.on=true;m.visible=true;m.fix=fix;m.keep=false;const o=fix&&fix[0]==='m'?+fix[1]:-1;m.geometry=o>=0?G3['ore'+o]:fix==='spare'?spareGeo:fix==='boost'?fuelGeo:fix==='ammo'?ammoGeo:fix?wrenchGeo:gearGeo;wear(m,o>=0?Biomes.skin(o):skinOf(...(k=>[k,...PICK[k]])(fix==='boost'||fix==='ammo'||fix==='spare'?fix:fix?'fix':'scrap')));m.scale.setScalar(o>=0?.8:1.25);m.position.set(x,terrain(x,z)+1.4,z);m.age=0;m.ph=Math.random()*6;return m}
@@ -177,7 +177,7 @@ const _a=new T.Vector3(),_b=new T.Vector3();
 // ramming you at full tilt, straight through and round again. Gives where to steer and how fast, or null while you are on the move.
 const MAXRAM=()=>newbie()?1:G.L>4?4:G.L>1.5?3:2;
 function besiege(e,dt,dist){
-  if(!(run.still>1)||G.lesson||e.K.solo||p.dead){e.ram=0;return null}
+  if(!(run.still>1)||G.lesson||e.K.solo||p.dead||e.open>0){e.ram=0;return null}
   const s=e.bg||(e.bg=[0,0,0]),b=Math.atan2(e.x-p.x,e.z-p.z),at=(a,r,v)=>{s[0]=p.x+Math.sin(a)*r;s[1]=p.z+Math.cos(a)*r;s[2]=v;return s};
   if(e.K.gun||e.type==='harpoon'||e.name&&!e.K.still&&e.type==='gunner'){e.ram=0;if(dist<34&&dist>11)return at(b,20,Math.hypot(e.vx,e.vz)<2&&Math.abs(Math.sin((b+Math.PI-e.h)/2))<.25?0:5);return at(b+(e.side||1)*.25,dist<=11?28:24,dist>45?30:14)}
   e.rt=(e.rt||0)-dt;const top=e.K.mass>1.8?20:27;
@@ -218,14 +218,19 @@ function stepFoe(e,dt){
     else if(e.atk>0&&e.type==='bomber'){// runs straight at you, ticking faster as it closes
       e.atk-=dt;ta=al-14;tl=0;want=al>0?p.speed-17:p.speed+20;want=Math.max(want,3);e.tick=(e.tick||0)-dt;if(e.tick<0){e.tick=clamp(dist/70,.07,.5);Sound.play.beep(clamp(1.2-dist/60,.2,1));puff(e.x,e.y+2.9,e.z,{life:.12,s:1.6,s1:1,a:1,add:1,c:'#ff3a20',k:3})}
       if(dist<4.6){hurtFoe(e,1e4,false);return}}
-    else if(e.atk>0){e.atk-=dt;ta=al>4?al-12:al+14;tl=al>7?0:-Math.sign(lat||1)*2;want=al>5?p.speed-(K.mass>1.8?11:14):p.speed+2;want=Math.max(want,al>5?3:9);if(al<-7)e.atk=0;
+    else if(e.dive>0){e.dive-=dt;ta=al+30;tl=e.side*4.6;want=Math.max(e.dv||0,p.speed+15);if(al>20)e.dive=0}// you braked, it could not
+    else if(e.open>0){ta=al+22;tl=lat*.7+Math.sin(G.t*5+e.ph)*5;want=Math.max(9,p.speed*.72)}// cracked: wobbling, smoking, slowing down
+    else if(e.atk>0&&e.rear){// from behind, straight into your bumper
+      e.atk-=dt;ta=6;tl=0;want=p.speed+(K.mass>1.8?8:11);if(al>3){e.atk=0;e.rear=0;Brawl.missed(e)}if(Math.random()<dt*30)sparks(e.x-Math.sin(e.h)*2,e.y+.3,e.z-Math.cos(e.h)*2,1,.4)}
+    else if(e.tail&&!e.atk&&p.speed>12){ta=al+16;tl=Math.sin(e.ph*.8)*3.5;want=cruise+clamp((-15-al)*.8,-13,17)}// sits on your tail
+    else if(e.atk>0){e.atk-=dt;ta=al>4?al-12:al+14;tl=al>7?0:-Math.sign(lat||1)*2;want=al>5?p.speed-(K.mass>1.8?11:14):p.speed+2;want=Math.max(want,al>5?3:9);if(al<-6){e.atk=0;if(Math.abs(lat)>1.5)Brawl.missed(e)}
       if(Math.random()<dt*30)sparks(e.x-Math.sin(e.h)*2,e.y+.3,e.z-Math.cos(e.h)*2,1,.4)}
     else{const row=i/4|0,cols=Math.min(4,n-row*4),da=(e.type==='flamer'?15:K.mass>1.8?20:24)+row*11+(i%2)*5;
       if(al<9){tl=Math.sign(lat||e.side)*(7.5+K.r);ta=al+24;want=cruise+(al<-20?24:16)}
       else{tl=(i%4-(cols-1)/2)*7.5+(row%2)*3.5+Math.sin(e.ph*(e.type==='biker'?1.7:.95))*(e.type==='biker'?8:5);ta=al+17;want=cruise+clamp((da-al)*.8,-14,15)+Math.min(8,Math.abs(tl-lat)*.25)}}
     // you are bearing down on this one at full boost: it panics, holds its line and cannot pull away
     const prey=p.b>.5&&!p.dead&&!e.guard&&al>2&&al<70&&Math.abs(lat)<4+al*.3&&e.type!=='magpie';if(prey&&e.atk<=0)tl=lat*.2;
-    const tx=go?go[0]:e.guard?p.x:p.x+Fx*ta-Fz*tl,tz=go?go[1]:e.guard?p.z:p.z+Fz*ta+Fx*tl;want=clamp(want,0,!G.lesson?K.top*(e.pat&&e.pat.mode==='chase'&&dist>45&&!newbie()?.92:.7+.02*G.L):82);if(prey)want=Math.min(want,Math.max(p.speed-(K.mass>1.8?15:13),8));
+    const tx=go?go[0]:e.guard?p.x:p.x+Fx*ta-Fz*tl,tz=go?go[1]:e.guard?p.z:p.z+Fz*ta+Fx*tl;want=clamp(want,0,e.dive>0?70:!G.lesson?K.top*(e.pat&&e.pat.mode==='chase'&&dist>45&&!newbie()?.92:.7+.02*G.L):82);if(prey)want=Math.min(want,Math.max(p.speed-(K.mass>1.8?15:13),8));
     // lost you: quietly rejoin from the side
     if(!e.guard&&!e.pat&&!e.flee){e.lost=(al<-9||dist>95)&&!(al>0&&Math.abs(lat)<al)?e.lost+dt:0;if(e.lost>(G.lesson?1.9:6)||dist>220){const q=(G.lesson||run.siege)&&sideSpot(48);if(!G.lesson&&!run.siege){e.guard=true;e.atk=0;e.rest=G.t+8}// you lost them: they stop and go back to watching
       if(q){[e.x,e.z]=q;e.y=terrain(e.x,e.z);e.h=run.fh;const v=Math.max(18,p.speed*1.12);e.vx=Fx*v;e.vz=Fz*v;e.w=0;e.stuck=0;e.flipA=e.tum=0}e.lost=0}}
@@ -236,7 +241,7 @@ function stepFoe(e,dt){
     const ctl=!airborne&&e.tum<=0;if(ctl)e.w+=(clamp(a*3,-K.turn,K.turn)*Math.min(1,v/7+.25)-e.w)*Math.min(1,(e.loose>0?2:8)*dt);e.h+=e.w*dt;if(Math.abs(a)>1.2)want*=.7;
     const fx=Math.sin(e.h),fz=Math.cos(e.h);if(ctl){const vf=tyres(e,dt,e.loose>0?1.2:Math.abs(a)>.5&&v>18?3:5.5,1),d=clamp(want-vf,-26*dt,(26+G.L*.4)*dt);e.vx+=fx*d;e.vz+=fz*d}else if(!airborne){const k=Math.exp(-1.3*dt);e.vx*=k;e.vz*=k;e.w*=k}
     for(const o of G.foes)if(o!==e&&o.alive){const ox=e.x-o.x,oz=e.z-o.z,d=Math.hypot(ox,oz),m=K.r+o.K.r;if(d<m&&d>0){e.x+=ox/d*(m-d)*.5;e.z+=oz/d*(m-d)*.5;e.vx+=ox/d*4*dt*10;e.vz+=oz/d*4*dt*10}}
-    if(!airborne)steep(e,dt);e.x+=e.vx*dt;e.z+=e.vz*dt;const im=collide(e,bodyOf(K));if(im>9)e.loose=.5;if(im>24&&K.mass<2)flip(e,im*.22);if(im>13){sparks(e.x,e.y+1,e.z,8);if(dist<120)Sound.play.smash();hurtFoe(e,(im-10)*2.4);if(!e.alive)return}
+    if(!airborne)steep(e,dt);e.x+=e.vx*dt;e.z+=e.vz*dt;const im=collide(e,bodyOf(K));if(im>9)e.loose=.5;if(im>24&&K.mass<2)flip(e,im*.22);if(im>13){sparks(e.x,e.y+1,e.z,8);if(dist<120)Sound.play.smash();hurtFoe(e,Brawl.bump(e,(im-10)*(e.thr>0?6:2.4),e.thr>0||e.open>0));if(!e.alive)return}
     e.stuck=!e.guard&&v<3&&!(go&&go[2]<3)?e.stuck+dt:0;if(e.stuck>1.6){e.stuck=0;e.h+=rr2(2.4);e.vx=-Math.sin(e.h)*6;e.vz=-Math.cos(e.h)*6}
     for(const it of near(smashGrid,e.x,e.z))if(it.alive&&touching(it,e,K.r*.55,K.r*1.2))smashIt(it,e.vx,e.vz,false);
     if(v>8&&Math.random()<dt*22&&dist<190)puff(e.x-fx*2,e.y+.4,e.z-fz*2,{life:1.1,s:1,s1:4.5,a:.32,c:mood.lamp>.5?'#4a4e58':'#a8785a',vy:1.2,vx:e.vx*.2,vz:e.vz*.2});
@@ -270,10 +275,10 @@ function stepFoe(e,dt){
       const rv=velAt(p,ax,az,nx,nz)-velAt(e,bx,bz,nx,nz);
       if(rv>0){const c1=az*nx-ax*nz,c2=bz*nx-bx*nz,j=1.3*rv/(1+c1*c1/MYBODY.I+1/B.m+c2*c2/B.I),tk=!rig&&p.b>.5&&px*nx+pz*nz>.4&&rv>5,q=tk?.22:1;shove(p,MYBODY,ax,az,-nx*j*q,-nz*j*q);if(!rig)shove(e,B,bx,bz,nx*j,nz*j);
         if(rv>6){e.loose=Math.min(1,rv*.035);if(!tk)p.loose=Math.min(.6,rv*.018*Math.min(2,K.mass))}
-        if(rv>3&&e.cd<=0){e.cd=.35;e.back=.8;const pf=Math.max(0,px*nx+pz*nz),ef=Math.max(0,-(fx*nx+fz*nz)),mx=p.x+ax,mz=p.z+az;
+        if(rv>3&&(e.cd<=0||Brawl.slam&&Brawl.slam.e===e)){if(Brawl.hit(e,rv,Math.max(0,px*nx+pz*nz),tk))return;e.cd=.35;e.back=.8;const pf=Math.max(0,px*nx+pz*nz),ef=Math.max(0,-(fx*nx+fz*nz)),mx=p.x+ax,mz=p.z+az;
           if(rv*pf>17&&K.mass<2)flip(e,rv*.24);
           sparks(mx,p.y+1,mz,14);debris(mx,p.y,mz,2,p.vx,p.vz,.6);Sound.play.crash(clamp(rv/25,.2,1));p.shake=Math.max(p.shake,clamp(rv/28,.15,.8));if(OPT.buzz&&navigator.vibrate)navigator.vibrate(60);
-          hurt(rv*(.4+.5*ef+(e.atk>0?.5+G.L*.05:e.ram===1?.2+G.L*.04:0))*Math.min(1.7,.7+K.mass*.3)*(1-save.up.armor*.05)*(tk?.12:1),'Rammed off the road',e);e.atk=0;if(tk&&takedown(e,rv))return;hurtFoe(e,rv*(.7+2.3*pf+(G.lesson?2.4:3.8)*(1-pf)*Math.min(1,Math.abs(p.steer)*1.5))*(1+save.up.armor*.12)*(p.b>.5?1.5:1)*(Craft.has('spike')?1.5:1),true)}}}}
+          hurt(rv*(.4+.5*ef+(e.atk>0?.5+G.L*.05:e.ram===1?.2+G.L*.04:0))*Math.min(1.7,.7+K.mass*.3)*(1-save.up.armor*.05)*(tk?.12:1),'Rammed off the road',e);e.atk=0;if(tk&&takedown(e,rv))return;hurtFoe(e,Brawl.bump(e,rv*(.7+2.3*pf+(G.lesson?2.4:e.K.solo?3.8:0)*(1-pf)*Math.min(1,Math.abs(p.steer)*1.5))*(1+save.up.armor*.12)*(p.b>.5?1.5:1)*(Craft.has('spike')?1.5:1),pf>.5&&rv>11),true)}}}}
 }
 // exact shapes: loose props are one or more small circles, cars are oriented boxes. Paint has to touch paint.
 const SHAPE={ore:[1.7,0,[0]],rock:[1,0,[0]],cone:[.25,0,[0]],tent:[1.4,0,[0]],barrel:[.42,0,[0]],crate:[.58,0,[0]],sign:[.15,0,[0]],pole:[.2,0,[0]],tree:[.28,0,[0]],cactus:[.3,0,[0]],tyres:[.58,0,[0]],barrier:[.36,1,[-1.15,0,1.15]],fence:[.12,1,[-1.9,-.95,0,.95,1.9]],wreck:[.85,2,[-1.25,0,1.25]]};
@@ -291,7 +296,7 @@ function smashIt(it,vx,vz,mine){
 
 // ---- the player's car ----
 function stepPlayer(dt){
-  const u=save.up,C_=Rides.stat,I=Pad.read(dt),slide=!Pad.on&&!I.keys;let st=I.s,boost=false,stop=false,coast=false;
+  const u=save.up,C_=Rides.stat,I=(i=>{Brawl.hands(i,dt);return i})(Pad.read(dt)),slide=!Pad.on&&!I.keys;let st=I.s,boost=false,stop=false,coast=false;
   if(p.dead){st=0;p.lever=0}
   // steering: gentle near the middle, eased on more slowly the faster you go, and always quick to come back straight
   st*=.5+.5*Math.abs(st);const more=Math.abs(st)>Math.abs(p.steer)&&st*p.steer>=0;p.steer+=(st-p.steer)*Math.min(1,(more?lerp(11,6.5,Math.min(1,p.speed/42)):15)*dt);
@@ -303,7 +308,7 @@ function stepPlayer(dt){
     boost=p.lever>.8&&!p.spent&&!p.dead;p.rekey=false;stop=p.lever<.06&&!coast}
   else{
     // pedals: gas is full normal speed and never more, boost only while its own button is down, and the brake beats both
-    p.idle=0;if(!I.boost)p.rekey=false;else if(p.spent)p.rekey=true;stop=I.brake&&!p.dead;const go=(I.gas||I.boost)&&!stop&&!p.dead;boost=go&&I.boost&&!p.spent&&!p.rekey;
+    p.idle=0;if(!I.boost)p.rekey=false;else if(p.spent)p.rekey=true;stop=I.brake&&!p.dead;const go=(I.gas||I.boost||I.gun&&p.speed>6)&&!stop&&!p.dead;boost=go&&I.boost&&!p.spent&&!p.rekey;
     if(stop)p.lever=0;else if(boost)p.lever=Math.min(1,Math.max(p.lever,CRUISE)+5*dt);else if(go)p.lever+=clamp(CRUISE-p.lever,-3*dt,6*dt);else if(OPT.coast||p.dead)p.lever=Math.max(0,p.lever-5*dt);else p.lever=Math.min(p.lever,CRUISE);coast=!go&&!stop&&!!OPT.coast}
   if(boost&&p.b<.05)Sound.play.boost();p.b+=((boost?1:0)-p.b)*Math.min(1,(boost?5:8)*dt);
   p.tank=clamp(p.tank+(boost?-.17*(has('boost')?.75:1)*(Finds.set(2)?.9:1)/(1+u.cooling*.26)/C_.tank:(.055+u.cooling*.007)*(has('fuel')?1.35:1))*dt,0,1);
@@ -353,12 +358,13 @@ function project(x,y,z){const behind=_a.set(x,y,z).applyMatrix4(camera.matrixWor
 function stepGun(dt){
   p.gun-=dt;G.lock=null;if(p.dead)return;const u=save.up.guns,range=120+u*10,cone=.4+u*.025;let best=null,bs=1e9;
   for(const e of G.foes)if(e.alive){const dx=e.x-p.x,dz=e.z-p.z,d=Math.hypot(dx,dz);if(d>range)continue;let a=Math.atan2(dx,dz)-p.h;a=Math.abs(Math.atan2(Math.sin(a),Math.cos(a)));const c=cone+Math.min(.5,3/d);if(a>c)continue;const s=d*(1+a*3);if(s<bs){bs=s;best=e}}
-  if(!best)return;const e=best,h=e.type==='rig'?3.4:e.type==='gyro'?.3:e.K.mass>1.8?1.8:1.2,s=project(e.x,e.y+h,e.z),d=Math.hypot(e.x-p.x,e.z-p.z);G.lock={e,w:[e.x,e.y+h,e.z],x:s.x,y:s.y,r:Math.min(90,e.K.r*Cockpit.L.f/d),f:e.hp/e.max};
-  // swing both guns onto the target, then fire them in turn
-  _b.set(e.x,e.y+h,e.z).sub(hood.position).applyQuaternion(_q.copy(hood.quaternion).invert());aimY=Math.atan2(_b.x,_b.z);aimX=-Math.atan2(_b.y,Math.hypot(_b.x,_b.z));
-  if(p.gun<=0&&!run.nogun&&!(e.guard&&e.pat)){p.gun=.125-u*.007;p.recoil=1;const w=wingGuns[side^=1];w.kick=1;w.fl.rotation.z=Math.random()*6;
-    const A=new T.Vector3(0,.01,GUN_LEN+.45).applyEuler(w.g.rotation).add(w.g.position).multiply(hood.scale).applyQuaternion(hood.quaternion).add(hood.position),Bb=new T.Vector3(e.x+rr2(.7),e.y+h+rr2(.5),e.z+rr2(.7));A.x+=p.vx*dt;A.z+=p.vz*dt;
-    tracer(A,Bb,0xffd27a,p.vx,p.vz);sparks(Bb.x,Bb.y,Bb.z,4,.8);if(Math.random()<.16)debris(Bb.x,Bb.y-1,Bb.z,1,e.vx,e.vz,.5);Sound.play.thunk();puff(A.x,A.y+.05,A.z,{life:.35,vx:p.vx*.9,vz:p.vz*.9,vy:1,s:.12,s1:.5,a:.22,c:'#8a7a6c'});Sound.play.gun();const pl=e.type==='plated'&&((e.x-p.x)*Math.sin(e.h)+(e.z-p.z)*Math.cos(e.h))/(d||1)>.55;if(pl&&Math.random()<.5){Sound.play.ping();sparks(Bb.x,Bb.y+.3,Bb.z,5,1.2)}const far=(e.K.still||e.type==='rig')&&d>82;if(far){if(Math.random()<.4)Sound.play.ping();if(!run.farSaid&&(run.farN=(run.farN||0)+1)>12){run.farSaid=1;say('Too far away. Get closer to hurt it.')}}hurtFoe(e,(4.6+u*2)*(pl?.2:1)*(far?.08:1)*(has('guns')?1.2:1)*(Finds.set(3)?1.1:1))}
+  const hot=Brawl.aim(G.foes),shoot=Brawl.guns(dt),H_=e=>e.type==='rig'?3.4:e.type==='gyro'?.3:e.K.mass>1.8?1.8:1.2;
+  if(best){const e=best,h=e.type==='rig'?3.4:e.type==='gyro'?.3:e.K.mass>1.8?1.8:1.2,s=project(e.x,e.y+h,e.z),d=Math.hypot(e.x-p.x,e.z-p.z);G.lock={e,w:[e.x,e.y+h,e.z],x:s.x,y:s.y,r:Math.min(90,e.K.r*Cockpit.L.f/d),f:e.hp/e.max}}
+  // swing both guns onto whoever is in front of them, then fire them in turn for as long as the trigger is held
+  const e=hot,h=e?H_(e):0,d=e?Math.hypot(e.x-p.x,e.z-p.z):0;if(e){_b.set(e.x,e.y+h,e.z).sub(hood.position).applyQuaternion(_q.copy(hood.quaternion).invert());aimY=Math.atan2(_b.x,_b.z);aimX=-Math.atan2(_b.y,Math.hypot(_b.x,_b.z))}
+  if(shoot){const loose=e?null:Brawl.stray();Brawl.shot();p.gun=.125-u*.007;p.recoil=1;const w=wingGuns[side^=1];w.kick=1;w.fl.rotation.z=Math.random()*6;
+    const A=new T.Vector3(0,.01,GUN_LEN+.45).applyEuler(w.g.rotation).add(w.g.position).multiply(hood.scale).applyQuaternion(hood.quaternion).add(hood.position),Bb=e?new T.Vector3(e.x+rr2(.7),e.y+h+rr2(.5),e.z+rr2(.7)):new T.Vector3(loose[0]+rr2(1),terrain(loose[0],loose[1])+.4+Math.random(),loose[1]+rr2(1));A.x+=p.vx*dt;A.z+=p.vz*dt;
+    tracer(A,Bb,0xffd27a,p.vx,p.vz);if(e)sparks(Bb.x,Bb.y,Bb.z,4,.8);else puff(Bb.x,Bb.y,Bb.z,{life:.5,s:.3,s1:1.5,a:.4,vy:3});if(e&&Math.random()<.16)debris(Bb.x,Bb.y-1,Bb.z,1,e.vx,e.vz,.5);if(e)Sound.play.thunk();puff(A.x,A.y+.05,A.z,{life:.35,vx:p.vx*.9,vz:p.vz*.9,vy:1,s:.12,s1:.5,a:.22,c:'#8a7a6c'});Sound.play.gun();if(!e)return;const pl=e.type==='plated'&&((e.x-p.x)*Math.sin(e.h)+(e.z-p.z)*Math.cos(e.h))/(d||1)>.55;if(pl&&Math.random()<.5){Sound.play.ping();sparks(Bb.x,Bb.y+.3,Bb.z,5,1.2)}const far=(e.K.still||e.type==='rig')&&d>82;if(far){if(Math.random()<.4)Sound.play.ping();if(!run.farSaid&&(run.farN=(run.farN||0)+1)>12){run.farSaid=1;say('Too far away. Get closer to hurt it.')}}hurtFoe(e,Brawl.bullet(e,4.6+u*2,pl)*(pl?.2:1)*(far?.08:1)*(has('guns')?1.2:1)*(Finds.set(3)?1.1:1))}
 }
 let im0=0,side=0,aimY=0,aimX=0;
 // ---- rockets: the missile button. One in the tube, reloads by itself, faster when you kill ----
@@ -383,18 +389,18 @@ function stepArms(dt){
 }
 function packBrain(dt){
   {const v=p.speed>6?Math.atan2(p.vx,p.vz):p.h,a=Math.atan2(Math.sin(v-run.fh),Math.cos(v-run.fh));run.fh+=a*Math.min(1,2.4*dt)}
-  const act=G.foes.filter(e=>e.alive&&!e.guard&&!e.flee&&!e.K.solo);const rank={harpoon:0,flamer:0,plated:1,brute:2,bomber:3,buggy:4,biker:5,gunner:6};act.sort((a,b)=>rank[a.type]-rank[b.type]);run.lead=act.length;act.forEach((e,i)=>e.slot=i);
+  const act=G.foes.filter(e=>e.alive&&!e.guard&&!e.flee&&!e.K.solo);const rank={harpoon:0,flamer:0,plated:1,brute:2,bomber:3,buggy:4,biker:5,gunner:6};act.sort((a,b)=>rank[a.type]-rank[b.type]);run.lead=act.length;act.forEach((e,i)=>{e.slot=i;e.tail=!G.lesson&&act.length>1&&i%3===1&&!e.K.gun&&e.type!=='flamer'&&e.type!=='bomber'&&!e.name});
   // parked, or going round and round on one spot: they stop circling and take turns driving into you
   if(!run.at||Math.hypot(p.x-run.at[0],p.z-run.at[1])>190){run.at=[p.x,p.z];run.idle=0}run.still=p.speed<8&&!p.dead?Math.min(2,(run.still||0)+dt):Math.max(0,(run.still||0)-dt*3);run.idle=!G.lesson&&!p.dead&&act.length?run.idle+dt*(p.speed<7?4:1):0;const duck=run.idle>20;if(duck&&!run.duckSaid){run.duckSaid=1;say('Keep moving! Parked cars get rammed.',WARN,true)}
   if(duck){run.duckT=(run.duckT||0)-dt;if(run.duckT<0){run.duckT=1.6;const e=act.filter(e=>!(e.duck>0)&&Math.hypot(e.x-p.x,e.z-p.z)<90).sort((a,b)=>Math.hypot(b.x-p.x,b.z-p.z)-Math.hypot(a.x-p.x,a.z-p.z))[0];if(e){e.duck=4;Sound.play.honk(1)}}}
   // one attack at a time, always announced
-  run.atk-=dt;if(run.atk<0&&act.length&&!p.dead){const c=act.filter(e=>e.atk<=0&&e.type!=='gunner'&&e.type!=='flamer'&&e.type!=='harpoon'&&Math.hypot(e.x-p.x,e.z-p.z)<60&&(e.x-p.x)*Math.sin(run.fh)+(e.z-p.z)*Math.cos(run.fh)>12);run.atk=1;
+  run.atk-=dt;if(run.atk<0&&act.length&&!p.dead){const c=act.filter(e=>e.atk<=0&&!(e.tell>0||e.open>0||e.dive>0)&&e.type!=='gunner'&&e.type!=='flamer'&&e.type!=='harpoon'&&Math.hypot(e.x-p.x,e.z-p.z)<60&&(e.x-p.x)*Math.sin(run.fh)+(e.z-p.z)*Math.cos(run.fh)>(e.tail?-30:3));run.atk=1;
     if(c.length){const e=pick(c);run.atk=(Math.max(1.7,3.9-G.L*.2)+Math.random()*1.2)/(1+Math.max(0,act.length-3)*.1);
       if(e.type==='biker'||G.L>1.8&&e.type==='buggy'&&Math.random()<.45){const m=mines.find(q=>!q.visible);if(m){m.visible=true;m.fall=0;m.age=0;m.fuse=e.type==='biker'?1.5:0;m.scale.setScalar(m.fuse?.6:1);const x=e.x-Math.sin(e.h)*3,z=e.z-Math.cos(e.h)*3;m.position.set(x,terrain(x,z),z);sparks(x,m.position.y+.5,z,8,.6);Sound.play.thunk()}}
-      else{e.atk=e.type==='bomber'?5:2.6;Sound.play.honk(1)}}}
+      else{e.rear=e.tail&&(e.x-p.x)*Math.sin(run.fh)+(e.z-p.z)*Math.cos(run.fh)<-4?1:0;e.tell=newbie()?1.1:.8;Sound.play.beep(1)}}}
 }
 
-function poseGuns(dt){for(const w of wingGuns){w.kick*=Math.exp(-17*dt);w.body.position.z=-w.kick*.13;w.fl.visible=w.kick>.5;const k=Math.min(1,14*dt);w.g.rotation.y+=(clamp(aimY,-.52,.52)-w.g.rotation.y)*k;w.g.rotation.x+=(clamp(aimX,-.16,.1)-w.g.rotation.x)*k}if(!G.lock){aimY*=Math.exp(-5*dt);aimX*=Math.exp(-5*dt)}}
+function poseGuns(dt){for(const w of wingGuns){w.kick*=Math.exp(-17*dt);w.body.position.z=-w.kick*.13;w.fl.visible=w.kick>.5;const k=Math.min(1,14*dt);w.g.rotation.y+=(clamp(aimY,-.52,.52)-w.g.rotation.y)*k;w.g.rotation.x+=(clamp(aimX,-.16,.1)-w.g.rotation.x)*k}if(!Brawl.tgt){aimY*=Math.exp(-5*dt);aimX*=Math.exp(-5*dt)}}
 function stepRules(dt){
   run.pay=Math.min(run.pay??9,HARD[OPT.hard].pay);
   stepZone();if(G.lesson)Lesson.pre();
@@ -423,7 +429,7 @@ function stepRules(dt){
   // giving up: stop at the gate and keep what you found
   if(!G.homeward&&!G.free&&!G.lesson&&run.driven>600&&(inTown||dh<HAVEN.r+14)&&!p.dead){if(p.speed<4&&inTown)return finish(true,true);run.quit=1}else run.quit=0;
   // first-drive prompts
-  G.hint='';if(!G.lesson&&!save.rk&&G.lock&&run.rk>=1&&run.fight)G.hint=!Coach.touch()?'Press Space to fire a missile':Pad.on?'Press the missile button':'Tap the screen to fire a missile';if(im0>0&&p.speed<6&&!p.dead)G.hint=p.rev>BACK?'':!Coach.touch()?'Hold S to back out':Pad.on?'Hold BRAKE to back out':'Hold REVERSE to back out';
+  G.hint='';if(!G.lesson&&!save.rk&&G.lock&&run.rk>=1&&run.fight)G.hint=!Coach.touch()?'Press F to fire a missile':Pad.on?'Press the missile button':'Tap the screen to fire a missile';if(im0>0&&p.speed<6&&!p.dead)G.hint=p.rev>BACK?'':!Coach.touch()?'Hold S to back out':Pad.on?'Hold BRAKE to back out':'Hold REVERSE to back out';
   Biomes.step(dt);Patrols.step(dt);if(run.quit)G.hint='Stop here to give up the job';if(!G.lesson){Quests.step(dt);Missions.step(dt);if(G.mode==='run'){Finds.step(dt);Craft.step(dt)}if(G.mode==='run')Regions.step(dt);if(G.mode!=='run')return}Life.step(dt);Kit.step(dt);if(G.mode!=='run')return;
   if(run.teach===0){G.hint=!Coach.touch()?'Hold W to go':Pad.on?'Hold GAS to go':'Slide your right thumb up to go';if(p.speed>12){run.teach=1;run.tt=0}}
   else if(run.teach===1){G.hint=!Coach.touch()?'A and D to steer':Pad.on?'Turn the wheel to steer':'Slide your left thumb to steer';run.tt+=(Math.abs(p.steer)+.12)*dt;if(run.tt>1){run.teach=2;run.tt=0}}
@@ -439,7 +445,7 @@ function stepRules(dt){
   let near_=0;for(const e of G.foes)if(!e.guard&&Math.hypot(e.x-p.x,e.z-p.z)<110)near_++;Sound.setHeat(clamp(near_*.35+(G.homeward?.4:0)+(storm>.1?.3:0)+(Quests.fort.q&&Quests.fort.said?.3:0),.1,1));
 }
 function step(dt){
-  if(G.lesson)Lesson.waiting();if(Coach.still(dt))return;if(run.slo>0){run.slo-=dt;dt*=.32}dt*=slow;G.t+=dt;U.uTime.value+=dt;stepPlayer(dt);packBrain(dt);for(const e of G.foes)if(e.alive)stepFoe(e,dt);stepGun(dt);Rides.step(dt);stepArms(dt);poseGuns(dt);stepRules(dt);Weather.step(dt,p,storm);stepFx(dt);if(G.mode==='run')Meet.step(dt);
+  if(G.lesson)Lesson.waiting();if(Coach.still(dt))return;if(run.slo>0){run.slo-=dt;dt*=.32}dt*=slow;G.t+=dt;U.uTime.value+=dt;stepPlayer(dt);packBrain(dt);for(const e of G.foes)if(e.alive)stepFoe(e,dt);Brawl.step(dt);stepGun(dt);Rides.step(dt);stepArms(dt);poseGuns(dt);stepRules(dt);Weather.step(dt,p,storm);stepFx(dt);if(G.mode==='run')Meet.step(dt);
   if(p.dead&&G.mode==='run'){p.dead+=dt/slow;if(p.dead>2.6)finish(false)}
 }
 
@@ -546,8 +552,8 @@ hud.onpointerup=e=>{const t=touches[e.pointerId];if(!Pad.on&&t&&!t.rev&&performa
 // no finger on the glass means no button is down, whatever the browser forgot to say
 for(const ev of['touchend','touchcancel'])document.addEventListener(ev,e=>{if(!e.touches.length)touches={}});
 addEventListener('blur',()=>{touches={};for(const k in keys)keys[k]=false});
-const MAP={ArrowLeft:'left',a:'left',ArrowRight:'right',d:'right',ArrowUp:'up',w:'up',ArrowDown:'down',s:'down',Shift:'boost'};
-addEventListener('keydown',e=>{const k=MAP[e.key]||MAP[e.key.toLowerCase()];if(k&&G.mode==='run'){keys[k]=true;e.preventDefault()}if(e.key===' '&&G.mode==='run'){e.preventDefault();if(!e.repeat)fireRocket()}if(e.key==='Escape'||e.key==='p')G.mode==='run'?pause():resume()});
+const MAP={ArrowLeft:'left',a:'left',ArrowRight:'right',d:'right',ArrowUp:'up',w:'up',ArrowDown:'down',s:'down',Shift:'boost',' ':'gun'};
+addEventListener('keydown',e=>{const k=MAP[e.key]||MAP[e.key.toLowerCase()];if(k&&G.mode==='run'){keys[k]=true;e.preventDefault()}if((e.key==='f'||e.key==='F'||e.key==='e')&&G.mode==='run'&&!e.repeat)fireRocket();if(e.key==='Escape'||e.key==='p')G.mode==='run'?pause():resume()});
 addEventListener('keyup',e=>{const k=MAP[e.key]||MAP[e.key.toLowerCase()];if(k)keys[k]=false});
 for(const ev of['touchmove','gesturestart'])document.addEventListener(ev,e=>{if(G.mode==='run')e.preventDefault()},{passive:false});
 

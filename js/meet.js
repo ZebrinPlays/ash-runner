@@ -31,7 +31,7 @@ const Meet=(()=>{
     foe=(t,R=105)=>()=>{if(t&&!save.met.raider)return null;return car(close(G.foes.filter(e=>hunts(e)&&(t?e.type===t:e.type!=='rig')),R))},
     kit=()=>typeof Kit!=='undefined',T_=(name,text,o)=>({name,text,...o}),RED='#ff4326',raid=(t,name,text)=>({name,text,icon:'raider',color:RED,fight:1,gap:9,see:foe(t),used:()=>save.kills>=60&&!!(save.seen||{})[t]});
   const DEF={
-    raider:T_('Raiders','Keep them in front of you. Your guns fire by themselves.',{icon:'raider',color:RED,fight:1,gap:5,row:'Red arrows point at them',see:foe('',120),used:()=>save.kills>=10}),
+    raider:T_('Raiders','Hold Fire to crack one open. When it says Ram, drive into it.',{icon:'raider',color:RED,fight:1,gap:5,row:'Red arrows point at them',see:foe('',120),used:()=>save.kills>=10}),
     hurt:T_('Nearly wrecked',()=>kit()?'Get away, then stop for a few seconds to fix the car.':'Look for a white box with a red cross and drive over it.',{icon:'hurt',color:'#d5331c',fight:1,gap:3,part:'hull',see:()=>p.hull>0&&p.hull<p.maxHull*.33&&{}}),
     tyre:T_('Burst tyre',()=>kit()?'Stop for a few seconds and put on a spare.':'The car pulls to one side. Slow down and get it fixed.',{icon:'tyre',color:'#ffb23e',fight:1,gap:3,part:()=>Chase.on?'':'tyres',see:()=>{const i=p.tire.findIndex(t=>t<=0);if(i<0)return null;if(!Chase.on)return{};const f=i<2?1.55:-1.45,s=i%2?1:-1,a=Math.sin(p.h),b=Math.cos(p.h);return{x:p.x+a*f-b*s*1.05,z:p.z+b*f+a*s*1.05,y:p.y-terrain(p.x,p.z)+.45,r:.8,flat:1,stay:1}}}),
     storm:T_('Ash storm','Get home before this clock runs out.',{icon:'storm',color:'#c98a5a',gap:3,part:'storm',see:()=>!G.free&&G.time<36&&G.time>6&&{},used:()=>save.day>4}),
@@ -39,7 +39,7 @@ const Meet=(()=>{
     rig:T_('War rig','Stay close to it and keep shooting.',{icon:'raider',color:RED,fight:1,gap:5,see:foeRig,used:()=>save.rigs>0}),
     raider_biker:raid('biker','Bikes','Weak, but they throw dynamite. Keep moving.'),raider_gunner:raid('gunner','Gunner','Swerve, and most of its shots will miss.'),
     raider_bomber:raid('bomber','Bomb car','Shoot it before it gets close to you.'),raider_flamer:raid('flamer','Flame truck','Do not drive right behind it.'),
-    raider_brute:raid('brute','Big one','Boost straight into it, or fire missiles.'),raider_plated:raid('plated','Armoured car','Guns barely hurt it. Boost into it, or fire missiles.'),
+    raider_brute:raid('brute','Big one','Crack it from behind, then ram it. Missiles hurt it too.'),raider_plated:raid('plated','Armoured car','Its front is thick. Shoot it from behind, slam its side, or use a missile.'),
     raider_gyro:raid('gyro','Flyer','It drops dynamite. Keep moving.'),raider_harpoon:raid('harpoon','Harpoon truck','If it hooks you, boost to break free.'),
     job:T_('Radio job',()=>({rescue:'Somebody is stranded. Stop right beside them.',bounty:'Find the car at the yellow light and wreck it.',race:'Drive through all the gates.',convoy:'Find the supply truck and wreck it.',magpie:'Catch the gold car and wreck it.',haul:'Stop at the yellow light to load up.'})[G.job&&G.job.kind]||'Go to the yellow light for extra scrap, or ignore it.',{icon:'job',color:'#ffd84a',on:1e9,see:()=>{const j=G.job;return j&&(j.kind==='rescue'?{x:j.x,z:j.z,y:1.2,r:2,d:6}:j.e&&j.e.alive?car(j.e):{x:j.x,z:j.z,y:5,r:6,flat:1})},used:()=>save.st.jobs>0}),
     fort:T_('Stronghold','Shoot its 4 towers, then the fuel in the middle.',{icon:'fort',color:'#ff8a5c',on:500,see:()=>{const q=close(forts(),290,70);return q&&{x:q.x,z:q.z,y:9,r:38,d:88,up:26}},used:()=>save.forts.length>0}),

@@ -16,7 +16,7 @@ const Coach=(()=>{
     stay=life?Math.max(big,life):0;if(freeze)hold=Math.max(hold,freeze*.25);el.hidden=false;el.classList.toggle('loud',loud>0)}
   function quiet(){if(now||spot){now='';loud=stay=0;spot=null;word.textContent='';el.classList.remove('loud')}}
   // ---- the hand. On the buttons: gas, wheel, brake, boost, fire. On the glass: up, top, side, down (slides) and tap. Or on a part of a menu ----
-  const SLIDE={gas:'up',boost:'top',wheel:'side',brake:'press',fire:'tap'},HOLD=['wheel','gas','brake','boost','fire'];
+  const SLIDE={gas:'up',boost:'top',wheel:'side',brake:'press',fire:'tap'},HOLD=['wheel','gas','brake','boost','gun','fire'];
   const show_=k=>{spot=k&&touch()?k:null};
   // where it goes: [x, y, radius, kind of movement]
   function centre(k,L){
@@ -97,4 +97,4 @@ const Coach=(()=>{
     if(stay>0)return;if(rescue(dt)){Q.h='';return}
     // the small hint line, said out loud
     if(G.hint&&im0>0)G.hint='';if(G.hint){const t=G.hint;Q.h=t;shout(t,{c:CYAN,big:0});show_(/^stop/i.test(t)&&p.speed>6?'brake':/fire/i.test(t)?'fire':null);G.hint=''}else if(Q.h){Q.h='';quiet()}}
-  return{shout,quiet,hand:show_,frame,still,begin,step,rescue,once,touch,cut,say:say_,gas:GAS,halt:s=>hold=s,at:(x,y)=>aim=x===undefined?null:[x,y],get target(){return target},get helping(){return Q.nag||''},get busy(){return loud>0||hold>0},visited(){if(!document.body.classList.contains('buying')){if(run.shopDay!==save.day)run.lv=levels();run.shopDay=save.day}$('drive').textContent=!newbie()?'Bounty board':save.day===1?'Drive!':'Pick a job'}}})();
+  return{shout,quiet,hand:show_,frame,still,begin,step,rescue,once,touch,cut,say:say_,gas:GAS,halt:s=>hold=s,at:(x,y)=>aim=x===undefined?null:[x,y],get words(){return word.textContent},get target(){return target},get helping(){return Q.nag||''},get busy(){return loud>0||hold>0},visited(){if(!document.body.classList.contains('buying')){if(run.shopDay!==save.day)run.lv=levels();run.shopDay=save.day}$('drive').textContent=!newbie()?'Bounty board':save.day===1?'Drive!':'Pick a job'}}})();

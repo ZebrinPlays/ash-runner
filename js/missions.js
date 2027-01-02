@@ -172,7 +172,7 @@ const Missions=(()=>{
       if(!M.s){if(d<HOLD_R*.8){M.in=true;M.rest=3;stage(1,'Stay in the circle. Here they come!',WARN);Sound.play.horn()}return}
       run.spawn=99;if(M.rest>0){if((M.rest-=dt)<=0){M.wave++;M.t=0;const last=M.wave===WAVES;M.boss=null;wave(Math.min(5,.7+G.L*.3+M.wave*.6),last?[G.L>3?'brute':'plated']:[]);shout(last?'Last wave!':'Wave '+M.wave,WARN);Sound.play.honk(1)}}
       else{M.ct=(M.ct||0)-dt;if(M.ct<0){M.ct=.4;let near_=0;M.left=hunters();for(const e of G.foes)if(e.alive&&!e.guard&&!e.K.solo&&!e.flee&&Math.hypot(e.x-c.x,e.z-c.z)<16)near_++;if(M.wave===WAVES&&!M.boss){const e=G.foes.find(q=>q.alive&&!q.guard&&(q.type==='brute'||q.type==='plated'));if(e){M.boss=e;e.hp=e.max*=1.7;e.name='The Hammer';e.m.scale.setScalar(1.3)}}
-          M.safe-=(near_*.008+(M.in||!M.left?0:.018));if(M.safe<=0){explode(c.x,terrain(c.x,c.z)+3,c.z,3);Sound.play.boom(1);thing.visible=false;return complete('They broke the pump. Get home.',0,WARN)}
+          M.safe-=(near_*.003+(M.in||!M.left?0:.006));if(M.safe<=0){explode(c.x,terrain(c.x,c.z)+3,c.z,3);Sound.play.boom(1);thing.visible=false;return complete('They broke the pump. Get home.',0,WARN)}
           if(!M.left||M.t>(M.wave===WAVES?70:38)){if(M.wave===WAVES){complete('You held! Go home.');return}M.rest=4.5;Sound.play.ready();const x=c.x+Math.sin(G.t)*22,z=c.z+Math.cos(G.t)*22;drop(x,z,true);drop(x+2,z,'ammo');drop(x-2,z,'boost');say('Quick, grab the supplies!',GOOD)}}}
       if(!M.in&&d<400)G.hint='Get back to the pump';if(M.safe<.6&&Math.random()<dt*12)puff(c.x+rr2(1),terrain(c.x,c.z)+4,c.z+rr2(1),{life:1.6,vy:4,s:.8,s1:4,a:.5,c:'#1d1512'})},
     // ---- 7. storm the stronghold: the towers, then the fuel, then run ----

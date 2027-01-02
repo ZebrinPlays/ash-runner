@@ -29,6 +29,7 @@ const Tour=(()=>{
     pad_gas:['Gas','Hold it to drive. The longer you hold, the faster you go, up to top speed.'],
     pad_brake:['Brake','Hold it to slow down fast. Turn while you brake to drift. Once you have stopped, keep holding to back up.'],
     pad_boost:['Boost','Hold it for a burst of speed. Ram raiders while boosting to smash them.'],
+    pad_gun:['Fire','Hold it to shoot straight ahead. The ring shows how hot the guns are. Too hot, and they stop for a moment. Crack a raider open, then ram it.'],
     pad_fire:['Missile','Fires a missile at the raider in your sights. The next one takes a moment to load.'],
     speed:['Speed',()=>pad()?'The needle is how fast you are going. In the red part, you are boosting.':'The needle is how fast you are going. The orange arrow is how fast you have asked for with your right thumb. In the red part, you are boosting.'],
     boost:['Boost tank',()=>'Empties while you boost and fills again when you stop. Smash a raider to win some back. '+(pad()?'Run it dry and you have to wait for the chime.':'Run it dry and you drop back to normal speed. Wait for the chime, then push up again to boost.')],
@@ -36,7 +37,7 @@ const Tour=(()=>{
     hull:['Health',()=>'How much more damage you can take. At zero you are wrecked and lose half your scrap. '+(typeof Kit!=='undefined'?'Stop and use a repair kit to fill it up.':'Repair kits and repair shops fill it up.')],
     storm:['Storm clock','Time until the ash storm arrives. At zero you can barely see, and a full health bar lasts 20 seconds.'],
     scrap:['Scrap','Your money from this run. It turns green to show what you just earned. Get home to keep it, then buy upgrades in the garage.'],
-    shots:['Missiles','How many you have left. Your guns never run out, missiles do. Wrecked raiders sometimes drop more.'],
+    shots:['Missiles','How many you have left. Your guns never run out, they only get hot. Missiles do run out. Wrecked raiders sometimes drop more.'],
     caches:['Caches','One light for every cache you need today. When they are all lit, the compass turns green and points home.'],
     scope:['Radar','You are the arrow in the middle, and up is straight ahead. It shows what is around you, even behind.',KEY_],
     radio:['Radio','Tells you what to do next. News from home breaks in when it matters. Missed one? Pause shows the last few.'],
@@ -79,7 +80,7 @@ const Lesson=(()=>{
   const word=(t,o)=>{if(tell!==t){tell=t;Coach.shout(t,o)}},RED_='#ff8a5a';
   // wait until the shout is over, then help whoever is stuck. True while it is helping
   const help=(dt,after=3.2)=>{s.t=(s.t||0)+dt;if(s.t>after&&Coach.rescue(dt)){tell='';return true}return false};
-  const ALL_=['wheel','gas','brake','boost','fire'];
+  const ALL_=['wheel','gas','brake','boost','gun','fire'];
   // btn: the buttons there are by then. see: the same for the plates. go: runs every step, true once it has been done
   const STEPS=[
     {btn:['gas'],see:[],go(){word(Coach.gas(),{big:0});Coach.hand('gas');return p.speed>12}},
@@ -88,12 +89,12 @@ const Lesson=(()=>{
       // missed it by a long way, or still hunting after a good while: it turns up in front again
       else if(!G.got&&(far(G.caches[0])>520||(s.t||0)>45)){const[x,z]=ahead(s.t>45?110:200);s.t=5;G.caches[0].x=x;G.caches[0].z=z;setCache(0,G.caches[0])}
       help(dt,4);if(G.got&&!s.g){s.g=1;G.scrap=Math.max(G.scrap,120);for(let i=0;i<26;i++)puff(p.x+rr2(2),p.y+1,p.z+rr2(2),{life:1,vx:p.vx*.8+rr2(9),vy:4+Math.random()*8,vz:p.vz*.8+rr2(9),s:.35,s1:.08,a:1,add:1,c:i%2?'#ffd27a':'#6fe3f2',k:2})}return!!s.g}},
-    {btn:['gas','wheel'],see:['scrap','hull'],go(dt){const new_=!s.e,e=foe('buggy',46);if(new_&&!s.h){s.h=1;Coach.shout('Chase the raider!',{c:RED_,big:1.6,life:3.4,freeze:1});Coach.hand(null)}help(dt);if(s.t>25&&e.alive)e.hp=Math.min(e.hp,8);return!e.alive}},
-    {btn:['gas','wheel','fire'],see:['scrap','hull','shots'],go(dt){run.nogun=true;p.rockets=Math.max(p.rockets,3);run.rk=1;const e=foe('plated',60,48);if(!e.alive)return s.fired?true:again();if(s.shot){if((s.shot-=dt)<=0)s.shot=0;return false}
+    {btn:['gas','wheel','gun'],see:['scrap','hull'],go(dt){const new_=!s.e,e=foe('buggy',46);if(new_&&!s.h){s.h=1;Coach.shout('Chase the raider',{c:RED_,big:1,life:2.4});Coach.hand(null)}if(s.t>25&&!(e.open>0))Brawl.crack(e,1);if(e.open>0&&e.alive){e.open=99;if(!help(dt,2.6)){word('Cracked! Now ram it',{big:0,c:'#ffd23a'});Coach.hand(null)}}else if(!help(dt,2.6)&&s.t>2.2&&e.alive){word(W('Hold Fire','Keep it in front of you','Hold Space to shoot'),{big:0,c:RED_});Coach.hand(Brawl.heat>.1?null:'gun')}if(s.t>50&&e.alive)hurtFoe(e,1e5);return!e.alive}},
+    {btn:['gas','wheel','gun','fire'],see:['scrap','hull','shots'],go(dt){run.nogun=true;p.rockets=Math.max(p.rockets,3);run.rk=1;const e=foe('plated',60,48);if(!e.alive)return s.fired?true:again();if(s.shot){if((s.shot-=dt)<=0)s.shot=0;return false}
       // it is right there: nothing moves until the missile is away
-      if(far(e)>13&&far(e)<68&&ahead_(e)<.3&&G.lock&&G.lock.e===e){const q=project(e.x,e.y+1,e.z),L=Cockpit.L;Coach.at(clamp(q.x,L.W*.2,L.W*.8),clamp(q.y,L.H*.3,L.H*.6));word(W('Fire!','Tap to fire','Space to fire'),{big:1e9,c:RED_});Coach.hand('fire');s.n=p.rockets;s.wait=.01;Coach.halt(1e9)}
+      if(far(e)>13&&far(e)<68&&ahead_(e)<.3&&G.lock&&G.lock.e===e){const q=project(e.x,e.y+1,e.z),L=Cockpit.L;Coach.at(clamp(q.x,L.W*.2,L.W*.8),clamp(q.y,L.H*.3,L.H*.6));word(W('Fire a missile','Tap to fire','F for a missile'),{big:1e9,c:RED_});Coach.hand('fire');s.n=p.rockets;s.wait=.01;Coach.halt(1e9)}
       else if(!help(dt,2)){word('Get behind it',{big:0,c:RED_});Coach.hand(null)}return false}},
-    {btn:['gas','wheel','fire','boost'],see:['hull','scrap','shots','boost'],go(dt){p.tank=Math.max(p.tank,.5);p.spent=false;run.rk=0;run.nogun=!(s.t>22);const e=foe('buggy',300,50),T_=W('Hold boost','Slide all the way up','Hold W all the way');if(!e.alive)return s.b>.5?true:again();if(s.t>22)e.hp=Math.min(e.hp,60);
+    {btn:['gas','wheel','gun','fire','boost'],see:['hull','scrap','shots','boost'],go(dt){p.tank=Math.max(p.tank,.5);p.spent=false;run.rk=0;run.nogun=!(s.t>22);const e=foe('buggy',300,50),T_=W('Hold boost','Slide all the way up','Hold W all the way');if(!e.alive)return s.b>.5?true:again();e.open=99;if(s.t>22)e.hp=Math.min(e.hp,60);
       if(!s.h){s.h=1;word(T_,{c:'#ffb03a',big:1.4,freeze:.9});Coach.hand('boost')}if(p.b>.6){s.b=(s.b||0)+dt;s.t=(s.t||0)+dt;word('Ram it',{c:RED_,big:0});Coach.hand(null)}else if(!help(dt,1.5)){word(T_,{c:'#ffb03a',big:0});Coach.hand('boost')}return false}},
     {btn:ALL_,see:['hull','scrap','shots','boost','storm'],go(dt){if(!s.h){s.h=1;G.homeward=true;G.goal={x:HAVEN.x,z:HAVEN.z,c:GOOD};Coach.hand(null);Sound.play.thunder();
         const say1=()=>{Coach.shout('Storm! Get home!',{c:WARN,big:2,life:4,freeze:1.5});U.uFlash.value=1.1;p.shake=.5};
