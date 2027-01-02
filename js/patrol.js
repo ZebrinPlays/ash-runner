@@ -24,7 +24,7 @@ const Patrols=(()=>{
   // how many are about. Few while a job has its own fight going on, and fewer where you have finished exploring
   const busy=()=>G.mission&&!G.homeward&&['sneak','race','hunt','hold','fort','rig','convoy'].includes(G.mission.kind);
   const want=()=>G.lesson||G.mission&&G.mission.kind==='hold'&&G.mission.s===1&&!G.homeward?0:save.day===1&&newbie()?(G.free&&G.got?1:0):busy()?2:newbie()||Regions.calm(p.x,p.z)?3:6+(G.L>2)+(G.L>5);
-  function add(lo,hi){for(let i=0;i<12;i++){const a=i<8&&run.driven>60?run.fh+rr2(.95):Math.random()*TAU,d=lo+Math.random()*(hi-lo),x=p.x+Math.sin(a)*d,z=p.z+Math.cos(a)*d;if(Math.max(Math.abs(x),Math.abs(z))>HALF-500||landAt(x,z)!==landAt(p.x,p.z)||Regions.calm(x,z)&&Math.random()<.7||L.some(P=>Math.hypot(P.x-x,P.z-z)<320))continue;const P=fresh_();if(!seat(P,x,z)||Math.hypot(P.x-p.x,P.z-p.z)<lo*.9||Math.hypot(P.x,P.z)<480)continue;const l=G.L;G.L=danger(P.x,P.z);P.kinds=muster(size(G.L)).slice(0,7);G.L=l;if(save.day===1)P.kinds=['buggy','buggy','buggy'];P.kinds=P.kinds.map(k=>k==='gyro'?'gunner':k);L.push(P);return P}}
+  function add(lo,hi){for(let i=0;i<12;i++){const a=i<8&&run.driven>60?run.fh+rr2(.95):Math.random()*TAU,d=lo+Math.random()*(hi-lo),x=p.x+Math.sin(a)*d,z=p.z+Math.cos(a)*d;if(Math.max(Math.abs(x),Math.abs(z))>HALF-500||landAt(x,z)!==landAt(p.x,p.z)||Regions.calm(x,z)&&Math.random()<.7||L.some(P=>Math.hypot(P.x-x,P.z-z)<320))continue;const P=fresh_();if(!seat(P,x,z)||Math.hypot(P.x-p.x,P.z-p.z)<lo*.9||Math.hypot(P.x,P.z)<480)continue;const l=G.L;G.L=danger(P.x,P.z);P.kinds=muster(size(G.L)).slice(0,10);G.L=l;if(save.day===1)P.kinds=['buggy','buggy','buggy','biker','biker'];P.kinds=P.kinds.map(k=>k==='gyro'?'gunner':k);L.push(P);return P}}
   // cars that keep a supply truck company
   function escort(truck,n){const P=fresh_();P.truck=truck;P.x=truck.x;P.z=truck.z;const d=truck.dir||1,v=truck.axis;for(let i=0;i<40;i++){const u=truck.s-d*i*3.2;P.tr.push(v?[roadV(truck.k,u),u]:[u,roadH(truck.k,u)])}P.kinds=muster(n).slice(0,5).map(k=>k==='gyro'?'gunner':k);L.push(P);return P}
   // guards going round a camp instead of along a road, until something upsets them
@@ -41,7 +41,7 @@ const Patrols=(()=>{
   function alert(P,why){if(P.mode==='chase')return;P.mode='chase';P.aware=1;P.lose=0;P.bang=G.t;run.met=true;for(const e of P.cars)if(e.alive){e.guard=false;e.lost=0}rouse(P);if(!why){Sound.play.honk(1);say_('seen','They have seen you. Fight, or lose them.',WARN,true)}}
   function calm(P){P.ring=null;P.kills=0;P.help=false;P.mode='calm';P.aware=0;P.blind=7;P.lose=0;const c=P.cars.filter(e=>e.alive),e=P.lead&&P.lead.alive?P.lead:c[0];if(!e||!seat(P,e.x,e.z)){for(const q of c){q.flee=true;q.pat=null}P.dead=true;return}for(const q of c){q.guard=true;q.atk=0;q.duck=0}}
   function look(P,dt){if(p.dead)return;
-    let d=1e9,e=null;for(const q of P.cars)if(q.alive){const k=Math.hypot(q.x-p.x,q.z-p.z);if(k<d){d=k;e=q}}if(!e)return;P.d=d;P.slow=P.aware>.3;if((P.blind-=dt)>0&&d>30||d>30&&chasing()>9)return;
+    let d=1e9,e=null;for(const q of P.cars)if(q.alive){const k=Math.hypot(q.x-p.x,q.z-p.z);if(k<d){d=k;e=q}}if(!e)return;P.d=d;P.slow=P.aware>.3;if((P.blind-=dt)>0&&d>30||d>30&&chasing()>15)return;
     const c=((p.x-e.x)*Math.sin(e.h)+(p.z-e.z)*Math.cos(e.h))/(d||1),R=noise()*(c>.25?1:c>-.4?.75:.5);P.vt=(P.vt||0)-dt;if(P.vt<0){P.vt=.2;P.hid=d<R?hidden(e):false}
     const on=d<R&&!P.hid&&!p.dead;P.aware=clamp(P.aware+(on?dt*(.45+2*(1-d/R)):-dt*.3),0,1);if(d<15&&!P.hid)P.aware=1;
     if(P.aware>=1)alert(P);else if(d<see(330)&&!P.hid){P.known=true;if(!hidden(e))say_('spot','Patrol ahead. Slow down or go round, and they may miss you.',AMBER)}}
@@ -52,15 +52,15 @@ const Patrols=(()=>{
   function rouse(P){if(H){if(H.left<1&&!H.calls)H.left=Math.min(1,waves(P));return}H={who:P,t:4,t0:4,left:waves(P),calls:0,lose:0,pay:0,kills:0,far:0}}
   function flare(e){Sound.play.rocket();for(let i=0;i<46;i++)puff(e.x+rr2(.4),e.y+2+i*.9,e.z+rr2(.4),{life:1.6+i*.03,vy:5,vx:rr2(.7),vz:rr2(.7),s:.5,s1:1.7,a:.95,add:.8,c:i>38?'#ffd0a0':'#ff3a20',k:2.4})}
   function call(){const e=H.who.lead&&H.who.lead.alive?H.who.lead:H.who.cars.find(q=>q.alive);if(!H.calls){if(e)flare(e);Coach.shout('They called for help!',{c:WARN,big:1,life:2.2})}
-    for(const P of L)if(P.mode==='calm'&&P.cars.length&&!P.truck&&!P.ring&&chasing()<8&&Math.hypot(P.x-p.x,P.z-p.z)<480)alert(P,1);
-    const P=fresh_();P.kinds=newbie()?['buggy','buggy','biker','biker']:muster(clamp(2+G.L*.25+H.calls*.4,2.4,4.5)).slice(0,8).map(k=>k==='gyro'?'gunner':k);P.mode='chase';P.help=true;P.aware=1;P.bang=-9;
+    for(const P of L)if(P.mode==='calm'&&P.cars.length&&!P.truck&&!P.ring&&chasing()<13&&Math.hypot(P.x-p.x,P.z-p.z)<480)alert(P,1);
+    const P=fresh_();P.kinds=newbie()?['buggy','buggy','buggy','biker','biker','biker']:muster(clamp(2+G.L*.25+H.calls*.4,2.4,4.5)).slice(0,12).map(k=>k==='gyro'?'gunner':k);P.mode='chase';P.help=true;P.aware=1;P.bang=-9;
     for(const k of P.kinds){if(G.foes.length>=CROWD)break;const q=sideSpot(115+Math.random()*25);if(!q)continue;const c=spawn(k,q[0],q[1]),v=Math.max(22,p.speed*1.1);c.h=run.fh;c.vx=Math.sin(run.fh)*v;c.vz=Math.cos(run.fh)*v;c.pat=P;c.row=P.cars.length;P.cars.push(c)}
     if(!P.cars.length){H.t=1;return}P.n=P.cars.length;P.lead=P.cars[0];P.x=P.lead.x;P.z=P.lead.z;L.push(P);Sound.play.horn();H.calls++;H.left--;H.t=H.t0=14}
   function over_(won){if(won){const n=Math.round(H.pay+(H.calls?45*H.calls*loot():0));if(n){G.scrap+=n;run.style+=n}Sound.play.win();Coach.shout((H.calls?'All wrecked!':'Patrol beaten!')+(n?'  +'+n:''),{c:GOOD,big:1,life:2});const f=Math.sin(p.h),c=Math.cos(p.h);if(H.calls||p.hull<p.maxHull*.6)drop(p.x+f*34,p.z+c*34,true);if(H.calls){drop(p.x+f*40+c*3,p.z+c*40-f*3,'ammo');drop(p.x+f*40-c*3,p.z+c*40+f*3,'boost')}}
     else{for(const P of L)if(P.mode==='chase')calm(P);if(!p.dead){Sound.play.squelch();Coach.shout('You got away!',{c:GOOD,big:1,life:2})}}H=null;wait=newbie()?14:7}
   function fight(dt){if(!H)return;if(p.dead)return over_(false);const n=chasing();
     if(H.left>0){const e=H.who.lead;if(!H.calls&&(!e||!e.alive)){H.left=0;if(n)say('Got the one with the radio. No help is coming!',GOOD,true)}
-      else if(H.lose<3){H.t-=dt;if(n<2&&H.calls)H.t=Math.min(H.t,1.5);if(H.t<=0&&n<8&&G.foes.length<CROWD-4)call()}}
+      else if(H.lose<3){H.t-=dt;if(n<2&&H.calls)H.t=Math.min(H.t,1.5);if(H.t<=0&&n<13&&G.foes.length<CROWD-6)call()}}
     if(!n&&(H.left<1||!H.calls))return over_(true);
     let d=1e9,hid=true;for(const P of L)if(P.mode==='chase')for(const e of P.cars)if(e.alive&&!e.flee){const k=Math.hypot(e.x-p.x,e.z-p.z);if(k>420){e.alive=false;e.m.visible=false;continue}if(k<d)d=k;if(hid&&k<200)hid=hidden(e)}
     const q=1-.35*Weather.S.haze;H.lose=clamp(H.lose+(d>165*q?dt:d>110*q?dt*.55:hid&&d>75*q?dt*.5:-dt*1.3),0,SHAKE);if(H.lose>=SHAKE)over_(false)}
@@ -72,7 +72,7 @@ const Patrols=(()=>{
     if(G.lesson)return;if((wait-=dt)<0){wait=1.6;L=L.filter(P=>{const far=P.mode!=='chase'&&Math.hypot(P.x-p.x,P.z-p.z)>1450&&!P.truck&&!P.ring||landAt(P.x,P.z)!==run.land&&!P.cars.length&&!P.ring;if(far&&P.cars.length)rest(P);return!far});if(L.filter(P=>!P.truck&&!P.ring&&!P.dead&&!P.help).length<want()&&!H)add(560,1150)}
     for(const P of L){
       const alive=P.cars.filter(e=>e.alive&&!e.flee);
-      if(P.cars.length&&!alive.length){P.dead=true;if(P.n>1&&P.kills){const n=Math.round((40+9*P.n)*loot()*Math.min(1,P.kills/P.n+.2));if(H)H.pay+=n*.45;else{G.scrap+=n;run.style+=n;say('Patrol beaten.  +'+n,GOOD)}}}
+      if(P.cars.length&&!alive.length){P.dead=true;if(P.n>1&&P.kills){const n=Math.round((40+6*P.n)*loot()*Math.min(1,P.kills/P.n+.2));if(H)H.pay+=n*.45;else{G.scrap+=n;run.style+=n;say('Patrol beaten.  +'+n,GOOD)}}}
       if(P.dead){if(P.flag)P.flag.visible=false;P.flag=null;continue}
       if(P.mode==='calm'){const e=P.cars[0]&&alive[0];if(!e||Math.hypot(e.x-P.x,e.z-P.z)<46||P.truck)drive(P,dt)}else{const e=alive.reduce((a,b)=>Math.hypot(b.x-p.x,b.z-p.z)<Math.hypot(a.x-p.x,a.z-p.z)?b:a);P.x=e.x;P.z=e.z}
       const d=Math.hypot(P.x-p.x,P.z-p.z);if(!P.cars.length){if(d<NEAR&&want())wake(P);continue}if(P.mode==='calm'&&d>FAR){rest(P);continue}

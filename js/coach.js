@@ -58,7 +58,7 @@ const Coach=(()=>{
   // ---- menus: new players get one thing to tap, and nothing else to wonder about ----
   const levels=()=>Object.values(save.up).reduce((a,l)=>a+l,0),NEED=()=>Object.values(save.up).some(l=>l<5&&COST[l]<=save.bank)&&run.shopDay!==save.day;
   let fresh_=0;function menu(){
-    const s=document.body.dataset.screen,b=document.body.classList,N=newbie(),first=!!save.tut&&!save.taught,buy=N&&s==='garage'&&save.bank>=COST[0]&&Object.values(save.up).every(v=>!v);b.toggle('newbie',N);b.toggle('first',first);b.toggle('buying',buy);let at=null,t='',k=.5;
+    const s=document.body.dataset.screen,b=document.body.classList,N=false,first=!!save.tut&&!save.taught,buy=N&&s==='garage'&&save.bank>=COST[0]&&Object.values(save.up).every(v=>!v);b.toggle('newbie',N);b.toggle('first',first);b.toggle('buying',buy);let at=null,t='',k=.5;
     if(s==='title'){if(first)at=$('go')}
     else if(s==='town'){// a building that has just opened is pointed out first, for a moment
       const o=Town.fresh;if(o&&!(save.saw&&save.saw[o])){if(!fresh_)fresh_=shown+2.8;if(shown<fresh_){t='New: '+Town.SITE[o].n;if(!$('b_'+o).classList.contains('pop'))$('b_'+o).classList.add('pop')}else{fresh_=0;$('b_'+o).classList.remove('pop');once(o,()=>0)}}
@@ -72,9 +72,8 @@ const Coach=(()=>{
     target=at}
   const unmenu=()=>{delete el.dataset.menu;el.dataset.say='';want=target=null;word.classList.remove('left');quiet()};
   // ---- on a real trip: what to do, and help the moment somebody is stuck ----
-  const VERB={salvage:M=>'Grab the blue lights',deliver:M=>'Stop at the blue light',rescue:M=>'Stop at the blue light',race:M=>'Go to the start',convoy:M=>'Find the truck',sneak:M=>'Find the camp',hunt:M=>'Wreck the boss',hold:M=>'Guard the pump',fort:M=>'Blow up the towers',rig:M=>'Wreck the war rig'};
   let Q={};
-  function begin(){unmenu();Q={idle:0,away:0,jam:0};hold=cutT=0;cutDo=null;el.classList.remove('cut');if(pad())Pad.only(null);if(!newbie()||G.lesson)return;if(!G.free&&save.day<3){G.time+=save.day===1?70:35;run.total=G.time;run.jobT=1e6}const M=G.mission,v=M&&VERB[M.kind];shout(v?v(M):'Follow the blue mark',{c:'#8ff0ff',big:1,life:3})}
+  function begin(){unmenu();Q={idle:0,away:0,jam:0};hold=cutT=0;cutDo=null;el.classList.remove('cut');if(pad())Pad.only(null);if(!newbie()||G.lesson)return;if(!G.free&&save.day<3){G.time+=save.day===1?70:35;run.total=G.time;run.jobT=1e6}}
   const once=(k,f)=>{save.saw=save.saw||{};if(save.saw[k])return;save.saw[k]=1;store();f()};
   function nag(k,t,h,c){if(Q.nag!==k){Q.nag=k;shout(t,{c,big:.7})}show_(h);return true}
   function hush(){if(Q.nag){Q.nag='';Q.out=0;quiet()}return false}
@@ -88,13 +87,5 @@ const Coach=(()=>{
     Q.idle=!push&&p.speed<5&&!G.hint&&p.rev<=0?Q.idle+dt:0;if(G.lesson&&(Q.idle>2.5||Q.nag==='go'&&p.speed<9&&!G.hint))return nag('go',GAS(),'gas');
     const g=G.lesson&&G.goal;if(g){const d=Math.hypot(g.x-p.x,g.z-p.z),f=((g.x-p.x)*Math.sin(p.h)+(g.z-p.z)*Math.cos(p.h))/(d||1);Q.away=f<(Q.nag==='turn'?.4:-.35)&&d>60&&p.speed>4?Q.away+dt:Math.max(0,Q.away-dt*3);if(Q.away>(Q.nag==='turn'?.05:5))return nag('turn','Turn around','wheel',WARN)}
     return hush()}
-  function step(dt){
-    if(!newbie()||p.dead||meeting())return;const kit=typeof Kit!=='undefined';
-    if(G.homeward&&!Q.home){Q.home=1;Q.nag='';shout('Go home!',{c:GOOD,big:1,life:2.6});return}
-    if(!G.free&&G.time<30&&!Q.storm){Q.storm=1;Q.nag='';shout('Storm! Hurry home!',{c:WARN,big:1,life:3});if(!G.homeward&&G.got>0)Missions.all('Forget the rest. Get home!');return}
-    if(p.hull<p.maxHull*.4&&!Q.kit){Q.kit=1;if(!kit){const x=p.x+p.vx*1.6+Math.sin(p.h)*24,z=p.z+p.vz*1.6+Math.cos(p.h)*24;drop(x,z,true);drop(x+2,z+2,true);shout('Grab the repair kit',{big:1.2,life:3,freeze:.7});return}if(Kit.count&&Kit.count()>0){shout('Stop to fix your car',{big:1,life:3});return}}
-    if(p.spent&&p.tank<.1&&!stay)once('dry',()=>shout('Boost is empty',{c:AMBER,big:1,life:2}));
-    if(stay>0)return;if(rescue(dt)){Q.h='';return}
-    // the small hint line, said out loud
-    if(G.hint&&im0>0)G.hint='';if(G.hint){const t=G.hint;Q.h=t;shout(t,{c:CYAN,big:0});show_(null);G.hint=''}else if(Q.h){Q.h='';quiet()}}
-  return{shout,quiet,hand:show_,frame,still,begin,step,rescue,once,touch,cut,say:say_,gas:GAS,halt:s=>hold=s,at:(x,y)=>aim=x===undefined?null:[x,y],get words(){return word.textContent},get target(){return target},get helping(){return Q.nag||''},get busy(){return loud>0||hold>0},visited(){if(!document.body.classList.contains('buying')){if(run.shopDay!==save.day)run.lv=levels();run.shopDay=save.day}$('drive').textContent=!newbie()?'Bounty board':save.day===1?'Drive!':'Pick a job'}}})();
+  function step(){}// after the lesson nobody tells you what to do
+  return{shout,quiet,hand:show_,frame,still,begin,step,rescue,once,touch,cut,say:say_,gas:GAS,halt:s=>hold=s,at:(x,y)=>aim=x===undefined?null:[x,y],get words(){return word.textContent},get target(){return target},get helping(){return Q.nag||''},get busy(){return loud>0||hold>0},visited(){if(!document.body.classList.contains('buying')){if(run.shopDay!==save.day)run.lv=levels();run.shopDay=save.day}$('drive').textContent='Bounty board'}}})();

@@ -34,13 +34,14 @@ const Brawl=(()=>{
   // it came at you and you were not there
   function missed(e){if(e.missed||!game(e))return;e.missed=1;if(tiny(e))return;e.loose=.8;e.w+=rr2(3);crack(e,.7);Sound.play.pickup();tip('dodge','Dodged! It is hurt.',GOOD)}
   // ---- guns: hold to fire, straight ahead with a little help, until they glow ----
-  const trigger=()=>G.mode==='run'&&!p.dead&&!run.nogun&&(held||!Pad.on&&Coach.touch()&&!!tgt&&!(tgt.guard&&tgt.pat));
-  function aim(list){tgt=null;let bs=1e9;const r=105+save.up.guns*8;for(const e of list)if(e.alive){const d=Math.hypot(e.x-p.x,e.z-p.z);if(d>r)continue;let a=Math.atan2(e.x-p.x,e.z-p.z)-p.h;a=Math.abs(Math.atan2(Math.sin(a),Math.cos(a)));if(a>.26+(e.K.r+1.2)/Math.max(d,2)||a>1)continue;const s=d*(1+a*5);if(s<bs){bs=s;tgt=e}}return tgt}
+  const trigger=()=>G.mode==='run'&&!p.dead&&!run.nogun&&(held&&!OPT.auto||(OPT.auto||!Pad.on&&Coach.touch())&&!!tgt&&!(tgt.guard&&tgt.pat));
+  function aim(list){tgt=null;let bs=1e9;const r=105+save.up.guns*8;for(const e of list)if(e.alive){const d=Math.hypot(e.x-p.x,e.z-p.z);if(d>r)continue;let a=Math.atan2(e.x-p.x,e.z-p.z)-p.h;a=Math.abs(Math.atan2(Math.sin(a),Math.cos(a)));if(a>(OPT.auto?.42:.26)+(e.K.r+1.2)/Math.max(d,2)||a>1)continue;const s=d*(1+a*5);if(s<bs){bs=s;tgt=e}}return tgt}
   function guns(dt){
+    if(OPT.auto){heat=0;over=false}
     const on=trigger();cool-=dt;if(cool<0)heat=Math.max(0,heat-dt*.8);if(over&&heat<.3){over=false;Sound.play.ready()}
     if(over&&Math.random()<dt*26){const g=wingGuns[Math.random()*2|0].g.getWorldPosition(_b);puff(g.x+rr2(.1),g.y+.1,g.z+rr2(.1),{life:.7,vx:p.vx*.9,vz:p.vz*.9,vy:2,s:.12,s1:.8,a:.35,c:'#d8d0c4'})}
     if(!on)return false;if(over){if(p.gun<=0){p.gun=.4;Sound.play.dry()}return false}return p.gun<=0}
-  function shot(){const u=save.up.guns;heat+=.0125*(1-u*.05);cool=.25;if(heat>=1){heat=1;over=true;cool=.7;Sound.play.alarm();tip('heat','Guns too hot. Let them cool.',AMBER)}}
+  function shot(){if(OPT.auto)return;const u=save.up.guns;heat+=.0125*(1-u*.05);cool=.25;if(heat>=1){heat=1;over=true;cool=.7;Sound.play.alarm();tip('heat','Guns too hot. Let them cool.',AMBER)}}
   // a bullet with nobody in front of it still goes somewhere: a red barrel, mostly
   function stray(){const[fx,fz]=fwd();for(let s=5;s<85;s+=2.2){const x=p.x+fx*s,z=p.z+fz*s;if(terrain(x,z)>p.y+1.5+p.pitch*s+1)return[x,z,s];for(const it of near(smashGrid,x,z))if(it.alive&&(it.kind==='barrel'||it.kind==='crate')&&Math.hypot(it.x-x,it.z-z)<1.7){if(Math.random()<.4)smashIt(it,fx*9,fz*9,false);return[it.x,it.z,s]}}return[p.x+fx*85,p.z+fz*85,85]}
   // what one bullet does. Hull damage is small, the crack is what counts. From behind you hit the tank

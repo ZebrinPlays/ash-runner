@@ -140,7 +140,7 @@ const Town=(()=>{
   let busy=0;
   function go(k){if(performance.now()<busy)return;if(G.mode!=='garage'&&k!=='roam')open();busy=performance.now()+250;
     const wait=(fn)=>{glide(k);$('town').hidden=true;setTimeout(()=>{if(G.mode==='garage'&&at===k)fn()},330)};
-    if(k==='garage')wait(garage);else if(k==='board'&&newbie()&&save.day===1){const o=Missions.list().find(q=>q.kind==='salvage')||Missions.list()[0];startRun(false,false,o)}else if(k==='board')typeof Missions!=='undefined'?wait(()=>Missions.board()):startRun();else if(k==='lot')wait(()=>Rides.open());else if(k==='roam')Regions.posts().length?wait(()=>Regions.outs()):Kit.go(()=>startRun(true));
+    if(k==='garage')wait(garage);else if(k==='board')typeof Missions!=='undefined'?wait(()=>Missions.board()):startRun();else if(k==='lot')wait(()=>Rides.open());else if(k==='roam')Regions.posts().length?wait(()=>Regions.outs()):Kit.go(()=>startRun(true));
     else if(k==='map')wait(()=>{show('maproom');p.x=HAVEN.x;p.z=HAVEN.z;p.h=Math.PI;Regions.room()});
     else wait(()=>{seen(k,k==='paint'?paints():k==='crew'?save.crew.length:tro());$('bookTitle').textContent=SITE_[k].n;$('haven').dataset.b=k;Book.set(k);show('haven')})}
   // the signs and the yard are wired up once; dragging looks around when the town is wider than the screen

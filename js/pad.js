@@ -4,15 +4,15 @@ const Pad=(()=>{
   const INK='#2b1a17',PAPER='#f3e3bf',HAND='"Patrick Hand SC",sans-serif',FEET=['gas','brake','boost','gun','fire'];
   const I={s:0,gas:false,brake:false,boost:false,gun:false,keys:false},press={gas:0,brake:0,boost:0,gun:0,fire:0,wheel:0};
   let R={},L=null,was='',gap=[0,0],allow=null,key=0;
-  const on=()=>OPT.pad!=='slide',may=k=>!allow||allow.includes(k);
+  const on=()=>OPT.pad!=='slide',may=k=>(k!=='gun'||!OPT.auto)&&(!allow||allow.includes(k));
   // ---- where things go: all of it in the lower half, clear of the island at the sides and the home bar underneath ----
   function fit(l){
-    L=l;const seat=OPT.view==='seat',k=[L.W,L.H,L.Y,L.pad,seat,OPT.pad,OPT.size,OPT.swap].join();if(k===was)return;was=k;R={};gap=[0,L.W];if(!on())return;
+    L=l;const seat=OPT.view==='seat',k=[L.W,L.H,L.Y,L.pad,seat,OPT.pad,OPT.size,OPT.swap,OPT.auto].join();if(k===was)return;was=k;R={};gap=[0,L.W];if(!on())return;
     const{W,H}=L,z=OPT.size/100,s=clamp(H/393,.86,1.35),edge=L.pad+(L.pad>20?4:10),low=L.Y-(L.Y<H?2:8),room=low-H*.5-2,tall=room*clamp(1+(z-1)*.7,.85,1),space=8*s;
     const d=clamp(66*s*z,60,Math.max(60,tall*.44)),w=clamp((seat?64:72)*s*z,60,seat?66*s:96*s),h=tall-d-space,beside=Math.max(w,d)+space,mid=edge+Math.max(w,d)/2;
     // measured from the outer edge inwards, then turned round for anyone who steers with the right thumb
     const box=(c,y,w,h,round)=>({x:(OPT.swap?c:W-c)-w/2,y,w,h,round});
-    R.gas=box(mid,low-h,w,h);R.brake=box(mid+beside,low-h,w,h);R.boost=box(mid,low-h-space-d,d,d,1);R.gun=box(mid+beside,low-h-space-d,d,d,1);{const q=Math.max(50,d*.8);R.fire=box(mid+beside+d/2+space+q/2,low-h-space-d+(d-q)*.35,q,q,1)}
+    R.gas=box(mid,low-h,w,h);R.brake=box(mid+beside,low-h,w,h);R.boost=box(mid,low-h-space-d,d,d,1);R.gun=box(mid+beside,low-h-space-d,d,d,1);{const q=Math.max(50,d*.8);R.fire=box(mid+beside+d/2+space+q/2,low-h-space-d+(d-q)*.35,q,q,1);if(OPT.auto)R.fire={...R.gun}}
     if(seat){const[X,Y,q]=L.A.wheel,r=112*q*L.u;R.wheel={x:W/2+X*L.u-r,y:L.Y+Y*L.u-r,w:r*2,h:r*2,round:1}}
     else{const r=clamp(150*s*z,112,room)/2,c=edge+r;R.wheel={x:(OPT.swap?W-c:c)-r,y:low-r*2,w:r*2,h:r*2,round:1}}
     const a=OPT.swap?R.brake:R.wheel,b=OPT.swap?R.wheel:R.brake,f=OPT.swap?R.gun:null,e=OPT.swap?null:R.gun;gap=[Math.max(a.x+a.w,f?f.x+f.w:0),Math.min(b.x,e?e.x:W)]}

@@ -46,7 +46,7 @@ const Missions=(()=>{
     o.pay=Math.round(((ld?150:[330,240,150][LEG()])+len*.115)*mul(o.L)*K.k/10)*10;o.risk=clamp(Math.ceil((o.L+K.d)/2.1),1,5);o.title=K.title(o);o.text=K.text(o);return o}
   const rigDue=()=>Math.floor(save.day/5)>save.rigs;
   function list(){
-    const day=save.day,key=[day,save.forts.length,save.rigs,Biomes.top(),newbie()].join();if(memo&&memo.key===key)return memo.l;const l=[],r=seeded(day*7919+13),used=new Set(),had=new Set(),EASY=!newbie()?null:day===1?[]:day===2?['deliver','rescue']:['deliver','rescue','race','convoy'],deck=DECK.map((k,i)=>DECK[(i+day*3)%DECK.length]).filter(k=>KIND_[k].day<=day&&(!EASY||EASY.includes(k)));
+    const day=save.day,key=[day,save.forts.length,save.rigs,Biomes.top(),newbie()].join();if(memo&&memo.key===key)return memo.l;const l=[],r=seeded(day*7919+13),used=new Set(),had=new Set(),EASY=!newbie()?null:day<3?['deliver','rescue']:['deliver','rescue','race','convoy'],deck=DECK.map((k,i)=>DECK[(i+day*3)%DECK.length]).filter(k=>KIND_[k].day<=day&&(!EASY||EASY.includes(k)));
     BANDS(day).forEach((B,i)=>{if(!i){const o=make('salvage',B,r,used);if(o)return l.push(o)}for(const k of deck)if(!had.has(k)){const o=make(k,k==='fort'&&!B[3]?[1050,LEG()<2?1500:2350,1,0]:B,r,used);if(o){had.add(k);l.push(o);break}}});
     if(rigDue()){const o=make('rig',[[600,1500,1,0],[3500,8600,1,1],[3500,8600,2,2],[3500,8600,2,3],[11200,14000,3,4]][Math.min(save.rigs,Biomes.top())],r,used);if(o){o.who=o.title=BOSS[save.rigs%BOSS.length][0];l.unshift(o)}}
     memo={key,l};sel=0;return l}
@@ -61,7 +61,7 @@ const Missions=(()=>{
   function load(){const a=hero.geometry.attributes.position;let y=.8;for(let i=0;i<a.count;i++)if(Math.abs(a.getX(i))<.5&&a.getZ(i)<-1&&a.getZ(i)>-1.8)y=Math.max(y,Math.min(2.3,a.getY(i)));crates.forEach((m,i)=>{m.geometry=crateGeo();m.position.set(i<2?(i?.33:-.33):0,y-.05+(i<2?0:.45),-1.4);m.rotation.y=i*.12-.1;m.visible=true});run.cargo=true}
   function shed(n){crates.forEach((m,i)=>{const on=i<n;if(m.visible&&!on){m.visible=false;debris(p.x-Math.sin(p.h)*2,p.y+1,p.z-Math.cos(p.h)*2,4,p.vx*.6,p.vz*.6,.6);Sound.play.smash()}})}
   // ---- while driving ----
-  const wave=(n,more=[])=>{if(run.wave>0)return;run.pack=[...more,...muster(Math.max(1,n))].slice(0,11);run.wave=run.pack.length;run.stag=.1;run.spawn=99},hunters=()=>{let n=Math.max(0,run.wave);for(const e of G.foes)if(e.alive&&!e.guard&&!e.flee&&!e.K.solo)n++;return n};
+  const wave=(n,more=[])=>{if(run.wave>0)return;run.pack=[...more,...muster(Math.max(1,n))].slice(0,16);run.wave=run.pack.length;run.stag=.1;run.spawn=99},hunters=()=>{let n=Math.max(0,run.wave);for(const e of G.foes)if(e.alive&&!e.guard&&!e.flee&&!e.K.solo)n++;return n};
   const ground=()=>{for(let i=0;i<40;i++){const k=kind();if(!KIND[k].solo)return k}return'buggy'},FAKE=()=>({mode:'chase',cars:[]}),dist=c=>Math.hypot(c.x-p.x,c.z-p.z);
   const shout=(t,c,big=.8)=>Coach.shout(t,{c,big,life:big+.8}),sparkle=(x,z,c,n=18)=>{const y=terrain(x,z);for(let i=0;i<n;i++)puff(x+rr2(2),y+1,z+rr2(2),{life:.8,vx:p.vx*.5+rr2(7),vy:3+Math.random()*7,vz:p.vz*.5+rr2(7),s:.3,s1:.1,a:1,add:1,c,k:2})};
   const beamOf=(c,col)=>c.m.beam.material.uniforms.c.value.set(col===BLUE?'#4fd8ee':col);
@@ -172,7 +172,7 @@ const Missions=(()=>{
       if(!M.s){if(d<HOLD_R*.8){M.in=true;M.rest=3;stage(1,'Stay in the circle. Here they come!',WARN);Sound.play.horn()}return}
       run.spawn=99;if(M.rest>0){if((M.rest-=dt)<=0){M.wave++;M.t=0;const last=M.wave===WAVES;M.boss=null;wave(Math.min(5,.7+G.L*.3+M.wave*.6),last?[G.L>3?'brute':'plated']:[]);shout(last?'Last wave!':'Wave '+M.wave,WARN);Sound.play.honk(1)}}
       else{M.ct=(M.ct||0)-dt;if(M.ct<0){M.ct=.4;let near_=0;M.left=hunters();for(const e of G.foes)if(e.alive&&!e.guard&&!e.K.solo&&!e.flee&&Math.hypot(e.x-c.x,e.z-c.z)<16)near_++;if(M.wave===WAVES&&!M.boss){const e=G.foes.find(q=>q.alive&&!q.guard&&(q.type==='brute'||q.type==='plated'));if(e){M.boss=e;e.hp=e.max*=1.7;e.name='The Hammer';e.m.scale.setScalar(1.3)}}
-          M.safe-=(near_*.002+(M.in||!M.left?0:.006));if(M.safe<=0){explode(c.x,terrain(c.x,c.z)+3,c.z,3);Sound.play.boom(1);thing.visible=false;return complete('They broke the pump. Get home.',0,WARN)}
+          M.safe-=(near_*.0014+(M.in||!M.left?0:.006));if(M.safe<=0){explode(c.x,terrain(c.x,c.z)+3,c.z,3);Sound.play.boom(1);thing.visible=false;return complete('They broke the pump. Get home.',0,WARN)}
           if(!M.left||M.t>(M.wave===WAVES?70:38)){if(M.wave===WAVES){complete('You held! Go home.');return}M.rest=4.5;Sound.play.ready();const x=c.x+Math.sin(G.t)*22,z=c.z+Math.cos(G.t)*22;drop(x,z,true);drop(x+2,z,'ammo');drop(x-2,z,'boost');say('Quick, grab the supplies!',GOOD)}}}
       if(!M.in&&d<400)G.hint='Get back to the pump';if(M.safe<.6&&Math.random()<dt*12)puff(c.x+rr2(1),terrain(c.x,c.z)+4,c.z+rr2(1),{life:1.6,vy:4,s:.8,s1:4,a:.5,c:'#1d1512'})},
     // ---- 7. storm the stronghold: the towers, then the fuel, then run ----
