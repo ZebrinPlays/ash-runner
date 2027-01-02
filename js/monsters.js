@@ -35,6 +35,18 @@ const Beast=(()=>{
     // Bloater: a walking blister
     bomber(t){const b=.1*sin(t*2),g=1+.05*sin(t*2+1);lump(0,1.75+b,-.3,1.02*g,1.05*g,1.15*g,'#c9622a',0,1,1.3);for(const[x,y,z,r,c]of[[.6,2.4,-.2,.45,'#ffb02a'],[-.7,2.1,-.6,.5,'#ff8a1e'],[.2,2.7,-.7,.42,'#ffc23a'],[-.4,2.5,.3,.36,'#ffb02a'],[.75,1.6,.3,.4,'#ff8a1e'],[-.75,1.4,.4,.36,'#ffc23a']])lump(x,y+b,z,r*g,r*g,r*g,c,0,0,2.1);for(const[x,z]of[[.5,.5],[-.5,-.9],[.7,-1]])limb([x*.6,1+b,z*.6],[x*1.5,2.2+b,z*1.1],.05,.03,RAW,4);
       maw(0,1.45+b,.95,.34,.36,.45,SKIN,.6,5);for(const s of[-1,1])eye(s*.2,1.82+b,1.1,.09,'#fff0a0');leg(.6,1.1+b,.5,t,.6,.35,.3,.22,SKIN,-.2);leg(-.6,1.1+b,.5,t+3.14,.6,.35,.3,.22,SKIN,-.2);leg(.6,1.1+b,-.8,t+3.14,.6,.35,.3,.22,SKIN,.25);leg(-.6,1.1+b,-.8,t,.6,.35,.3,.22,SKIN,.25)},
+    // Mite: a mouth that learned to run. They come in handfuls
+    mite(t){const b=.05*sin(t*2);lump(0,.5+b,-.1,.34,.32,.42,'#a84a4a',0,1,1.1);maw(0,.5+b,.3,.24,.26,.24,'#a84a4a',.6,4);for(const s of[-1,1]){eye(s*.14,.78+b,.25,.06,'#fff0a0');leg(s*.24,.45+b,.05,t+(s>0?3.14:0),.4,.25,.18,.08,DARK,-.1,.16)}limb([0,.5+b,-.4],[.14*sin(t),.75+b,-.95],.07,.01,RAW,4)},
+    // Pouncer: all thigh. It crosses the gap in one jump
+    leaper(t){const b=.12*sin(t),M='#5f7a4a';lump(0,1.2+b,-.3,.5,.46,.95,M,.25,1);lump(0,1.45+b,.5,.42,.4,.5,M,0,1);spine(1.65+b,.5,-1.2,6,.4);maw(0,1.5+b,1,.42,.34,.42,M,.5+.2*sin(t),6);for(const s of[-1,1]){eye(s*.34,1.9+b,.8,.13,'#ff5a2a');const K=[s*1.15,2.15+b,-.9],F=[s*.95,Math.max(.05,.4*sin(t)),-.35+.5*cos(t)];limb([s*.35,1.1+b,-.8],K,.3,.2,M,6);limb(K,[s*1.05,.75+b*.5,-1.5],.19,.1,M);limb([s*1.05,.75+b*.5,-1.5],F,.1,.06,BONE,4);spike(F[0],F[1]+.05,F[2],0,0,.5,.09);
+      const E=[s*.95,1.3+b,1.15],H=[s*.5,.9+b+.2*sin(t),1.9];limb([s*.36,1.4+b,.6],E,.13,.1,M);limb(E,H,.1,.06,BONE,4);spike(...H,-s*.1,-.75,.35,.12)}},
+    // Broodmother: a bag of young on legs
+    mother(t){const b=.1*sin(t*2),g=1+.05*sin(t*2+1),M='#9a6a74';lump(0,2.2+b,-1.2,1.5*g,1.45*g,1.9*g,'#b85a62',0,1,1.15);for(let i=0;i<9;i++){const a=i*2.4,y=.35+.12*i,r=Math.sqrt(Math.max(.1,1-Math.pow(y-.8,2)));lump(cos(a)*1.3*r,1.5+b+y,-1.2+sin(a)*1.6*r,.36*g,.36*g,.36*g,i%2?'#ffb08a':'#ff8a7a',0,0,2)}lump(0,1.7+b,.9,.75,.7,.9,M,0,1);limb([0,1.9+b,1.5],[0,2.1+b,2],.42,.34,M,6);maw(0,2.1+b,2.5,.5,.5,.65,M,.5+.2*sin(t),6);for(const s of[-1,1]){for(const i of[0,1,2])eye(s*(.16+.15*i),2.55+b-.1*i,2.5-.15*i,.075,'#ffe08a');
+      for(let i=0;i<3;i++)leg(s*.75,1.6+b,1.2-i*1.2,t+i*2.1+(s>0?3.14:0),.8,.5,1,.2,DARK,.1,.4)}},
+    // Burrower: a throat with armour rings, more under the ground than above it
+    worm(t){const M='#8a5a4a';for(let i=0;i<7;i++){const z=1.6-i*.95,x=.38*sin(t-i*.9),y=.85+.22*sin(t-i*.9+1),r=1-.085*i;lump(x,y,z,r*.95,r*.9,.72,i%2?M:'#6a4238',0,1);for(const s of[-1,1])spike(x+s*r*.7,y+r*.4,z,s*.55,.3,-.45,.13)}const x=.38*sin(t+.6);limb([x,1,2],[x,1.25,2.9],.95,1.1,M,9);lump(x,1.25,2.95,.85,.85,.3,GUM,0,1,1.5);for(let i=0;i<11;i++){const a=i/11*TAU,o=.2*sin(t*2);spike(x+cos(a)*1.02,1.25+sin(a)*1.02,2.85,-cos(a)*(.5-o),-sin(a)*(.5-o),.75,.15)}for(let i=0;i<4;i++)spike(x+cos(i*1.57+.8)*1.1,1.25+sin(i*1.57+.8)*1.1,2.6,cos(i*1.57+.8)*.9,sin(i*1.57+.8)*.9,.5,.2)},
+    // Wailer: thin as a mast, and the others heal when it screams
+    wailer(t){const b=.12*sin(t*2),M='#c9c0c8';lump(0,2.5+b,-.1,.42,.8,.4,M,-.1,1);ribs(2.6+b,.3,.42,.6,4,.14);limb([0,3.2+b,0],[0,4.1+b,.3],.18,.14,M,6);lump(0,4.45+b,.35,.42,.62,.42,M,0,1);lump(0,4.25+b,.7,.25,.45+.08*sin(t*3),.16,'#ff3a6a',0,0,2.6);for(const s of[-1,1]){eye(s*.2,4.75+b,.62,.08,'#ffffff');spike(s*.28,4.9+b,.2,s*.5,.9,-.5,.1);const E=[s*1.35,2.5+b,.5],H=[s*1.1,1+.3*sin(t+(s>0?3.14:0)),1];limb([s*.38,3.1+b,0],E,.13,.09,M);limb(E,H,.09,.05,M);for(const q of[-.16,0,.16])spike(H[0]+q,H[1],H[2],q,-.7,.25,.05);leg(s*.24,1.9+b,-.1,t+(s>0?3.14:0),1,.55,.15,.14,M,-.3,.4)}for(let i=0;i<4;i++)limb([(i-1.5)*.2,3+b,-.35],[(i-1.5)*.34+.1*sin(t+i),.9+b,-1-.2*sin(t+i)],.12,.02,'#4a2a3a',4)},
     // Burner: a charred lizard that breathes fire out of its tail
     flamer(t){const b=.08*sin(t*2),w=.22*sin(t),C_='#1d1517',H='#ff6a1e';lump(0,1.1+b,.3,.72,.62,1.35,C_,0,1);lump(w*.4,1.1+b,-1.1,.58,.54,1,C_,0,1);for(const[x,y,z]of[[.5,1.5,.6],[-.5,1.45,.1],[.45,1.45,-.7],[-.4,1.5,-1.1],[0,1.72,.4],[0,1.66,-.5]])lump(x,y+b,z,.16,.1,.3,H,0,0,3);spine(1.65+b,1.2,-1.6,7,.5);
       limb([w*.5,1.1+b,-1.9],[w*1.6,1.35,-2.6],.34,.28,C_,6);lump(w*1.8,1.35,-2.85,.36,.36,.34,C_);lump(w*1.8,1.35,-3.02,.24,.24,.2,H,0,0,4);for(let i=0;i<5;i++){const a=i/5*TAU;spike(w*1.8+cos(a)*.28,1.35+sin(a)*.28,-3,cos(a)*.12,sin(a)*.12,-.4,.07)}
@@ -69,7 +81,7 @@ const Beast=(()=>{
   const made={};
   function shape(k,i){const l=made[k]||(made[k]=[]);if(l[i])return l[i];P=[];K_=[];seed=4711;const bare=k==='bare';KINDS[bare?'plated':k](i/N*TAU,bare);const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(P,3));g.setAttribute('color',l.find(q=>q)?l.find(q=>q).attributes.color:new T.Float32BufferAttribute(K_,3));g.computeVertexNormals();g.computeBoundingSphere();return l[i]=g}
   // made ahead of time, one a tick, so nothing stutters when a new kind turns up
-  {const l=[];for(const k of['buggy','biker','gunner','bomber','brute','flamer','plated','bare','gyro','harpoon','turret','depot','magpie','hauler','rig'])for(let i=0;i<N;i++)l.push([k,i]);const go=()=>{const q=l.shift();if(q){shape(...q);setTimeout(go,25)}};setTimeout(go,600)}
+  {const l=[];for(const k of['buggy','biker','mite','leaper','mother','worm','wailer','gunner','bomber','brute','flamer','plated','bare','gyro','harpoon','turret','depot','magpie','hauler','rig'])for(let i=0;i<N;i++)l.push([k,i]);const go=()=>{const q=l.shift();if(q){shape(...q);setTimeout(go,25)}};setTimeout(go,600)}
   const keyOf=e=>e.type==='plated'&&e.bare?'bare':e.type;
   // called once a step for everything alive. Racers are the only ones still in cars
   function pose(e,dt){
@@ -77,11 +89,15 @@ const Beast=(()=>{
     const K=e.K,v=Math.hypot(e.vx,e.vz),run_=K.still?.55:K.fly?2.1:K.road?clamp(v/11,.25,1.6):v<.6?0:clamp(v/8.5,.35,3.3);e.gp=((e.gp??e.ph)+dt*run_)%1;const g=shape(keyOf(e),Math.min(N-1,e.gp*N|0));if(e.m.geometry!==g)e.m.geometry=g;
     // clawing out of the ground
     if(e.rise>0){e.rise-=dt;const q=Math.max(0,e.rise)/.5;e.m.position.y-=q*q*(K.r*1.5);if(Math.random()<dt*50)puff(e.x+rr2(1.4),e.y+.3,e.z+rr2(1.4),{life:.8,s:.7,s1:3,a:.6,vy:3+Math.random()*4,g:5,vx:rr2(3),vz:rr2(3),c:'#8a5a3c'})}
+    // under the ground: only the dirt it throws up gives it away
+    if(e.dig){e.m.position.y-=3.6;if(Math.random()<dt*60)puff(e.x+rr2(1.6),e.y+.2,e.z+rr2(1.6),{life:.9,s:.9,s1:2.6,a:.75,vy:3+Math.random()*3,g:7,vx:rr2(3),vz:rr2(3),c:'#7a4f35'})}
     // a lunge: it leaves the ground to get at you
     if(e.atk>0&&!K.solo&&e.tum<=0){const d=Math.hypot(e.x-p.x,e.z-p.z);if(d<15&&!(e.jmp>0)&&d>5)e.jmp=.5}if(e.jmp>0){e.jmp-=dt;const q=Math.sin(Math.max(0,e.jmp)/.5*3.14);e.m.position.y+=q*1.1;e.m.rotation.x-=q*.35}
     if(v>4&&!K.still&&!K.fly&&e.hp<e.max*.6&&Math.random()<dt*14)puff(e.x+rr2(.5),e.y+1,e.z+rr2(.5),{life:.5,s:.2,s1:.12,a:1,g:16,vy:2,vx:e.vx*.5,vz:e.vz*.5,c:'#a80d10',k:1.4})}
   function clay(f){P=[];K_=[];seed=4711;f({lump,limb,spike,ribs,spine,eye,tri,ink:ink_});const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(P,3));g.setAttribute('color',new T.Float32BufferAttribute(K_,3));g.computeVertexNormals();g.computeBoundingSphere();return g}
-  function dress(e){e.m.geometry=e.car?CAR[e.type]:shape(keyOf(e),0)}
+  // no two alike: a little bigger or smaller, and skin that suits the land it lives in
+  let skins=null;const HIDE=['#ffffff','#f0c89a','#d8e0ff','#ff9a7a','#8a8088','#b0a0ff'];
+  function dress(e){if(!skins)skins=HIDE.map(c=>patch(new T.MeshLambertMaterial({vertexColors:true,color:c})));const fixed=e.car||e.K.still||e.type==='rig'||e.type==='magpie';e.m.material=fixed||Math.random()<.35?MAT:skins[clamp(landAt(e.x,e.z),0,4)+1];if(!fixed)e.m.scale.setScalar(.86+Math.random()*.34);e.m.geometry=e.car?CAR[e.type]:shape(keyOf(e),0)}
   return{clay,pose,dress,shape,KINDS,N};
 })();
 

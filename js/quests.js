@@ -68,7 +68,7 @@ const Quests=(()=>{
   function fort(dt){
     if((F.t-=dt)<0){F.t=.5;let b=null,bd=1e9;for(const q of FORTS){const d=Math.hypot(q.x-p.x,q.z-p.z);if(d<bd){bd=d;b=q}}
       if(F.q&&(F.q!==b||bd>430)){for(const e of F.foes)if(e.alive){e.alive=false;e.m.visible=false}F.q=null;F.foes=[];Eggs.clear('nest');Nest.gone()}
-      if(!F.q&&b&&bd<330&&!save.forts.includes(b.n)){F.q=b;F.said=F.open=false;F.hatch=1;F.foes=[];for(let s=0;s<4;s++){const c=local(b.x,b.z,s*Math.PI/2,16,16),e=spawn('turret',c[0],c[1]);e.soft=1;e.m.scale.setScalar(1.75);e.shoot=1+s*.7;F.foes.push(e)}
+      if(!F.q&&b&&bd<330&&!save.forts.includes(b.n)){F.q=b;F.said=F.open=false;F.hatch=1;F.foes=[];for(let s=0;s<4;s++){const c=local(b.x,b.z,s*Math.PI/2,0,22),e=spawn('turret',c[0],c[1]);e.soft=1;e.m.scale.setScalar(1.75);e.shoot=1+s*.7;F.foes.push(e)}
         const h=spawn('depot',b.x,b.z);h.soft=1;h.take=()=>{if(!(F.ping>G.t)){F.ping=G.t+.3;Sound.play.ping();sparks(b.x+rr2(3),h.y+3+Math.random()*3,b.z+rr2(3),5,1)}return 0};F.foes.push(h);Nest.lock(b.x,b.z);
         const r=seeded(b.n*17+3);for(let i=0;i<30;i++){const a=r()*6.28,d=10+r()*32,x=b.x+Math.cos(a)*d,z=b.z+Math.sin(a)*d;if(free(x,z,1.2)&&F.foes.every(e=>Math.hypot(e.x-x,e.z-z)>4))Eggs.add(x,z,'nest')}
         for(let i=0;i<Math.min(4,1+G.L/3|0);i++){const a=Math.random()*6.28;spawn(ground(),b.x+Math.cos(a)*20,b.z+Math.sin(a)*20,true)}}
@@ -77,6 +77,7 @@ const Quests=(()=>{
     // drive straight through them: soft things burst, and hardly slow you down
     if(!p.dead&&p.speed>8)for(const e of alive){const d=Math.hypot(e.x-p.x,e.z-p.z);if(d<(e===heart?4.6:3.7)&&!(e.rt>G.t)){e.rt=G.t+.7;if(e===heart&&sacs.length)continue;p.vx*=.86;p.vz*=.86;p.shake=Math.max(p.shake,.45);buzz(50);Gore.burst({...e,y:e.y+1.5},1.2);Gore.splash(2);hurtFoe(e,e===heart?70+p.speed*3.2:60+p.speed*9,true)}}
     if(!sacs.length&&heart.alive&&!F.open){F.open=true;heart.take=null;Sound.play.smash();Sound.play.roar();for(let i=0;i<14;i++)puff(q.x+rr2(5),heart.y+1+Math.random()*5,q.z+rr2(5),{life:1.2,vx:rr2(5),vy:3,vz:rr2(5),s:.8,s1:3,a:.6,c:'#a80d10'});say('The Heart is open! Kill it!',YEL,true)}
+    if(F.open&&heart.alive&&D_<120)hurtFoe(heart,heart.max*.03*dt,false);// torn open, it bleeds: going round and round it still ends
     Nest.step(dt,F.open);
     if(left&&D_<150&&!p.dead&&(F.hatch-=dt)<0){F.hatch=Math.max(.9,2.1-G.L*.1);if(G.foes.length<CROWD-4){const e=pick(alive),a=Math.random()*6.28,f=spawn(Math.random()<.4?'biker':'buggy',e.x+Math.cos(a)*5,e.z+Math.sin(a)*5);f.rise=.5;Gore.spurt(f.x,f.y+.6,f.z,0,0,8);if(D_<80)Sound.play.growl(.3)}}
     if(D_<300&&Math.random()<dt*9){const a=Math.random()*6.28,d=Math.random()*36;puff(q.x+Math.cos(a)*d,terrain(q.x,q.z)+1,q.z+Math.sin(a)*d,{life:4,vx:1+rr2(.6),vy:1.6,vz:rr2(.6),s:.12,s1:.3,a:.8,add:1,c:Math.random()<.5?'#c8ff4a':'#ff6a3a',k:1.6})}
