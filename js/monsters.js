@@ -80,8 +80,9 @@ const Beast=(()=>{
     // a lunge: it leaves the ground to get at you
     if(e.atk>0&&!K.solo&&e.tum<=0){const d=Math.hypot(e.x-p.x,e.z-p.z);if(d<15&&!(e.jmp>0)&&d>5)e.jmp=.5}if(e.jmp>0){e.jmp-=dt;const q=Math.sin(Math.max(0,e.jmp)/.5*3.14);e.m.position.y+=q*1.1;e.m.rotation.x-=q*.35}
     if(v>4&&!K.still&&!K.fly&&e.hp<e.max*.6&&Math.random()<dt*14)puff(e.x+rr2(.5),e.y+1,e.z+rr2(.5),{life:.5,s:.2,s1:.12,a:1,g:16,vy:2,vx:e.vx*.5,vz:e.vz*.5,c:'#a80d10',k:1.4})}
+  function clay(f){P=[];K_=[];seed=4711;f({lump,limb,spike,ribs,spine,eye,tri,ink:ink_});const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(P,3));g.setAttribute('color',new T.Float32BufferAttribute(K_,3));g.computeVertexNormals();g.computeBoundingSphere();return g}
   function dress(e){e.m.geometry=e.car?CAR[e.type]:shape(keyOf(e),0)}
-  return{pose,dress,shape,KINDS,N};
+  return{clay,pose,dress,shape,KINDS,N};
 })();
 
 // ---- what comes out of them ----
@@ -189,21 +190,14 @@ const Rampage=(()=>{
   function step(dt){
     pop*=Math.exp(-9*dt);kick*=Math.exp(-5*dt);if(t>0&&(t-=dt)<=0)n=0;if(on>0){on-=dt;beat+=dt*7;p.tank=Math.max(p.tank,.5);p.spent=false;if(!p.dead)p.hull=Math.min(p.maxHull,p.hull+dt*p.maxHull*.03);meter=Math.max(0,on/LONG);if(on<=0){on=0;meter=0}}else if(t<=0)meter=Math.max(0,meter-dt*.025);if(p.dead)on=0;
     const w=p.dead?0:on>0?1:1-Math.exp(-n/21);rage=w>rage?Math.min(w,rage+dt*1.4):Math.max(w,rage-dt*(p.dead?2:.13));Sound.setRage(rage)}
-  // from the driver's seat: a little tin meter screwed to the top of the dash. The number rolls, the bar underneath is the Blood Rush
-  function meter_(g,L){
-    const[jx,jy]=Cockpit.jolt,u=L.u,w=92*u,h=45*u,x=(L.land?L.W/2+L.A.wheel[0]*u:L.W*.2)+jx,y=L.dashY+3*u+jy,c=on>0?'#ff5a2a':n>=25?'#ff8a3a':n>=10?'#ffc23a':n>=3?'#ffe6b0':'#5a4634',q=g.createLinearGradient(0,y-h,0,y),R=(a,b,s,t,r)=>{g.beginPath();g.roundRect?g.roundRect(a,b,s,t,r):g.rect(a,b,s,t)};
-    g.save();g.fillStyle='#1a1411';g.fillRect(x-w*.3,y-3*u,w*.6,7*u);q.addColorStop(0,'#8f877a');q.addColorStop(.2,'#5d564e');q.addColorStop(1,'#2e2925');R(x-w/2,y-h,w,h,6*u);g.fillStyle=q;g.fill();g.strokeStyle='#120d0b';g.lineWidth=2*u;g.stroke();
-    R(x-w/2+5*u,y-h+5*u,w-10*u,h-19*u,3*u);g.fillStyle='#0c0a09';g.fill();g.save();g.clip();g.textAlign='center';const z=25*u*(1+.5*pop);g.font=z+'px "Patrick Hand SC",cursive';if(n>=3||on>0){g.shadowColor=c;g.shadowBlur=(6+10*pop)*u}g.fillStyle=c;g.fillText(n>=3?'x'+n:on>0?'kill':'x0',x,y-h+5*u+(h-19*u)/2+z*.33);g.restore();
-    const B=w-14*u,f=on>0?on/LONG:meter;R(x-B/2,y-11*u,B,6*u,2*u);g.fillStyle='#120c0a';g.fill();if(f>.01){R(x-B/2,y-11*u,B*Math.min(1,f),6*u,2*u);g.fillStyle=on>0?(G.t*6%1<.5?'#ff5a2a':'#ffb03a'):'#d0241c';g.fill()}
-    for(const s of[-1,1]){g.beginPath();g.arc(x+s*(w/2-3.2*u),y-h+3.4*u,1.5*u,0,6.3);g.fillStyle='#c9c0b0';g.fill()}if(G.dark>.05){R(x-w/2,y-h,w,h,6*u);g.fillStyle='rgba(6,5,14,'+Math.min(.3,G.dark*.35)+')';g.fill()}g.restore()}
   // one number that jumps with every kill, above the wheel
   function draw(g,L){
     if(G.mode!=='run'||p.dead)return;const k=clamp(L.H/393,.85,1.3);
     if(on>0){const a=(.3+.14*Math.sin(beat))*Math.min(1,on)*(OPT.flash?1:.6),q=g.createRadialGradient(L.W/2,L.H/2,L.H*.5,L.W/2,L.H/2,L.W*.62);q.addColorStop(0,'rgba(255,30,0,0)');q.addColorStop(1,'rgba(255,40,0,'+a+')');g.fillStyle=q;g.fillRect(0,0,L.W,L.H)}
-    if(OPT.view==='seat')return meter_(g,L);if(n<3&&on<=0)return;const b=Pad.rect('wheel'),in_=false,x=b?b.x+b.w/2:L.W*.14,y=(in_?L.dashY:b?b.y:L.H*.6)-(in_?44:34)*k,c=on>0?'#ff5a2a':n>=50?'#ff6a3a':n>=25?'#ff9a3a':n>=10?'#ffd23a':'#fff6e0',z=(34+Math.min(16,n*.3))*k*(1+.45*pop);
+    if(OPT.view==='seat')return;if(n<3&&on<=0)return;const b=Pad.rect('wheel'),in_=false,x=b?b.x+b.w/2:L.W*.14,y=(in_?L.dashY:b?b.y:L.H*.6)-(in_?44:34)*k,c=on>0?'#ff5a2a':n>=50?'#ff6a3a':n>=25?'#ff9a3a':n>=10?'#ffd23a':'#fff6e0',z=(34+Math.min(16,n*.3))*k*(1+.45*pop);
     g.save();g.textAlign='center';g.lineJoin='round';g.translate(x,y);g.rotate(-.06+pop*.05);if(n>=3){g.font=z+'px "Patrick Hand SC",cursive';g.lineWidth=6*k;g.strokeStyle='#1d0a08';g.strokeText('x'+n,0,0);g.fillStyle=c;g.fillText('x'+n,0,0)}
     if(G.lesson){g.restore();return}const w=92*k,h=7*k,f=on>0?on/LONG:meter;g.fillStyle='rgba(29,10,8,.8)';g.fillRect(-w/2-2,8*k-2,w+4,h+4);g.fillStyle=on>0?(G.t*6%1<.5?'#ff5a2a':'#ffb03a'):'#c8201c';g.fillRect(-w/2,8*k,w*Math.min(1,f),h);g.font=13*k+'px "Patrick Hand SC",cursive';g.lineWidth=3*k;g.strokeText('blood rush',0,29*k);g.fillStyle='#ffd8c8';g.fillText('blood rush',0,29*k);g.restore()}
-  return{begin,kill,step,draw,rush,lens:()=>1-.05*kick-(on>0?.06*Math.min(1,on):0),get rage(){return rage},get on(){return on>0},get n(){return n},get best(){return best},get meter(){return meter}};
+  return{begin,kill,step,draw,rush,lens:()=>1-.05*kick-(on>0?.06*Math.min(1,on):0),get rage(){return rage},get on(){return on>0},get left(){return Math.max(0,on)},get n(){return n},get best(){return best},get meter(){return meter}};
 })();
 
 // ---- seeing red: the longer the streak, the more the whole picture drains to blood red, closing in from the edges and throbbing with the music ----

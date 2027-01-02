@@ -56,7 +56,7 @@ const Chase=(()=>{
     if(hb){const x=mx+ha*K;Meet.icon(g,'home',x,my,7.6*s,'#9be886');if(hs){g.fillStyle='#4f8f45';g.beginPath();g.moveTo(x+hs*14*s,my);g.lineTo(x+hs*9.5*s,my-4.5*s);g.lineTo(x+hs*9.5*s,my+4.5*s);g.closePath();g.fill()}}if(q)put(q,q.c,G.homeward&&!q.pass?'home':'goal',G.homeward&&!q.pass?9:8.4,1,true);g.restore();
     if(q){const t=metres(Math.hypot(q.x-p.x,q.z-p.z)),w=(q.pass?84:52)*s;plate({x:mx-w/2,y:b.y+b.h+2*s,w,h:16*s});text(q.pass?'pass '+t:t,mx,b.y+b.h+14.5*s,14*s,'#fff1cc')}}
   function radio(b,s){
-    const r=G.radio,w=b.w-14*s,cx=b.x+b.w/2,n=lampsOf(G),pips=!r&&!G.job&&!G.homeward&&!G.free&&!G.lesson&&n>1,o=G.job,[a,c,col]=r?[]:o?[o.title,metres(Math.hypot(o.x-p.x,o.z-p.z))+'   '+Cockpit.clock(o.t),'#ffd84a']:goalText(),bare=!r&&!pips&&(!c||/^Follow the/.test(c));// the compass says that already
+    const r=G.radio,w=b.w-14*s,cx=b.x+b.w/2,n=lampsOf(G),pips=!r&&!G.job&&!G.homeward&&!G.free&&!G.lesson&&n>1,o=G.job,[a,c,col]=r?[]:o?[o.title,(o.quiet?'':metres(Math.hypot(o.x-p.x,o.z-p.z))+'   ')+Cockpit.clock(o.t),'#ffd84a']:goalText(),bare=!r&&!pips&&(!c||/^Follow the/.test(c));// the compass says that already
     plate(bare?{x:b.x,y:b.y,w:b.w,h:28*s}:b,'rgba(17,29,25,.82)');
     if(r){if(said!==r||r.w!==w){said=r;r.w=w;[lines,size]=wrap(r.t,w,18*s,2)}g.globalAlpha=clamp(r.life*3,0,1)*(r.urgent&&r.max-r.life<1.2&&G.t%.3<.1?.45:1);lines.forEach((t,i)=>text(t,cx,b.y+b.h/2+size*.33+(i-(lines.length-1)/2)*size*1.02,size,r.c));g.globalAlpha=1;return}
     text(a,cx,b.y+19*s,fit(a,w,18*s),col||AMB);
@@ -81,7 +81,7 @@ const Chase=(()=>{
       const arc=(u,v,c,w)=>{g.beginPath();g.arc(x,y,r-2*s,a(u),a(v));g.lineWidth=w*s;g.strokeStyle=c;g.stroke()};arc(0,cr,'rgba(255,240,210,.22)',5);arc(cr,tp,p.spent?'rgba(120,50,35,.6)':'rgba(226,64,36,.65)',5);if(p.speed>.4)arc(0,p.speed,p.speed>cr*1.06?'#ff6a3a':'#fff0d0',5);
       if(!Pad.on){const t=a(set);g.save();g.translate(x+Math.cos(t)*(r+2*s),y+Math.sin(t)*(r+2*s));g.rotate(t);g.fillStyle='#ffb23e';g.strokeStyle=INK;g.lineWidth=1.2;g.beginPath();g.moveTo(-6*s,0);g.lineTo(4*s,-5*s);g.lineTo(4*s,5*s);g.closePath();g.fill();g.stroke();g.restore()}text(''+Math.round(p.speed*MPH),x,y+6*s,21*s,'#fff6e0');text('mph',x,y+17*s,10.5*s,'rgba(255,232,200,.75)')}
     if(B.rev&&(see('rev')||Coach.helping)){const q=B.rev,d=p.revHeld||p.rev>0;plate(q,d?'rgba(210,64,36,.95)':'rgba(140,40,26,.72)');text('reverse',q.x+q.w/2,q.y+q.h/2+6*s,18*s,'#fff1dc')}
-    if(G.hint&&!Coach.words){const w=Math.min(250*s,L.W*.7),[l,z]=wrap(G.hint,w-20,17*s,2),h=l.length*z*1.05+10*s,y=B.comp.y+B.comp.h+24*s+(L.land?0:54*s);plate({x:L.W/2-w/2,y,w,h},'rgba(243,227,166,.95)',INK);l.forEach((t,i)=>text(t,L.W/2,y+5*s+z*.86+i*z*1.05,z,INK))}
+    if(G.hint&&!Coach.words){const q_=L.land&&B.radio,w=q_?Math.min(210*s,B.radio.w):Math.min(250*s,L.W*.7),[l,z]=wrap(G.hint,w-20,17*s,2),h=l.length*z*1.05+10*s,y=q_?q_.y+q_.h+6*s:B.comp.y+B.comp.h+78*s,cx_=q_?q_.x+w/2:L.W/2;plate({x:cx_-w/2,y,w,h},'rgba(243,227,166,.95)',INK);l.forEach((t,i)=>text(t,cx_,y+5*s+z*.86+i*z*1.05,z,INK))}
     g.restore()}
   // rain falls past the camera
   function rain(g,L){const r=Weather.S.rain;if(r<.04)return;const n=r*70*L.W*L.H/2.2e5,v=Math.min(1,p.speed/40);g.lineCap='round';g.lineWidth=1.1;g.strokeStyle='rgba(215,226,240,.26)';g.beginPath();for(let i=0;i<n;i++){const x=Math.random()*L.W,y=Math.random()*L.H,l=14+Math.random()*22,dx=(x-L.W/2)/L.W*l*v*1.6;g.moveTo(x,y);g.lineTo(x+dx,y+l)}g.stroke()}

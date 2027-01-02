@@ -22,7 +22,7 @@ const Patrols=(()=>{
   function begin(){clear();wait=2;if(G.lesson||newbie()&&!G.free&&save.day===1)return;for(let i=want()+1;i>0;i--)add(480,1400)}
   function clear(){for(const P of L)if(P.flag)P.flag.visible=false;L=[];H=null}
   // how many are about. Few while a job has its own fight going on, and fewer where you have finished exploring
-  const busy=()=>G.mission&&!G.homeward&&['sneak','race','hunt','hold','fort','rig','convoy'].includes(G.mission.kind);
+  const busy=()=>G.mission&&!G.homeward&&['grab','race','hunt','hold','fort','rig','convoy'].includes(G.mission.kind);
   const want=()=>G.lesson||G.mission&&G.mission.kind==='hold'&&G.mission.s===1&&!G.homeward?0:save.day===1&&newbie()?(G.free&&G.got?1:0):busy()?2:newbie()||Regions.calm(p.x,p.z)?3:6+(G.L>2)+(G.L>5);
   function add(lo,hi){for(let i=0;i<12;i++){const a=i<8&&run.driven>60?run.fh+rr2(.95):Math.random()*TAU,d=lo+Math.random()*(hi-lo),x=p.x+Math.sin(a)*d,z=p.z+Math.cos(a)*d;if(Math.max(Math.abs(x),Math.abs(z))>HALF-500||landAt(x,z)!==landAt(p.x,p.z)||Regions.calm(x,z)&&Math.random()<.7||L.some(P=>Math.hypot(P.x-x,P.z-z)<320))continue;const P=fresh_();if(!seat(P,x,z)||Math.hypot(P.x-p.x,P.z-p.z)<lo*.9||Math.hypot(P.x,P.z)<480)continue;const l=G.L;G.L=danger(P.x,P.z);P.kinds=muster(size(G.L)).slice(0,10);G.L=l;if(save.day===1)P.kinds=['buggy','buggy','buggy','biker','biker'];P.kinds=P.kinds.map(k=>k==='gyro'?'gunner':k);L.push(P);return P}}
   // cars that keep a supply truck company
@@ -37,7 +37,7 @@ const Patrols=(()=>{
   function hidden(e){const n=6,y0=e.y+1.8,y1=p.y+1.4;for(let i=1;i<n;i++){const f=i/n;if(terrain(lerp(e.x,p.x,f),lerp(e.z,p.z,f))>lerp(y0,y1,f)+.3)return true}return false}
   // blown sand works both ways: they spot you from half as far, and you cannot make them out past about 150 m
   const see=m=>m*(1-.55*Weather.S.haze);
-  const noise=()=>(Rides.current().id==='moth'?.45:1)*(run.load||run.cargo?1.35:1)*(p.b>.3?260:p.speed>24?175:p.speed>11?105:55)*(newbie()?.75:1)*(mood.lamp>.5?.8:1)*(1-.25*Weather.S.rain)*(1-.5*Weather.S.haze)*(1-.7*Math.min(1,storm));
+  const noise=()=>(Rides.current().id==='moth'?.45:1)*(run.cargo?1.35:1)*(p.b>.3?260:p.speed>24?175:p.speed>11?105:55)*(newbie()?.75:1)*(mood.lamp>.5?.8:1)*(1-.25*Weather.S.rain)*(1-.5*Weather.S.haze)*(1-.7*Math.min(1,storm));
   function alert(P,why){if(P.mode==='chase')return;P.mode='chase';P.aware=1;P.lose=0;P.bang=G.t;run.met=true;for(const e of P.cars)if(e.alive){e.guard=false;e.lost=0}rouse(P);if(!why){Sound.play.roar(1);say_('seen','They have seen you. Fight, or lose them.',WARN,true)}}
   function calm(P){P.ring=null;P.kills=0;P.help=false;P.mode='calm';P.aware=0;P.blind=7;P.lose=0;const c=P.cars.filter(e=>e.alive),e=P.lead&&P.lead.alive?P.lead:c[0];if(!e||!seat(P,e.x,e.z)){for(const q of c){q.flee=true;q.pat=null}P.dead=true;return}for(const q of c){q.guard=true;q.atk=0;q.duck=0}}
   function look(P,dt){if(p.dead)return;

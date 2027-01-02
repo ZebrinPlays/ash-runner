@@ -1,10 +1,10 @@
-// Making damage impossible to miss: the edge of the screen goes red on the side the hit came from, bullets star the glass,
+// Making damage impossible to miss: the edge of the screen goes red on the side the hit came from, acid splashes on the glass,
 // the health gauge shows what it cost, and anything that eats health steadily (storm, fire, harpoon) pulses until it stops.
 const Hits=(()=>{
   const side=[0,0,0,0];// left, top (ahead), right, bottom (behind): 1 is a hard hit
   let burn=0,beat=0,stars=[],lost=0,lostT=0,quiet=0,low=0;
   const clear=()=>{side.fill(0);burn=beat=lost=lostT=quiet=low=0;stars=[]};
-  // n: health lost. at: where it came from, if anywhere. shot: a bullet
+  // n: health lost. at: where it came from, if anywhere. shot: a gob of acid
   function take(n,at,shot){
     const k=clamp(.5+n/p.maxHull*3,.5,1);
     if(at){const dx=at.x-p.x,dz=at.z-p.z,d=Math.hypot(dx,dz)||1,r=(dz*Math.sin(p.h)-dx*Math.cos(p.h))/d,f=(dx*Math.sin(p.h)+dz*Math.cos(p.h))/d;
@@ -22,7 +22,13 @@ const Hits=(()=>{
   function edge(g,i,a,W,H,w){if(a<.02)return;g.save();g.globalAlpha=Math.min(1,a);if(i===1){g.translate(W,0);g.rotate(Math.PI/2);g.drawImage(strip,0,0,w,W)}else if(i===3){g.translate(0,H);g.rotate(-Math.PI/2);g.drawImage(strip,0,0,w,W)}else if(i===2){g.translate(W,H);g.rotate(Math.PI);g.drawImage(strip,0,0,w,H)}else g.drawImage(strip,0,0,w,H);g.restore()}
   // on the windscreen, under the dash
   function glass(g,L){
-    for(const s of stars){const x=s.x*L.W,y=s.y*L.dashY,R=15*L.u*s.s,a=Math.min(1,s.t/1.5);g.save();g.translate(x,y);g.rotate(s.a);g.strokeStyle='rgba(255,250,238,'+.85*a+')';g.lineWidth=1.3;g.beginPath();for(let i=0;i<11;i++){const q=i*.571+.3*Math.sin(i*7+s.a*9),r=R*(.7+.9*Math.abs(Math.sin(i*5.3+s.a*5)));g.moveTo(Math.cos(q)*R*.16,Math.sin(q)*R*.16);g.lineTo(Math.cos(q+.12)*r*.55,Math.sin(q+.12)*r*.55);g.lineTo(Math.cos(q)*r,Math.sin(q)*r);if(i%3===0){g.moveTo(Math.cos(q)*R*.45,Math.sin(q)*R*.45);g.lineTo(Math.cos(q+.5)*R*.5,Math.sin(q+.5)*R*.5)}}g.stroke();g.fillStyle='rgba(20,10,8,'+.85*a+')';g.beginPath();g.arc(0,0,R*.2,0,6.283);g.fill();g.restore()}
+    // acid: a green splash that eats at the glass, runs down it and bubbles away
+    for(const s of stars){const x=s.x*L.W,y=s.y*L.dashY,R=13*L.u*s.s,age=5-s.t,a=Math.min(1,s.t/1.6),pop=Math.min(1,age*9);g.save();g.beginPath();g.rect(0,0,L.W,L.dashY);g.clip();g.translate(x,y);g.globalAlpha=a;
+      const blob=(k,o)=>{g.beginPath();for(let i=0;i<=22;i++){const q=i/22*6.283,r=R*k*pop*(.72+.3*Math.sin(q*3+s.a)+.24*Math.sin(q*5+s.a*3));g[i?'lineTo':'moveTo'](Math.cos(q)*r,Math.sin(q)*r+o)}g.closePath()};
+      g.fillStyle='rgba(34,58,8,.55)';blob(1.16,1);g.fill();g.fillStyle='rgba(126,196,38,.62)';for(let i=0;i<4;i++){const u=(i-1.5)*R*.42,l=R*(.5+.9*Math.abs(Math.sin(s.a*3+i*2.1)))*Math.min(1.9,age*.75),w=R*(.1+.05*(i%2));g.beginPath();g.moveTo(u-w*1.5,0);g.lineTo(u-w,l);g.arc(u,l,w*1.25,Math.PI,0,true);g.lineTo(u+w*1.5,0);g.fill()}
+      blob(1,0);g.fill();g.fillStyle='rgba(206,255,92,.5)';blob(.52,-R*.08);g.fill();
+      for(let i=0;i<6;i++){const q=i*1.05+s.a,c=(age*1.5+i*.37)%1,r=R*(.2+.55*Math.abs(Math.sin(i*2.7+s.a)));g.beginPath();g.arc(Math.cos(q)*r,Math.sin(q)*r,R*.15*c,0,6.283);g.lineWidth=1;g.strokeStyle='rgba(240,255,190,'+.8*(1-c)+')';g.stroke()}
+      for(let i=0;i<5;i++){const q=i*1.3+s.a*2,r=R*(1.35+.5*Math.sin(i*3+s.a))*pop;g.beginPath();g.arc(Math.cos(q)*r,Math.sin(q)*r,R*.09,0,6.283);g.fillStyle='rgba(126,196,38,.7)';g.fill()}g.restore()}
   }
   // over everything
   function draw(g,W,H){

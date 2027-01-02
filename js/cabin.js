@@ -13,7 +13,7 @@ const Cabin=(()=>{
   const sheetOf=(w,h,srgb=true)=>{const c=document.createElement('canvas');c.width=w;c.height=h;const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.anisotropy=4;return{c,t,g:c.getContext('2d')}};
   const AT=sheetOf(2048,1024),DY=sheetOf(1024,512),SC=sheetOf(256,256),TP=sheetOf(2048,96);DY.t.generateMipmaps=SC.t.generateMipmaps=false;DY.t.minFilter=SC.t.minFilter=T.LinearFilter;TP.t.wrapS=T.RepeatWrapping;
   let ax=0,ay=0,ah=0;const art=(w,h,res,fn)=>{const W=Math.ceil(w*res),H=Math.ceil(h*res);if(ax+W>2046){ax=0;ay+=ah+3;ah=0}const x=ax,y=ay;ax+=W+3;ah=Math.max(ah,H);g=AT.g;g.save();g.beginPath();g.rect(x,y,W,H);g.clip();g.translate(x+W/2,y+H/2);g.scale(res,res);fn(w,h);g.restore();const e=.7;return[(x+e)/2048,1-(y+H-e)/1024,(x+W-e)/2048,1-(y+e)/1024]};
-  const DR=(x,y,w,h,s)=>({x,y,w,h,s,k:null,r:[(x+.6)/1024,1-(y+h*s-.6)/512,(x+w*s-.6)/1024,1-(y+.6)/512]}),D={radio:DR(0,0,130,37,4),note:DR(0,152,112,50,4),storm:DR(530,0,38,17,5),scrap:DR(530,90,39,17,5),shots:DR(530,180,24,17,5),hp:DR(530,270,34,17,5),mph:DR(740,0,46,17,5),dist:DR(740,90,54,14,5),got:DR(740,165,54,12,5)};
+  const DR=(x,y,w,h,s)=>({x,y,w,h,s,k:null,r:[(x+.6)/1024,1-(y+h*s-.6)/512,(x+w*s-.6)/1024,1-(y+.6)/512]}),D={radio:DR(0,0,130,37,4),note:DR(0,152,112,50,4),storm:DR(530,0,38,17,5),scrap:DR(530,90,39,17,5),shots:DR(530,180,24,17,5),hp:DR(530,270,34,17,5),mph:DR(740,0,46,17,5),kills:DR(740,240,54,20,5),dist:DR(740,90,54,14,5),got:DR(740,165,54,12,5)};
   // ---- materials ----
   const METAL=Car.track(Car.material(1.5)),FACE=new T.MeshStandardMaterial({map:AT.t,emissiveMap:AT.t,emissive:0xffffff,emissiveIntensity:0,roughness:.72}),ICON=new T.MeshBasicMaterial({map:AT.t,alphaTest:.5,toneMapped:false}),LCD=new T.MeshBasicMaterial({map:DY.t,toneMapped:false}),TUBE=new T.MeshBasicMaterial({map:SC.t,toneMapped:false}),TAPE=new T.MeshStandardMaterial({map:TP.t,emissiveMap:TP.t,emissive:0xffffff,emissiveIntensity:.25,roughness:.8}),LENS=Car.track(new T.MeshStandardMaterial({color:0xffffff,metalness:1,roughness:.06,transparent:true,opacity:.13,depthWrite:false}));
   const GHOST=new T.MeshBasicMaterial({colorWrite:false,depthWrite:false});// stands in for a moving part when shadows are cast
@@ -127,6 +127,23 @@ const Cabin=(()=>{
 
     // ---- between the instruments: what a heap has instead of trim ----
     const busy=[[A.speed,62,62,0,0],[A.boost,54,54,0,0],[A.scope,50,50,0,0],[A.pause,28,28,0,0],[A.tyres,26,34,0,0],[A.rev,88,34,0,0],[A.radio,80*A.radio[2],38,74,32],[A.hull,84,20,76,14],[A.tally,82,24,76,4]].map(([a,w,h,x,y])=>[a[0]+x*a[2],a[1]+y*a[2],w*(a[2]<1?a[2]:1),h*(a[2]<1?a[2]:1)]),clear_=(X,Y,w,h)=>!busy.some(b=>Math.abs(b[0]-X)<b[2]+w&&Math.abs(b[1]-Y)<b[3]+h);
+    // ---- pedals and buttons, when they are on the screen: part of the dash like everything else in here ----
+    W_.pad={};if(Pad.on&&OPT.pad==='on'&&land&&Pad.rect('gas')){const u_=L.u,iron=gr<1?F.steel:gr<3?F.iron:F.chrome,spot_=b=>[(b.x+b.w/2-L.W/2)/u_,(b.y+b.h/2-L.Y)/u_],fit=(X,Y,s,yaw,loc,pt_)=>{let x=X,y=Y,m=s,M;for(let t=0;t<6;t++){M=on(x,y,m,0,0,yaw);const v=pt_.clone().applyMatrix4(loc).applyMatrix4(M),q=-v.z/Zd,q0=-M.elements[14]/Zd;x+=X-v.x/q;y+=Y-(-v.y/q-B0);m=s*q/q0}return M};/* what sticks out of the dash still has to sit exactly where the finger goes */
+      for(const q of['gas','brake']){const b=Pad.rect(q),[X,Y]=spot_(b),w=b.w/u_,h=b.h/u_,up0=-tilt*.75,loc=new T.Matrix4().makeTranslation(0,-h/2,14).multiply(new T.Matrix4().makeRotationX(up0)),M=fit(X,Y,1,-Math.atan(X/Zd)*.75,loc,new T.Vector3(0,h/2,8));// shaped rubber on a cast plate, standing off the dash on an arm that comes up from below
+        const o=grp(M),i=new T.Group();i.position.set(0,-h/2,14);o.add(i);const n=Kit(1/300,q==='gas'?31:32),H=h-9;n.add(box(w-2,H,6,5),iron,0,H/2+9,0);n.add(box(w-9,H-7,5,3),F.paint(q==='gas'?'#6f7a52':'#8a4a38',.6),0,H/2+9,3.2);const m=Math.max(4,Math.round((H-28)/10));for(let j=0;j<m;j++)n.add(box(w-19,4.6,4.4,1.8),F.rubber,0,26+(H-25)*j/(m-1)*.94,7.4);for(const s of[-1,1])for(const y of[15,H+3])bolt(n,s*(w/2-5.2),y,4,1.7);
+        n.add(box(11,40,7,2.4),iron,0,-4,-7,-.12);n.add(cyl(5.4,5.4,20,12),F.steel,0,12,-7,0,0,1.571);if(gr<1&&q==='brake')n.add(slab(w+1,9,.8),F.tape,0,H*.66,10,0,0,.07);mesh(n.done(),METAL,i);
+        mesh(Print().quad(new T.Matrix4(),0,16.5,8.6,w-18,11.5,tag(q,w-18,11.5,{c:q==='gas'?'#b9d67a':'#ff9a7a',bg:'#1a1513',k:1})).done(),FACE,i);i.rotation.x=up0;W_.pad[q]={o,i,h,up0};busy.push([X,Y,w/2+4,h/2+4])}
+      const set_=(q,c,t)=>{const b=Pad.rect(q),[X,Y]=spot_(b),s=b.w/u_/50,M=fit(X,Y,s*.94,-Math.atan(X/Zd)*.6,new T.Matrix4(),new T.Vector3(0,0,8));busy.push([X,Y,b.w/u_/2+4,b.w/u_/2+4]);const o=grp(M),n=Kit(1/300,33);
+        n.add(turn([[24.6,-20],[24.6,4],[22.4,7.4],[20,7.4],[19.4,2]],32),gr>2?F.chrome:gr?F.brass:F.steel,0,0,0,1.571);n.add(cyl(19.6,19.6,4,28),F.dark,0,0,0,1.571);mesh(n.done(),METAL,o);
+        const ring=mesh(arc(17.6,19.6,60,-1.571,6.2832),HOT.clone(),o);ring.position.z=3;const i=new T.Group();o.add(i);const k_=Kit(1/300,34);k_.add(turn([[17,0],[17,8],[14.8,11.4],[.01,12.8]],28,false),F.paint(c,.22),0,0,1,1.571);const W=F.glow('#f6e6bd',.4);
+        if(q==='boost')for(const y of[-1.5,6])for(const d of[-1,1])k_.add(box(10.5,3.6,2.4,1),W,d*3.6,y,13.4,0,0,-d*.72);
+        else if(q==='fire'){k_.add(box(6.4,11,2.6,2),W,0,2.2,13.2);k_.add(new T.ConeGeometry(3.3,6,14).toNonIndexed(),W,0,10.6,13.2);for(const d of[-1,1])k_.add(box(3.4,6,2,1),W,d*4.6,-1.4,13,0,0,-d*.45)}
+        else for(const x of[-6,0,6])k_.add(box(3.4,11,2.6,1.6),W,x,4,13.2);
+        mesh(k_.done(),METAL,i);mesh(Print().quad(new T.Matrix4(),0,-8.2,13.6,t.length*4.1+5,7.6,tag(t,t.length*4.1+5,7.6,{bg:c,k:1.05,c:'#fff1cc'})).done(),FACE,i);W_.pad[q]={o,i,ring,c:1}};
+      set_('boost','#d9781e','boost');set_('fire','#b8321c','missile');if(!OPT.auto)set_('gun','#7f8a3a','guns')}
+    // ---- the kill counter: sunk into the padding above the wheel ----
+    if(land){const o=new T.Group();o.position.copy(at(A.wheel[0],top-9,1.06));o.rotation.x=-.16;root.add(o);const n=Kit(1/300,35);n.add(box(86,50,34,9),gr<1?F.iron:gr<3?F.dark:F.hide('#3a221a'),0,-7,-12);n.add(box(74,27,5,3),gr>2?F.chrome:gr?F.brass:F.steel,0,2,4.4);n.add(box(68,21,4,2),F.dark,0,2,6);n.add(box(70,7,4,2),F.dark,0,-16.4,5);mesh(n.done(),METAL,o);mesh(Print().quad(new T.Matrix4(),0,2,8.3,62,18,D.kills.r).done(),LCD,o);const b=mesh(box(1,1,1,.1).clone(),lit('#d0241c'),o);b.position.set(0,-16.4,7.4);W_.rage=b}
+
     const spots=(n,w,h,fn)=>{for(let t=0,c=0;t<240&&c<n;t++){const X=(r()-.5)*2*(half-60),Y=lerp(fTop+6,0,r());if(clear_(X,Y,w,h)){busy.push([X,Y,w,h]);k.in(on(X,Y,1,0,(r()-.5)*.4));fn(c);k.out();c++}}};
     if(gr<3){spots(gr<1?4:2,20,13,i=>{k.add(box(36,22,1.6,.6),F.paint(Car.JUNK[(i*2+1)%6],1),0,0,1);for(const x of[-14,14])for(const y of[-7.6,7.6])bolt(k,x,y,2,1.7)});
       spots(gr<1?4:1,14,9,()=>{k.add(slab(30,9,.7),F.tape,0,0,1,0,0,.6);k.add(slab(30,9,.7),F.tape,0,0,1.6,0,0,-.5)})}
@@ -189,7 +206,7 @@ const Cabin=(()=>{
     const q=g.createLinearGradient(0,0,0,h);q.addColorStop(0,'#1b2a24');q.addColorStop(1,'#0f1815');g.fillStyle=q;g.fillRect(0,0,w,h);g.translate(-9,-9);const r=G.radio;glow(74,27,80,r&&r.urgent?'190,90,50':'90,120,70');
     // the whole message at once, as big as fits on two lines
     if(r){if(said!==r){said=r;saidS=19;do saidL=wrap(r.t,124,saidS);while(saidL.length>2&&(saidS-=.5)>12)}const a=clamp(r.life*3,0,1),n=saidL.length,h=saidS*1.02;g.globalAlpha=a*(r.urgent&&r.max-r.life<1.2&&G.t%.3<.1?.45:1);saidL.forEach((l,i)=>words(l,74,27.5+saidS*.32+(i-(n-1)/2)*h,saidS,r.c));g.globalAlpha=1}
-    else{const o=G.job,[a,b,c]=o?[o.title,(d=>d>=995?(d/1000).toFixed(1)+' km':Math.round(d/5)*5+' m')(Math.hypot(o.x-G.p.x,o.z-G.p.z)),'#ffd84a']:goalText();let s=17.5;g.font=s+'px '+HAND;const w=g.measureText(a).width;if(w>122)s*=122/w;words(a,74,25,s,c||K.amber);
+    else{const o=G.job,[a,b,c]=o?o.quiet?[o.title,clock(o.t),'#ffd84a']:[o.title,(d=>d>=995?(d/1000).toFixed(1)+' km':Math.round(d/5)*5+' m')(Math.hypot(o.x-G.p.x,o.z-G.p.z)),'#ffd84a']:goalText();let s=17.5;g.font=s+'px '+HAND;const w=g.measureText(a).width;if(w>122)s*=122/w;words(a,74,25,s,c||K.amber);
       if(o){words(b,12,42,14.5,K.amber,'left');words(clock(o.t),136,42,14.5,o.t<10&&G.t%.4<.2?'#ff7a4a':K.amber,'right')}else words(b,74,41.5,13.5,'rgba(255,210,150,.85)')}
     for(let y=11;y<46;y+=3)line(9,y,139,y,.6,'rgba(0,0,0,.16)')}
   function scope(G){
@@ -198,7 +215,7 @@ const Cabin=(()=>{
     const sw=G.t*2.2;for(let i=0;i<8;i++){g.fillStyle='rgba(164,234,170,.045)';g.beginPath();g.moveTo(0,0);g.arc(0,0,R+1,sw+i*.1,sw+.8);g.fill()}line(0,0,Math.cos(sw+.8)*R,Math.sin(sw+.8)*R,1.2,'rgba(190,244,190,.6)');
     const co=Math.cos(p.h),si=Math.sin(p.h),at=(x,z,lim)=>{const dx=x-p.x,dz=z-p.z,rx=(-dx*co+dz*si)/8.5,ry=(dx*si+dz*co)/8.5,m=Math.hypot(rx,ry)/(R-4);return m>1&&!lim?null:[rx/Math.max(1,m),-ry/Math.max(1,m)]};
     for(const k of G.caches)if(!k.got&&!k.boss)disc(...at(k.x,k.z,true),3.4,K.cyan);
-    if(G.job&&Meet.knows('job')){const[x,y]=at(G.job.x,G.job.z,true);if(G.t%.8<.6)poly('#ffd84a',[x,y-5,x+4.6,y,x,y+5,x-4.6,y])}if(!G.lesson){const[x,y]=at(HAVEN.x,HAVEN.z,true);poly(K.green,[x,y-5,x+4.6,y-.6,x+3.2,y+4,x-3.2,y+4,x-4.6,y-.6])}
+    if(G.job&&!G.job.quiet&&Meet.knows('job')){const[x,y]=at(G.job.x,G.job.z,true);if(G.t%.8<.6)poly('#ffd84a',[x,y-5,x+4.6,y,x,y+5,x-4.6,y])}if(!G.lesson){const[x,y]=at(HAVEN.x,HAVEN.z,true);poly(K.green,[x,y-5,x+4.6,y-.6,x+3.2,y+4,x-3.2,y+4,x-4.6,y-.6])}
     for(const e of G.foes)if(Meet.hunts(e)){const big=e.type==='rig'||e.type==='hauler',q=at(e.x,e.z,big);if(q)disc(...q,big?5:e.type==='biker'?1.8:e.K.mass>1.8?3.6:2.8,(big||e.type==='bomber'&&e.atk>0)&&G.t%.4<.2?'#ffe08a':'#ff6a45')}
     poly(K.cream,[0,-6,-4.4,5,0,2.6,4.4,5]);SC.t.needsUpdate=true}
 
@@ -206,12 +223,14 @@ const Cabin=(()=>{
   const hq=new T.Quaternion(),S={sway:0,sv:0,hull:1,ghost:1,tank:1,roll:0,side:0,gx:0,fl:0};
   const ease=(a,b,k)=>a+(b-a)*Math.min(1,k),dialA=f=>-(A0+clamp(f,0,1)*AS);
   function update(G,dt,l,view){
-    L=l;const u=save.up,ks=[L.W,L.H,L.pad,L.Y,L.st,Cockpit.fonts,Object.values(u).join(''),save.paint,save.day,Pad.on,OPT.swap,!!G.free,lampsOf(G),G.mission&&G.mission.kind==='salvage'].join();if(ks!==key){key=ks;build(G)}
+    L=l;const u=save.up,ks=[L.W,L.H,L.pad,L.Y,L.st,Cockpit.fonts,Object.values(u).join(''),save.paint,save.day,Pad.on,OPT.pad,OPT.size,OPT.auto,OPT.swap,!!G.free,lampsOf(G),G.mission&&G.mission.kind==='salvage'].join();if(ks!==key){key=ks;build(G)}
     const p=G.p,blink=G.t%.44<.24;
     // the same sun that lights the desert comes through this windscreen
     hq.copy(view.quaternion).invert();dir.target.position.set(0,-140,-Zd);dir.position.copy(U.uSun.value).applyQuaternion(hq).multiplyScalar(1300).add(dir.target.position);dir.color.copy(sun.color);dir.intensity=sun.intensity*1.05;dir.castShadow=sun.castShadow;fill_.color.copy(hemi.color);fill_.groundColor.copy(hemi.groundColor);fill_.intensity=hemi.intensity*.85*(1-.05*G.dark);
     const fire=wingGuns.some(q=>q.kick>.5);S.fl=ease(S.fl,fire?1:0,dt*30);if(blast.intensity>30){pt.color.set('#ff8a3a');pt.intensity=Math.min(5,blast.intensity/170);pt.position.set(0,120,-Zd*1.6)}else if(S.fl>.05){pt.color.set('#ffc765');pt.intensity=S.fl*1.1;pt.position.set(0,40,-Zd*1.8)}else{pt.color.set('#ffa860');pt.intensity=G.dark*1.3;pt.position.set(0,-40,-Zd*.45)}
     FACE.emissiveIntensity=.1+G.dark*.36;TAPE.emissiveIntensity=.18+G.dark*.35;
+    for(const k in W_.pad){const q=W_.pad[k],v=Pad.press(k)||0;q.o.visible=Pad.may(k);if(q.h){q.i.rotation.x=q.up0-.2*v;q.i.position.z=14-5*v}else{q.i.position.z=-5*v;const a=k==='boost'?p.tank:k==='gun'?Brawl.heat:clamp(run.rk||0,0,1),off=k==='boost'?p.spent||p.rekey:k==='fire'&&p.rockets<1;span(q.ring,0,off&&k==='fire'?0:a);q.ring.material.color.set(off?(blink?'#ff4a2c':'#5a281e'):v>.4?'#fff0b0':k==='gun'&&a>.7?'#ff3a1e':'#ffb04a')}}
+    if(W_.rage){const on=Rampage.left,f=on>0?on/8:Rampage.meter,n=Rampage.n;W_.rage.visible=f>.01;W_.rage.scale.set(Math.max(.1,66*Math.min(1,f)),4,1.4);W_.rage.position.x=-33+33*Math.min(1,f);W_.rage.material.color.set(on>0?(G.t*6%1<.5?'#ff5a2a':'#ffb03a'):'#d0241c');digits(D.kills,n>=3||on>0?'x'+n:'kills',n>=3||on>0?19:13,on>0?'#ff5a2a':n>=25?'#ff8a3a':n>=10?'#ffc23a':n>=3?'#ffe6b0':'#5a4634','#0c0a09')}
     // needles, wheel, buttons
     const cr=p.cruise||29,tp=p.top||43,b=p.lever>.8,set=p.rev>0?0:b?tp:clamp((p.lever-.06)/.62,0,1)*cr,V=v=>v*MPH/180;
     W_.need.rotation.z=dialA(V(p.speed)+(p.speed>30?rr2(.004):0));W_.markT.rotation.z=dialA(V(set));W_.mark.material.color.set(b?'#ff6a40':'#ffb23e');span(W_.red,V(cr),V(tp)+.01);W_.red.material.color.set(p.spent&&blink?'#5a281e':b&&!p.spent?'#ff6a3a':'#c2452d');

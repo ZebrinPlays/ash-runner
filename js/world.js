@@ -35,7 +35,7 @@ const PLACES=[
   {id:'junk',name:'Rust Heap',x:192,z:-576,r:110},{id:'camp',name:'Caravan Circle',x:576,z:192,r:100},{id:'crater',name:'Skyfall',x:-192,z:576,r:100}];
 // The middle of the map is laid out exactly as it always was (saves point at places by number); the outer land is added after it with its own dice.
 {const ids=Object.keys(SITES),sum=ids.reduce((a,k)=>a+SITES[k][0],0),used={};
-  const FN=['Fort Gristle','Bad Teeth','The Kennel','Iron Mercy','Buzzard Keep','Nail Town','The Pit Stop','Fort Regret','Scab Hill','The Butcher Yard','Hog Castle','Spite','Black Flag','The Anvil','Rat King Hall','Last Laugh','Fort Misery','The Boneyard Gate','Tar Barrel','Crow Fort'];let forts=0;
+  const FN=['The Gullet','Bad Teeth','The Litter','Ribcage Hill','Mother\'s Lap','The Nursery','Wet Hollow','The Afterbirth','Scab Hill','The Larder','Hog Womb','The Drip','Black Tongue','Marrow Yard','Rat King Hall','The Long Chew','Misery','The Bone Cradle','The Weeping','Crow Belly'];let forts=0;
   for(const[r,hi,lo]of[[seeded(4242),OLD,0],[seeded(8191),RN,OLD]]){const inner=(a,b)=>a>=-lo&&a<lo&&b>=-lo&&b<lo,near_=new Map(),key=(x,z)=>Math.floor(x/768)*4096+Math.floor(z/768),note=p=>{const k=key(p.x,p.z);near_.has(k)?near_.get(k).push(p):near_.set(k,[p])};PLACES.forEach(note);
     const tight=(x,z,rad,k)=>{for(let i=-1;i<2;i++)for(let j=-1;j<2;j++)for(const p of near_.get(key(x+i*768,z+j*768))||[])if(Math.abs(p.x-x)<520&&Math.abs(p.z-z)<520&&Math.hypot(p.x-x,p.z-z)<(p.r+rad)*k)return true},from=PLACES.length;
     for(let a=-hi;a<hi;a++)for(let b=-hi;b<hi;b++){if(inner(a,b))continue;const x=(a+.5)*S,z=(b+.5)*S,q=r();let k=r()*sum,id=ids[0],nm=r();if(q>.36||Math.hypot(x,z)<300)continue;for(const i of ids)if((k-=SITES[i][0])<=0){id=i;break}
@@ -386,18 +386,7 @@ const SITE={
   stones(p,r){for(let i=0;i<9;i++){const a=i/9*6.28,d=i%3?34:36,x=p.x+Math.cos(a)*d,z=p.z+Math.sin(a)*d;landmark(shapeOf('idol'+i%3,()=>build(i%3===0?[[B(5,16,5),'#7a5a44',0,5],[B(6,4,6),'#8a6a50',0,13],[B(4.6,1,.8),'#4a3428',0,14,3],[B(1.2,3,1.2),'#8a6a50',0,12.4,3.2],[B(3,.7,.5),'#4a3428',0,10.4,2.7]]:i%3===1?[[C(1.8,2.8,13,6),'#7a5a44',0,4.5,0,.06]]:[[C(1.6,2.5,9,5),'#8a6a50',0,3,0,-.05,0,.08]],.16)),x,z,Math.atan2(p.x-x,p.z-z));circle(x,z,2.9,12)}
     landmark(shapeOf('altar',()=>build([[C(7,8,1,10),'#6a4e3c',0,.1],[B(4,1.6,2.4),'#8a6a50',0,1.2]])),p.x,p.z);circle(p.x,p.z,2.4,2)},
 };
-// a raider stronghold: scrap walls with a gate on every side, a gun tower in each corner and a fuel dump in the middle
-const FORT_R=36,flagGeo=ours=>shapeOf('flag'+!!ours,()=>build([[C(.18,.26,22,7),'#3a2a22',0,11],[B(6.5,3.6,.12),ours?'#5f8f4a':'#a8321c',3.4,19.6],[C(1.2,1.6,1,8),'#6a5a50',0,.4],...ours?[[B(2.6,.6,.16),'#f0dfb6',3.2,19.6],[B(.6,2.2,.16),'#f0dfb6',3.2,19.6]]:[[B(1.6,1.6,.16),'#f0dfb6',3.2,19.9],[B(.4,.5,.18),'#1a1210',2.8,20],[B(.4,.5,.18),'#1a1210',3.6,20]]]));
-SITE.fort=(p,r)=>{const R=FORT_R;
-  for(let s=0;s<4;s++){const a=s*Math.PI/2;for(const o of[-28.5,-20.5,-12.5,12.5,20.5,28.5]){const q=local(p.x,p.z,a,o,R);if(roadDist(q[0],q[1])<9)continue;put('wall',q[0],q[1],a,1,{sy:.9+r()*.25});rect(q[0],q[1],4,.5,a,4)}
-    const c=local(p.x,p.z,a,R-1,R-1);put('tower',c[0],c[1],a);circle(c[0],c[1],2.6,9);
-    for(const o of[-8.6,8.6]){const q=local(p.x,p.z,a,o,R);put('gate',q[0],q[1],a);circle(q[0],q[1],.8,6)}
-    const h=local(p.x,p.z,a,r()<.5?-20:20,R-13);if(s%2)hutAt(h[0],h[1],a+Math.PI);else{put('box',h[0],h[1],a);rect(h[0],h[1],3,1.25,a,2.6)}
-    const w=local(p.x,p.z,a,(r()-.5)*24,20);if(clear(w[0],w[1],2.8))put(r()<.5?'wreckA':'wreckB',w[0],w[1],r()*6,1,{smash:'wreck',r:1.8});
-    const b=local(p.x,p.z,a,(r()<.5?-1:1)*(9+r()*4),14);cluster(b[0],b[1],r)}
-  landmark(flagGeo(typeof save!=='undefined'&&save.forts.includes(p.n)),p.x+9,p.z+9).name='flag';circle(p.x+9,p.z+9,1.2,2);
-  for(let i=0;i<5;i++){const a=r()*6.28,d=48+r()*22,x=p.x+Math.cos(a)*d,z=p.z+Math.sin(a)*d;if(clear(x,z,1.5)&&roadDist(x,z)>12)put('skull',x,z,r()*6,.9)}
-};
+// nests stand here too, but they are grown in nest.js
 // clutter inside a place belongs to the place, so tiles never disagree about it
 function clutter(p,r){const n=p.r/26|0;for(let i=-n;i<=n;i++)for(let j=-n;j<=n;j++){const x=p.x+(i+r()-.5)*26,z=p.z+(j+r()-.5)*26,k=r(),t=r(),ry=r()*6;if(Math.hypot(x-p.x,z-p.z)>p.r*.95||roadDist(x,z)<13)continue;
   if(k<.12){if(slope(x,z)<.4&&clear(x,z,2.8))put(t>.5?'wreckA':'wreckB',x,z,ry,1,{smash:'wreck',r:1.8})}else if(k<.27)cluster(x,z,r);else if(k<.6&&clear(x,z,.6))put('bush',x,z,ry,.7+t*.9)}}

@@ -33,9 +33,9 @@ const Chart=(()=>{
     {const x=clamp(X(HAVEN.x),9,w-9),y=clamp(Y(HAVEN.z),9,h-9);g.fillStyle=INK;g.beginPath();g.moveTo(x,y-9);g.lineTo(x+8,y-1);g.lineTo(x+6,y+7);g.lineTo(x-6,y+7);g.lineTo(x-8,y-1);g.fill();g.fillStyle='#7fae58';g.beginPath();g.moveTo(x,y-6);g.lineTo(x+5.4,y-.6);g.lineTo(x+4,y+5);g.lineTo(x-4,y+5);g.lineTo(x-5.4,y-.6);g.fill()}
     if(icons)icons();
     for(const q of Regions.posts()){const x=X(q.x),y=Y(q.z);if(on(x,y)){g.fillStyle=INK;g.beginPath();g.moveTo(x,y-9);g.lineTo(x+8,y+5);g.lineTo(x-8,y+5);g.fill();g.fillStyle='#7fd070';g.beginPath();g.moveTo(x,y-5.6);g.lineTo(x+5,y+3.2);g.lineTo(x-5,y+3.2);g.fill()}}
-    // people, views and hidden things you know about
+    // views and hidden things you know about
     if(zoom<2)for(const[o,t,n]of Finds.chart()){const x=X(o.x),y=Y(o.z);if(!on(x,y))continue;if(t==='k'){label('★',x,y+6,wide?15:22)}else{dot(x,y,wide?2.6:5,t==='p'?'#ff9ad0':'#fff6e0');if(!wide&&n)label(n,clamp(x,38,w-38),y-9)}}
-    if(G.job){const x=clamp(X(G.job.x),9,w-9),y=clamp(Y(G.job.z),9,h-9);g.fillStyle=INK;g.beginPath();g.moveTo(x,y-9);g.lineTo(x+9,y);g.lineTo(x,y+9);g.lineTo(x-9,y);g.fill();g.fillStyle='#ffd84a';g.beginPath();g.moveTo(x,y-6);g.lineTo(x+6,y);g.lineTo(x,y+6);g.lineTo(x-6,y);g.fill()}
+    if(G.job&&!G.job.quiet){const x=clamp(X(G.job.x),9,w-9),y=clamp(Y(G.job.z),9,h-9);g.fillStyle=INK;g.beginPath();g.moveTo(x,y-9);g.lineTo(x+9,y);g.lineTo(x,y+9);g.lineTo(x-9,y);g.fill();g.fillStyle='#ffd84a';g.beginPath();g.moveTo(x,y-6);g.lineTo(x+6,y);g.lineTo(x,y+6);g.lineTo(x-6,y);g.fill()}
     g.save();g.translate(X(p.x),Y(p.z));g.rotate(-p.h);g.fillStyle='#fff3d6';g.strokeStyle=INK;g.lineWidth=2.4;g.beginPath();g.moveTo(0,-10);g.lineTo(7,8);g.lineTo(0,4);g.lineTo(-7,8);g.closePath();g.stroke();g.fillStyle='#c2452d';g.fill();g.restore();
     for(const[n,x,y]of names)label(n,x,y,13);
     g.font='12px '+HAND;g.textAlign='left';if(cv.id!=='bigChart')label(Regions.share()+'% explored',46,h-7,12);if(cv.id!=='bigChart')label(zoom>1?'tap to zoom in':zoom?'tap for all':'tap for more',w-42,h-7,12);

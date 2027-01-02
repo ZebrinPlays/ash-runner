@@ -8,7 +8,7 @@ const Meet=(()=>{
     goal(g){pl(g,[-1,-1,1,-1,1,.25,0,1.2,-1,.25]);fs(g)},
     home(g){pl(g,[0,-1.1,1.15,0,.8,0,.8,.95,-.8,.95,-.8,0,-1.15,0]);fs(g);g.fillStyle=INK;g.fillRect(-.24,.25,.48,.7)},
     ore(g){pl(g,[-.55,-.9,.55,-.9,1.05,-.25,0,1.1,-1.05,-.25]);fs(g);g.lineWidth=.13;g.beginPath();g.moveTo(-1.05,-.25);g.lineTo(1.05,-.25);g.moveTo(-.4,-.25);g.lineTo(0,1);g.lineTo(.4,-.25);g.stroke()},
-    fort(g){pl(g,[-1,1,-1,-1,-.52,-1,-.52,-.5,-.24,-.5,-.24,-1,.24,-1,.24,-.5,.52,-.5,.52,-1,1,-1,1,1]);fs(g);g.fillStyle=INK;g.beginPath();g.arc(0,.4,.3,Math.PI,0);g.lineTo(.3,1);g.lineTo(-.3,1);g.fill()},
+    fort(g){for(const s of[-1,1]){g.beginPath();g.moveTo(s*.5,1);g.quadraticCurveTo(s*.72,-.3,s*.06,-1.05);g.quadraticCurveTo(s*1.35,-.7,s*1.05,1);g.closePath();fs(g)}g.beginPath();g.ellipse(0,.42,.34,.5,0,0,6.3);fs(g)},
     patrol(g){g.beginPath();g.moveTo(-1.25,0);g.quadraticCurveTo(0,-1.45,1.25,0);g.quadraticCurveTo(0,1.45,-1.25,0);g.closePath();fs(g);g.fillStyle=INK;dot(g,0,0,.38);g.fill()},
     person(g){g.beginPath();g.moveTo(-.95,1);g.quadraticCurveTo(-.95,-.05,0,-.05);g.quadraticCurveTo(.95,-.05,.95,1);g.closePath();fs(g);dot(g,0,-.55,.5);fs(g)},
     photo(g){pl(g,[-1.1,-.55,-.5,-.55,-.3,-.95,.3,-.95,.5,-.55,1.1,-.55,1.1,.8,-1.1,.8]);fs(g);g.fillStyle=INK;dot(g,0,.1,.45);g.fill();g.fillStyle=PAPER;dot(g,0,.1,.2);g.fill()},
@@ -41,14 +41,13 @@ const Meet=(()=>{
     raider_bomber:raid('bomber','Bloater','It runs up to you and bursts. Shoot it before it gets close to you.'),raider_flamer:raid('flamer','Burner','Its tail breathes fire. Do not drive right behind it.'),
     raider_brute:raid('brute','Brute','Shoot it from behind, then ram it. Missiles hurt it too.'),raider_plated:raid('plated','Shellback','Bullets bounce off its shell. Blow it off with a missile, or slam it from the side. Then ram it.'),
     raider_gyro:raid('gyro','Shrieker','It drops eggs that burst. Keep moving.'),raider_harpoon:raid('harpoon','Lasher','If its tongue hooks you, boost to tear free.'),
-    job:T_('Radio job',()=>({rescue:'Somebody is stranded. Stop right beside them.',bounty:'Find the monster at the yellow light and kill it.',race:'Drive through all the gates.',convoy:'Find the Gorger and kill it.',magpie:'Catch the gold one and kill it.',haul:'Stop at the yellow light to load up.'})[G.job&&G.job.kind]||'Go to the yellow light for extra scrap, or ignore it.',{icon:'job',color:'#ffd84a',on:1e9,see:()=>{const j=G.job;return j&&(j.kind==='rescue'?{x:j.x,z:j.z,y:1.2,r:2,d:6}:j.e&&j.e.alive?car(j.e):{x:j.x,z:j.z,y:5,r:6,flat:1})},used:()=>save.st.jobs>0}),
-    fort:T_('Nest','Kill its 4 Spitter nests, then the Heart in the middle.',{icon:'fort',color:'#ff8a5c',on:500,see:()=>{const q=close(forts(),290,70);return q&&{x:q.x,z:q.z,y:9,r:38,d:88,up:26}},used:()=>save.forts.length>0}),
+    job:T_('Side hunt',()=>({bounty:'A named monster is hunting you. Kill it for a big reward.',eggs:'Run over the eggs before they hatch.',slaughter:'Kill as many as it says before the clock runs out.',magpie:'Catch the gold one and kill it.'})[G.job&&G.job.kind]||'Something extra to kill, or ignore it.',{icon:'job',color:'#ffd84a',on:1e9,see:()=>{const j=G.job;return j&&(j.quiet?{}:j.kind==='eggs'?(far(j)<70?{x:j.x,z:j.z,y:1,r:2,d:7}:null):j.e&&j.e.alive?(j.e.rise>0?null:car(j.e)):{x:j.x,z:j.z,y:5,r:6,flat:1})},used:()=>save.st.jobs>0}),
+    fort:T_('Nest','Burst the 4 sacs: shoot them or drive through them. Then the cage opens. Kill the Heart.',{icon:'fort',color:'#ff8a5c',on:500,see:()=>{const q=close(forts(),290,70);return q&&{x:q.x,z:q.z,y:9,r:38,d:88,up:26}},used:()=>save.forts.length>0}),
     patrol:T_('Pack','They have not seen you. Keep away, or hit them first.',{icon:'patrol',color:'#ffdf9a',on:360,see:()=>{const P=close(Patrols.list.filter(P=>P.mode==='calm'&&P.known&&P.cars.some(e=>e.alive)),300);return P&&car(P.lead&&P.lead.alive?P.lead:P.cars.find(e=>e.alive))},used:()=>((save.pt||{}).lost||0)>0}),
     ore:T_('Materials','Drive over them. You build new gear out of them.',{icon:'ore',color:'#ffa35a',on:250,see:()=>{const o=Biomes.found;return o&&o.alive&&far(o)<85?{x:o.x,z:o.z,y:.9,r:1.7,d:5.5}:null},used:()=>(save.mats||[]).some(n=>n>0)||(save.gear||[]).length>0}),
-    person:T_('A friend','Stop beside them. They have work for you, and it pays.',{icon:'person',color:'#fff6e0',on:450,see:()=>{const o=close(Finds.FOLK.filter(o=>o.ok),260,34);return o&&{x:o.x,z:o.z,y:1.3,r:3,d:8}},used:()=>D().f.some(n=>n>0)}),
-    photo:T_('Photo spot','Stop beside the camera to take a picture for scrap.',{icon:'photo',color:'#ff9ad0',on:450,see:()=>{const o=close(Finds.VIEWS.filter(o=>o.ok&&!D().p.includes(o.i)),260,34);return o&&{x:o.x,z:o.z,y:1.5,r:2.6,d:7}},used:()=>D().p.length>0}),
+    photo:T_('Photo spot','Drive past the camera. Every picture pays.',{icon:'photo',color:'#ff9ad0',on:450,see:()=>{const o=close(Finds.VIEWS.filter(o=>o.ok&&!D().p.includes(o.i)),260,34);return o&&{x:o.x,z:o.z,y:1.5,r:2.6,d:7}},used:()=>D().p.length>0}),
     keepsake:T_('Keepsake','Drive through it. Find all 8 of a set for a prize.',{icon:'keepsake',color:'#ffe36a',on:150,see:()=>{const o=close(lost(),75);return o&&{x:o.x,z:o.z,y:1.4,r:1.6,d:5}},used:()=>D().k.length>0}),
-    outpost:T_('Outpost','Stop here to bank your scrap. It is as safe as home.',{icon:'outpost',color:'#8fe07a',on:500,see:()=>{const q=close(Regions.posts(),260,36);return q&&{x:q.x,z:q.z,y:2.5,r:9,d:20,up:6}}}),
+    outpost:T_('Outpost','Drive past and your scrap is banked. It is as safe as home.',{icon:'outpost',color:'#8fe07a',on:500,see:()=>{const q=close(Regions.posts(),260,36);return q&&{x:q.x,z:q.z,y:2.5,r:9,d:20,up:6}}}),
   };
   function foeRig(){return car(close(G.foes.filter(e=>e.alive&&e.type==='rig'),210),{d:24,up:5})}
   const ORDER=Object.keys(DEF),colour=k=>({goal:'#6fe3f2',home:'#9be886'})[k]||(DEF[k]?DEF[k].color:'#ffd84a');
@@ -82,9 +81,9 @@ const Meet=(()=>{
   // ---- what the compass shows besides where you are going: the nearest of each kind you have met, close by ----
   function look_(){
     lit.length=0;const g=G.goal,lens=Craft.has('lens'),add=(k,o,R=DEF[k].on,c=DEF[k].color)=>{if(!o||!save.met[k])return;const d=far(o);if(d>R||g&&Math.hypot(o.x-g.x,o.z-g.z)<40)return;lit.push({k,o,c,R})};
-    if(G.lesson)return;add('fort',close(forts(),500));add('outpost',close(Regions.posts(),500));for(const[o]of Finds.marks())if(o.kind==='p')add('photo',o);else if(o.kind==='f')add('person',o);
+    if(G.lesson)return;add('fort',close(forts(),500));add('outpost',close(Regions.posts(),500));for(const[o]of Finds.marks())if(o.kind==='p')add('photo',o);
     add('keepsake',close(lost(),lens?430:150),lens?430:150);const ore=Biomes.found;if(ore&&ore.alive)add('ore',ore,250,Biomes.COL[+ore.type[3]]);add('patrol',close(Patrols.marks(),lens?700:360),lens?700:360);
-    lit.sort((a,b)=>far(b.o)-far(a.o));if(lit.length>4)lit.splice(0,lit.length-4);if(G.job)add('job',G.job)}
+    lit.sort((a,b)=>far(b.o)-far(a.o));if(lit.length>4)lit.splice(0,lit.length-4);if(G.job&&!G.job.quiet)add('job',G.job)}
   // ---- a picture of the thing, taken on the spot ----
   const PW=300,PH=230;
   function shot(t,cv){
@@ -108,7 +107,7 @@ const Meet=(()=>{
   document.getElementById('wrap').append(el,book_);const q_=s=>el.querySelector(s),ring=q_('.ring'),btn=q_('.main'),box=q_('.card');
   const strip=(cv,k,c)=>{const g=cv.getContext('2d'),w=cv.width,h=cv.height;g.clearRect(0,0,w,h);g.fillStyle=PAPER;g.strokeStyle=INK;g.lineWidth=8;g.beginPath();g.rect(5,7,w-10,h-14);g.fill();g.stroke();g.fillStyle='rgba(106,74,58,.5)';for(let i=1;i<16;i++)if(Math.abs(i-8)>2)g.fillRect(i*w/16-2,h-32,4,20);g.fillStyle='#6a4a3a';g.font='54px '+HAND;g.textAlign='center';g.fillText('N',w*.16,h/2+19);g.fillText('E',w*.84,h/2+19);icon(g,k,w/2,h/2,43,c)};
   function show_(k,d,t){
-    const more=['job','person','photo','keepsake','fort','ore'].includes(k)&&!G.free,first=more&&!save.met.extra,txt=typeof d.text==='function'?d.text():d.text,extra=first?'This is only extra. Stay out too long and the ash storm gets you.':more&&newbie()?'Only extra. Do it if you have time before the storm.':'';if(first)save.met.extra=1;open={k,d,t,part:typeof d.part==='function'?d.part():d.part,at:performance.now()};G.mode='pause';drop_();
+    const more=['job','photo','keepsake','fort','ore'].includes(k)&&!G.free,first=more&&!save.met.extra,txt=typeof d.text==='function'?d.text():d.text,extra=first?'This is only extra. Stay out too long and the ash storm gets you.':more&&newbie()?'Only extra. Do it if you have time before the storm.':'';if(first)save.met.extra=1;open={k,d,t,part:typeof d.part==='function'?d.part():d.part,at:performance.now()};G.mode='pause';drop_();
     Sound.drive({speed:0,throttle:0,boost:0,slip:0,storm:0,on:false});Sound.play.ready();buzz(40);
     q_('h2').textContent=d.name||k;q_('p').textContent=txt||'';btn.querySelector('b').textContent=d.verb||'Got it';const pic=q_('.pic'),ok=t.x!==undefined&&t.d&&!t.flat&&shot(t,pic);
     if(!ok){const g=pic.getContext('2d'),q=g.createRadialGradient(264,190,20,264,200,330);q.addColorStop(0,'#c9764a');q.addColorStop(1,'#4a2a22');g.fillStyle=q;g.fillRect(0,0,528,405);icon(g,d.icon||k,264,200,118,d.color)}

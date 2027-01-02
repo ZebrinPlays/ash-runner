@@ -41,8 +41,9 @@ const Regions=(()=>{
   function objective(i){let b=null,bd=1e9;for(const q of CELLS[i])if(!Chart.has(q[2])){const x=q[0]*S,z=q[1]*S,d=Math.hypot(x-p.x,z-p.z)*(next_&&next_.k===q[2]?.75:1);if(d<bd){bd=d;b=q}}if(!b)return null;const z0=b[1]*S,x0=roadV(b[0],z0);return{x:x0,z:roadH(b[1],x0),k:b[2]}}
   // ---- models ----
   const camp=new T.Mesh(new T.BufferGeometry(),MAT);camp.castShadow=true;camp.visible=false;scene.add(camp);
-  const postGeo=()=>shapeOf('rgPost',()=>{const P=[],wood='#6a4a30';for(const[x,z,c,a]of[[-5,-4,'#3f7f7a',.2],[5,-4.5,'#c9a24a',-.25]])P.push([new T.ConeGeometry(3.2,3.4,4),c,x,1.7,z,0,a+.78],[B(.9,1.7,.2),'#2b1a17',x,.85,z+2.3,0,a]);
-    P.push([C(.09,.12,8,6),wood,0,4,-5],[B(3.2,1.9,.08),'#5f8f4a',1.7,7,-5],[B(1.5,.4,.12),'#f0dfb6',1.7,7,-5],[B(.35,1.2,.12),'#f0dfb6',1.7,7,-5]);for(const s of[-1,1]){P.push([C(.1,.12,3.4,6),wood,s*3.4,1.7,2.2],[B(1.5,1.1,1.1),s>0?'#8a6238':'#a8482c',s*6.6,.55,1,0,s*.3],[C(.42,.42,1.1,10),s>0?'#3f6f8a':'#d99a22',s*8,.55,-1.4])}P.push([B(7.4,.9,.14),'#a8321c',0,3.5,2.2],[B(6.6,.16,.18),'#f0dfb6',0,3.5,2.2],[B(3,.9,1),wood,0,.45,-1.6],[B(2.6,.1,1.2),'#c9a070',0,.95,-1.6],[C(.5,.6,.3,9),'#3a302b',-2.6,.15,1],[new T.ConeGeometry(.3,.7,6),'#ffb04a',-2.6,.55,1]);return build(P)});
+  // an old army bunker with nobody in it: a steel lid, a chute for the scrap, and a lamp on a mast
+  const postGeo=()=>shapeOf('rgPost',()=>{const P=[[B(9,2.6,6),'#6f6a5c',0,1.2,-2],[B(10.2,.6,7.2),'#4e5a44',0,2.7,-2],[C(1.5,1.7,.7,12),'#3f4a38',-2.2,3.2,-2],[C(1.2,1.2,.16,12),'#8fa07a',-2.2,3.6,-2],[B(3.2,2.2,.3),'#2b2622',1.4,1.2,1.05],[B(2.6,1.6,.2),'#c9a24a',1.4,1.2,1.2],[B(2.2,.22,.1),'#1a1513',1.4,1.5,1.34],[B(.7,.7,.12),'#8fe07a',-2.6,1.6,1.1],[C(.1,.14,11,7),'#4a423a',3.6,7,-3.4],[new T.IcosahedronGeometry(.5,1),'#8fe07a',3.6,12.7,-3.4],[B(2.4,.1,.1),'#4a423a',3.6,10.4,-3.4],[B(1.5,.1,.1),'#4a423a',3.6,11.4,-3.4]];
+    for(const s of[-1,1])for(let i=0;i<4;i++)P.push([B(1.7,.62,.9),i%2?'#a08f6a':'#8f7f5c',s*(5.6+i%2*.3),.3+(i>>1)*.58,-3.6+i%2*1.9,0,.1*i]);for(const x of[-6.4,6.4])P.push([new T.ConeGeometry(.3,1.9,5),'#8a5a3c',x,.9,2.4,.9]);return build(P)});
   // ---- driving ----
   let scan=0,V=null,met=null;// V: the outpost in sight
   function clear(){V=met=next_=null;camp.visible=false}
@@ -58,7 +59,7 @@ const Regions=(()=>{
   function finish_(i,quiet){const r=R(),q=PRIZE[i],l=i>>3,o=LIST[i];r.d.push(i);if(r.t===i)r.t=-1;let t=prize(i);
     if(q.t==='paint'&&!r.p.includes(q.id))r.p.push(q.id);else if(q.t==='deco'&&!r.c.includes(q.id))r.c.push(q.id);else if(q.t==='plan'&&Craft.find(l)){}else{const n=Math.round(450*(1+.12*(LEVEL[l][0]-1)));G.scrap+=n;run.style+=n;Biomes.gain(l,10);t=n+' scrap and 10 '+['copper','salt','iron','glass','cores'][l]}
     (run.finds=run.finds||[]).push(o.n+' explored: '+t);if(!quiet){cheer(o.n+' explored!',GOOD);say('Prize: '+t+'.',GOOD,true)}if(r.d.length===N_)say('You have seen every corner of the wasteland.',GOOD,true);store()}
-  function found(i){const r=R();if(r.op.includes(i))return;r.op.push(i);store();if(!(typeof Meet!=='undefined'&&Meet.card({k:'outpost',name:'Outpost',text:'Bank your scrap here. You can start trips from here too.',icon:'outpost',color:POST,verb:'Stop at the tents'})))cheer('Outpost found!',POST);say('Trips can start from here now.',POST,true)}
+  function found(i){const r=R();if(r.op.includes(i))return;r.op.push(i);store();if(!(typeof Meet!=='undefined'&&Meet.card({k:'outpost',name:'Outpost',text:'Drive past and your scrap is banked. You can start trips from here too.',icon:'outpost',color:POST,verb:'Drive past it'})))cheer('Outpost found!',POST);say('Trips can start from here now.',POST,true)}
   function bankIt(){const n=G.scrap;save.bank+=n;run.banked=(run.banked||0)+n;G.scrap=0;if(run.mats){run.mats.forEach((m,i)=>save.mats[i]+=m);run.mats=[0,0,0,0,0]}store();return n}
   function visit(q){met=q.i;G.mode='shop';touches={};for(const k in keys)keys[k]=false;p.lever=0;p.vx=p.vz=p.speed=0;Sound.drive({speed:0,throttle:0,boost:0,slip:0,storm:0,on:false});Sound.play.buy();card(q);show('post')}
   const el=id=>document.getElementById(id);
@@ -70,12 +71,12 @@ const Regions=(()=>{
       if(run.rgAt!==i){const was=run.rgAt;run.rgAt=i;if(was!==undefined&&!done(i)&&Biomes.open(i>>3)&&!run.fight&&!newbie())run.toast={t:3,s:NAMES[i]+', '+pct(i)+'% explored'}}
       for(let k=0;k<N_;k++)if(!done(k)&&whole(k)){finish_(k);break}
       const t=G.free?target():-1;next_=t<0?null:objective(t)}
-    if(V){const q=Math.hypot(V.px-p.x,V.pz-p.z),new_=!R().op.includes(V.i);if(Math.random()<dt*7)puff(V.px,camp.position.y+2,V.pz,{life:5,vx:1.5+rr2(.5),vy:7,vz:rr2(.5),s:.8,s1:7,a:.3,c:'#e8f0d8'});if(new_&&q<60)found(V.i);if(q>34)met=null;else if(met!==V.i&&!G.homeward){G.hint=run.fight?'Lose the monsters first':'Stop at the outpost';if(q<24&&p.speed<5&&!run.fight)visit({i:V.i,n:V.n})}}
+    if(V){const q=Math.hypot(V.px-p.x,V.pz-p.z),new_=!R().op.includes(V.i);if(Math.random()<dt*7)puff(V.px,camp.position.y+2,V.pz,{life:5,vx:1.5+rr2(.5),vy:7,vz:rr2(.5),s:.8,s1:7,a:.3,c:'#e8f0d8'});if(new_&&q<60)found(V.i);if(q>34)met=null;else{if(q<26&&run.chute!==V.i&&(G.scrap>0||run.mats&&run.mats.some(n=>n>0))){run.chute=V.i;const n=bankIt();Sound.play.buy();fizz(POST);say(n+' scrap banked!',GOOD,true)}if(met!==V.i&&!G.homeward&&!run.fight&&q<24&&p.speed<3)visit({i:V.i,n:V.n})}if(q>90&&run.chute===V.i)run.chute=-1}
   }
   // what a job uncovered is paid out when it is over, not in the middle of it
   function wrap(){for(let k=0;k<N_;k++)if(!done(k)&&whole(k))finish_(k,true)}
   // the nearest place that counts as home: Haven or an outpost
-  const shelter=()=>{let b=HAVEN,bd=Math.hypot(HAVEN.x-p.x,HAVEN.z-p.z);for(const q of posts()){const d=Math.hypot(q.x-p.x,q.z-p.z);if(d<bd){bd=d;b=q}}return b},safe=()=>G.homeward&&posts().some(q=>Math.hypot(q.x-p.x,q.z-p.z)<22)&&p.speed<7;
+  const shelter=()=>{let b=HAVEN,bd=Math.hypot(HAVEN.x-p.x,HAVEN.z-p.z);for(const q of posts()){const d=Math.hypot(q.x-p.x,q.z-p.z);if(d<bd){bd=d;b=q}}return b},safe=()=>G.homeward&&posts().some(q=>Math.hypot(q.x-p.x,q.z-p.z)<26);
   // where the arrow points: what the mission wants, or in free roam the region you marked
   const goal=()=>G.lesson?null:!G.free?Missions.mark():next_&&{x:next_.x,z:next_.z,c:CLR};
   function text(){if(!G.free||!next_)return null;const t=target();return t<0?null:[NAMES[t],pct(t)+'% explored',CLR]}
