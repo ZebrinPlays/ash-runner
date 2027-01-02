@@ -16,15 +16,16 @@ const fresh=()=>({day:1,bank:0,best:0,won:false,up:{engine:0,armor:0,cooling:0,g
 let save=fresh();
 try{const s=JSON.parse(localStorage.getItem('ash.save'));if(s&&s.up)save={...save,...s,kit:s.kit||null,tut:s.tut??(s.taught||s.day>1||s.bank>0?0:1),rigs:s.rigs??Math.floor((s.day-1)/5),up:{...save.up,...s.up},st:{...save.st,...s.st}}}catch(e){}
 // ---- settings: kept apart from the save, so a new game does not reset them ----
-const DEFAULTS={view:'behind',coast:1,auto:1,gore:1,pad:'on',see:30,size:100,vol:100,sfx:100,mus:75,turn:100,push:100,swap:0,buzz:1,shake:1,flash:1,pic:'auto',light:'auto',rush:1,arrow:'off',hard:1,radio:1},OPT={...DEFAULTS};
+const DEFAULTS={view:'seat',coast:1,auto:1,gore:1,pad:'on',see:30,size:100,vol:100,sfx:100,mus:75,turn:100,push:100,swap:0,buzz:1,shake:1,flash:1,pic:'auto',light:'auto',rush:1,arrow:'off',hard:1,radio:1},OPT={...DEFAULTS};
 try{const o=JSON.parse(localStorage.getItem('ash.opt'))||{};if(o.arrow==='auto')delete o.arrow;
   // settings saved before there were sliders
   if(o.mus===undefined&&o.music!==undefined)o.mus=[0,50,75,100][o.music];if(o.turn===undefined&&o.steer)o.turn=Math.round(o.steer*20)*5;if(o.vol===undefined&&localStorage.getItem('ash.mute')==='1')o.vol=0;
-  for(const k in DEFAULTS)if(typeof o[k]===typeof DEFAULTS[k])OPT[k]=o[k]}catch(e){}
+  for(const k in DEFAULTS)if(typeof o[k]===typeof DEFAULTS[k])OPT[k]=o[k];if(!o.cab)OPT.view='seat'}catch(e){}OPT.cab=1;
 const HARD=[{n:'Easy',hurt:.6,pay:1},{n:'Normal',hurt:1,pay:1},{n:'Hard',hurt:1.45,pay:1.25}],buzz=ms=>{if(OPT.buzz&&navigator.vibrate)navigator.vibrate(ms)};
 const store=()=>{try{localStorage.setItem('ash.save',JSON.stringify(save))}catch(e){}};
 
 // ---- state ----
+let seat_=false;
 const G={mode:'title',cabin:false,moving:false,t:0,foes:[],caches:[],marks:[],radio:null,lock:null,scrap:0,got:0,time:99,combo:0,comboT:0,homeward:false,hint:'',L:1,p:{x:0,z:0,y:0,h:0,speed:0,steer:0,lever:0,tank:1,spent:false,b:0,shake:0,hull:100,maxHull:100,rockets:6,maxRockets:6,tire:[1,1,1,1]}};
 const p=G.p,keys={};let touches={},storm=0,run={},queue=[],slow=1;
 // The radio says one short thing at a time, whole, for long enough to read. Only things you need to act on or chose to do.
@@ -522,7 +523,7 @@ const slide=(k,n,lo,hi,say_=pct)=>({k,n,lo,hi,say:say_}),step_=(k,n,opts)=>({k,n
 const SET={
   sound:[slide('vol','Volume',0,100),slide('sfx','Engine and effects',0,100),slide('mus','Music',0,100)],
   controls:[step_('pad','Buttons',[['on','Shown'],['hidden','Hidden'],['slide','Off, slide thumbs']]),{...slide('see','See-through',0,85),when:()=>OPT.pad==='on'},{...slide('size','Button size',80,130,rate),when:()=>Pad.on},step_('auto','Guns',[[1,'Fire by themselves'],[0,'Hold a Fire button']]),step_('coast','Let go to slow down',[[1,'On'],[0,'Off']]),slide('turn','Steering speed',50,170,rate),{...slide('push','Speed slide',50,170,rate),when:()=>!Pad.on},step_('swap','Steer with',[[0,'Left thumb'],[1,'Right thumb']]),step_('buzz','Vibration',[[1,'On'],[0,'Off']])],
-  screen:[step_('view','View',[['behind','Behind the car'],['seat','Driver\'s seat']]),step_('gore','Gore',[[1,'Full'],[0,'Less']]),step_('shake','Camera shake',[[1,'Full'],[.4,'Less'],[0,'None']]),step_('rush','Speed effects',[[1,'Full'],[.5,'Less'],[0,'Off']]),step_('flash','Bright flashes',[[1,'Full'],[0,'Softer']]),step_('pic','Picture',[['auto','Automatic'],['sharp','Sharpest'],['smooth','Smoothest']]),step_('light','Lighting',[['auto','Automatic'],['full','Full'],['simple','Simple'],['off','Off']])],
+  screen:[step_('view','View',[['seat','Driver\'s seat'],['behind','Behind the car']]),step_('gore','Gore',[[1,'Full'],[0,'Less']]),step_('shake','Camera shake',[[1,'Full'],[.4,'Less'],[0,'None']]),step_('rush','Speed effects',[[1,'Full'],[.5,'Less'],[0,'Off']]),step_('flash','Bright flashes',[[1,'Full'],[0,'Softer']]),step_('pic','Picture',[['auto','Automatic'],['sharp','Sharpest'],['smooth','Smoothest']]),step_('light','Lighting',[['auto','Automatic'],['full','Full'],['simple','Simple'],['off','Off']])],
   game:[step_('hard','Monsters',[[0,'Easy'],[1,'Normal'],[2,'Hard']]),step_('radio','Radio messages',[[1,'Normal'],[1.7,'Stay longer']]),step_('arrow','Arrow over the car',[['off','Off'],['on','On']])]};
 let optBack='title',optTab='sound';
 function optDraw(){for(const b of document.querySelectorAll('[data-opt]'))b.classList.toggle('on',b.dataset.opt===optTab);$('fit').hidden=optTab!=='screen';$('creds').hidden=optTab!=='sound';
@@ -603,6 +604,7 @@ function draw(dt){
   for(const m of[null,...cacheMeshes])if(!m||m.beam.visible){const b=m?m.beam:havenBeam,o=m?m.position:HAVEN,cx=o.x-camera.position.x,cz=o.z-camera.position.z,d=Math.hypot(cx,cz),far=Math.min(1,900/d);if(b===havenBeam)b.visible=inCar&&(G.homeward||!!G.free);b.position.set(camera.position.x+cx*far,far<1?camera.position.y-30:terrain(o.x,o.z),camera.position.z+cz*far);const w=Math.max(1.1,Math.min(d,900)*.006);b.scale.set(w,110,w)}
   const s=U.uSun.value,q=6;sun.target.position.set(Math.round((fx+Math.sin(p.h)*(inCar?45:0))/q)*q,terrain(fx,fz),Math.round((fz+Math.cos(p.h)*(inCar?45:0))/q)*q);sun.position.copy(sun.target.position).addScaledVector(s,200);
   Life.draw();frame++;{const c=camera.position,jump=Math.hypot(c.x-lastFill.x,c.z-lastFill.z)>300;stream(c.x,c.z,jump);Storm.look(inCar,dt);sightCap=inCar&&Weather.S.haze>.99?330:1e9;fill(camera,Storm.reach*(quality<1.5?.75:1),jump);for(const m of special)if(m.name==='beacon'&&U.uTime.value%1.6>.9)m.visible=false}
+  if(seat_!==inCar){seat_=inCar;document.body.classList.toggle('seat',inCar&&!Chase.on)}
   Coach.frame(dt);Meet.frame(dt);Kit.frame(dt);Rush.frame(dt);Light.frame(dt,inCar);
   renderer.autoClear=false;renderer.setViewport(0,0,W,H);renderer.clear();if(inCar&&!Chase.on){const[jx,jy]=Cockpit.jolt;Cabin.update(G,dt,L,camera);Cabin.solid(renderer,jx,jy,pr)}
   renderer.shadowMap.needsUpdate=Storm.shadows;renderer.setViewport(0,H-h,W,h);renderer.render(scene,camera);renderer.setViewport(0,0,W,H);if(inCar&&!Chase.on)Cabin.glass(renderer);Redden.draw();
