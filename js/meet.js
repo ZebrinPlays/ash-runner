@@ -31,7 +31,7 @@ const Meet=(()=>{
     foe=(t,R=105)=>()=>{if(t&&!save.met.raider)return null;return car(close(G.foes.filter(e=>hunts(e)&&(t?e.type===t:e.type!=='rig')),R))},
     kit=()=>typeof Kit!=='undefined',T_=(name,text,o)=>({name,text,...o}),RED='#ff4326',raid=(t,name,text)=>({name,text,icon:'raider',color:RED,fight:1,gap:9,see:foe(t),used:()=>save.kills>=60&&!!(save.seen||{})[t]});
   const DEF={
-    raider:T_('Raiders','Hold Fire to crack one open. When it says Ram, drive into it.',{icon:'raider',color:RED,fight:1,gap:5,row:'Red arrows point at them',see:foe('',120),used:()=>save.kills>=10}),
+    raider:T_('Raiders','Hold Fire and mow them down. Bullets only crack the big ones: when it says Ram, drive into it.',{icon:'raider',color:RED,fight:1,gap:5,row:'Red arrows point at them',see:foe('',120),used:()=>save.kills>=10}),
     hurt:T_('Nearly wrecked',()=>kit()?'Get away, then stop for a few seconds to fix the car.':'Look for a white box with a red cross and drive over it.',{icon:'hurt',color:'#d5331c',fight:1,gap:3,part:'hull',see:()=>p.hull>0&&p.hull<p.maxHull*.33&&{}}),
     tyre:T_('Burst tyre',()=>kit()?'Stop for a few seconds and put on a spare.':'The car pulls to one side. Slow down and get it fixed.',{icon:'tyre',color:'#ffb23e',fight:1,gap:3,part:()=>Chase.on?'':'tyres',see:()=>{const i=p.tire.findIndex(t=>t<=0);if(i<0)return null;if(!Chase.on)return{};const f=i<2?1.55:-1.45,s=i%2?1:-1,a=Math.sin(p.h),b=Math.cos(p.h);return{x:p.x+a*f-b*s*1.05,z:p.z+b*f+a*s*1.05,y:p.y-terrain(p.x,p.z)+.45,r:.8,flat:1,stay:1}}}),
     storm:T_('Ash storm','Get home before this clock runs out.',{icon:'storm',color:'#c98a5a',gap:3,part:'storm',see:()=>!G.free&&G.time<36&&G.time>6&&{},used:()=>save.day>4}),
